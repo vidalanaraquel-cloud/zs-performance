@@ -106,7 +106,7 @@ export default function Diario() {
         <label>Competência
           <select value={f.comp} onChange={(e) => filtrar('comp', e.target.value)}>
             <option value="">Todas</option>
-            {competencias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            {competencias.map((c) => <option key={c.id} value={c.id}>{c.pai_id ? `\u00a0\u00a0\u00a0– ${c.nome}` : c.nome}</option>)}
           </select>
         </label>
         <label>Estrelas

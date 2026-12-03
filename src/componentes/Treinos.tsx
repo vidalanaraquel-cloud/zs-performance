@@ -32,9 +32,9 @@ export function EtiquetaEstado({ estado }: { estado: EstadoTreino }) {
 
 /** Linha resumida de um treino, usada na semana, no diário e no Início. */
 export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrarCao = false }: { t: Treino; cao?: Cao; competencias: Competencia[]; mostrarData?: boolean; mostrarCao?: boolean }) {
-  const nomes = (t.treino_competencias ?? [])
-    .map((tc) => competencias.find((c) => c.id === tc.competencia_id)?.nome)
-    .filter(Boolean)
+  const nomes = competencias
+    .filter((c) => (t.treino_competencias ?? []).some((tc) => tc.competencia_id === c.id))
+    .map((c) => c.nome)
   return (
     <Link to={`/agility/treino/${t.id}`} className={`resumo-treino estado-${t.estado}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
       <div className="resumo-topo">

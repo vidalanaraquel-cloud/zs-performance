@@ -76,10 +76,24 @@ export default function TreinoForm() {
   const cao = caes.find((c) => c.id === t.cao_id)
   const voltarPara = t.cao_id ? `/agility/${t.cao_id}/semana?s=${segundaDe(t.data)}` : '/agility'
   const escolhida = (id: string) => comps.some((c) => c.competencia_id === id)
-  const listaComps = competencias.filter((c) => c.ativa || escolhida(c.id))
+  const visivel = (c: { id: string; ativa: boolean }) => c.ativa || escolhida(c.id)
+  const principais = competencias.filter((c) => !c.pai_id && visivel(c))
+  const subsDe = (id: string) => competencias.filter((c) => c.pai_id === id && visivel(c))
+  // Avaliação pela ordem das competências (cada sub-escolha logo depois da principal)
+  const compsOrdenadas = [...comps].sort((a, b) => competencias.findIndex((c) => c.id === a.competencia_id) - competencias.findIndex((c) => c.id === b.competencia_id))
+  const ehSub = (id: string) => Boolean(competencias.find((c) => c.id === id)?.pai_id)
 
   function alternarComp(id: string) {
-    setComps(escolhida(id) ? comps.filter((c) => c.competencia_id !== id) : [...comps, { competencia_id: id, estrelas: null, nota: null }])
+    if (escolhida(id)) {
+      // Tirar uma competência principal tira também as suas sub-escolhas
+      const filhos = competencias.filter((c) => c.pai_id === id).map((c) => c.id)
+      setComps(comps.filter((c) => c.competencia_id !== id && !filhos.includes(c.competencia_id)))
+    } else {
+      const pai = competencias.find((c) => c.id === id)?.pai_id
+      const novas = [{ competencia_id: id, estrelas: null, nota: null }]
+      if (pai && !escolhida(pai)) novas.unshift({ competencia_id: pai, estrelas: null, nota: null })
+      setComps([...comps, ...novas])
+    }
   }
   function mudarComp(id: string, dados: Partial<TreinoCompetencia>) {
     setComps(comps.map((c) => (c.competencia_id === id ? { ...c, ...dados } : c)))
@@ -215,10 +229,20 @@ export default function TreinoForm() {
           <fieldset>
             <legend>Competências trabalhadas</legend>
             <div className="chips">
-              {listaComps.map((c) => (
+              {principais.map((c) => (
                 <button type="button" key={c.id} aria-pressed={escolhida(c.id)} className={`chip ${escolhida(c.id) ? 'ativo' : ''}`} onClick={() => alternarComp(c.id)}>{c.nome}</button>
               ))}
             </div>
+            {principais.filter((p) => escolhida(p.id) && subsDe(p.id).length > 0).map((p) => (
+              <div key={p.id} className="sub-escolhas">
+                <span className="detalhe">{p.nome}: o que trabalhou?</span>
+                <div className="chips">
+                  {subsDe(p.id).map((c) => (
+                    <button type="button" key={c.id} aria-pressed={escolhida(c.id)} className={`chip chip-sub ${escolhida(c.id) ? 'ativo' : ''}`} onClick={() => alternarComp(c.id)}>{c.nome}</button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </fieldset>
           <label>Exercícios planeados
             <textarea rows={3} value={t.exercicios_planeados ?? ''} onChange={(e) => mudar('exercicios_planeados', e.target.value)} placeholder="Um exercício por linha" />
@@ -241,8 +265,8 @@ export default function TreinoForm() {
               <fieldset>
                 <legend>Avaliação por competência</legend>
                 <ul className="lista-avaliacao">
-                  {comps.map((c) => (
-                    <li key={c.competencia_id}>
+                  {compsOrdenadas.map((c) => (
+                    <li key={c.competencia_id} className={ehSub(c.competencia_id) ? 'sub' : ''}>
                       <div className="avaliacao-linha">
                         <strong>{competencias.find((x) => x.id === c.competencia_id)?.nome ?? 'Competência'}</strong>
                         <Estrelas valor={c.estrelas} tamanho={22} aoMudar={(v) => mudarComp(c.competencia_id, { estrelas: v })} rotulo="Estrelas da competência" />

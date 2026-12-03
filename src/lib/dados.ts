@@ -15,11 +15,19 @@ export function useCaes(soAtivos = false) {
   return caes
 }
 
-/** Todas as competências (ativas e inativas, para mostrar nomes de treinos antigos). */
+/** Põe cada sub-escolha logo a seguir à competência principal (ex.: Saltos → Out, Ininin…). */
+export function ordenarCompetencias(lista: Competencia[]): Competencia[] {
+  const principais = lista.filter((c) => !c.pai_id)
+  const filhos = (id: string) => lista.filter((c) => c.pai_id === id)
+  const orfas = lista.filter((c) => c.pai_id && !principais.some((p) => p.id === c.pai_id))
+  return [...principais.flatMap((p) => [p, ...filhos(p.id)]), ...orfas]
+}
+
+/** Todas as competências (ativas e inativas, para mostrar nomes de treinos antigos), já ordenadas. */
 export function useCompetencias() {
   const [lista, setLista] = useState<Competencia[]>([])
   useEffect(() => {
-    supabase.from('competencias').select('id,nome,ordem,ativa').order('ordem').order('criado_em').then(({ data }) => setLista(data ?? []))
+    supabase.from('competencias').select('id,nome,ordem,ativa,pai_id').order('ordem').order('criado_em').then(({ data }) => setLista(ordenarCompetencias(data ?? [])))
   }, [])
   return lista
 }

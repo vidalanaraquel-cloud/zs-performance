@@ -25,6 +25,16 @@ function LinhaCompetencia({ c, primeira, ultima, aoMudar, aoMover }: { c: Compet
   )
 }
 
+function NovaSub({ aoAcrescentar }: { aoAcrescentar: (nome: string) => Promise<boolean> }) {
+  const [nome, setNome] = useState('')
+  return (
+    <form className="acrescentar" onSubmit={async (e) => { e.preventDefault(); if (await aoAcrescentar(nome)) setNome('') }}>
+      <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nova sub-escolha" aria-label="Nova sub-escolha" />
+      <button className="botao botao-agility" disabled={!nome.trim()}>Acrescentar</button>
+    </form>
+  )
+}
+
 export default function Definicoes() {
   const { utilizador } = useAuth()
   const [lista, setLista] = useState<Competencia[] | null>(null)
@@ -33,7 +43,7 @@ export default function Definicoes() {
   const [guardado, setGuardado] = useState(false)
 
   function carregar() {
-    supabase.from('competencias').select('id,nome,ordem,ativa').order('ordem').order('criado_em').then(({ data, error }) => {
+    supabase.from('competencias').select('id,nome,ordem,ativa,pai_id').order('ordem').order('criado_em').then(({ data, error }) => {
       if (error) setErro(traduzirErro(error))
       setLista(data ?? [])
     })
@@ -55,29 +65,38 @@ export default function Definicoes() {
 
   async function mover(c: Competencia, dir: -1 | 1) {
     if (!lista) return
-    const i = lista.findIndex((x) => x.id === c.id)
+    const grupo = lista.filter((x) => x.pai_id === c.pai_id)
+    const i = grupo.findIndex((x) => x.id === c.id)
     const j = i + dir
-    const nova = [...lista]
+    const nova = [...grupo]
     ;[nova[i], nova[j]] = [nova[j], nova[i]]
     const renumerada = nova.map((x, k) => ({ ...x, ordem: k + 1 }))
-    setLista(renumerada)
-    const mudadas = renumerada.filter((x) => lista.find((y) => y.id === x.id)?.ordem !== x.ordem)
+    setLista([...lista.filter((x) => x.pai_id !== c.pai_id), ...renumerada])
+    const mudadas = renumerada.filter((x) => grupo.find((y) => y.id === x.id)?.ordem !== x.ordem)
     const res = await Promise.all(mudadas.map((x) => supabase.from('competencias').update({ ordem: x.ordem }).eq('id', x.id)))
     const falha = res.find((r) => r.error)
     if (falha) { setErro(traduzirErro(falha.error)); carregar() } else confirmar()
   }
 
-  async function acrescentar(e: FormEvent) {
-    e.preventDefault()
-    const nome = nova.trim()
-    if (!nome) return
-    const ordem = Math.max(0, ...(lista ?? []).map((c) => c.ordem)) + 1
-    const { error } = await supabase.from('competencias').insert({ nome, ordem })
-    if (error) return setErro(traduzirErro(error))
-    setNova('')
+  async function acrescentar(nome: string, pai_id: string | null): Promise<boolean> {
+    nome = nome.trim()
+    if (!nome) return false
+    const ordem = Math.max(0, ...(lista ?? []).filter((c) => c.pai_id === pai_id).map((c) => c.ordem)) + 1
+    const { error } = await supabase.from('competencias').insert({ nome, ordem, pai_id })
+    if (error) { setErro(traduzirErro(error)); return false }
     carregar()
     confirmar()
+    return true
   }
+
+  async function acrescentarPrincipal(e: FormEvent) {
+    e.preventDefault()
+    if (await acrescentar(nova, null)) setNova('')
+  }
+
+  const ordenar = (a: Competencia, b: Competencia) => a.ordem - b.ordem
+  const principais = (lista ?? []).filter((c) => !c.pai_id).sort(ordenar)
+  const comSub = principais.filter((p) => (lista ?? []).some((c) => c.pai_id === p.id))
 
   return (
     <div className="pagina estreita">
@@ -98,16 +117,32 @@ export default function Definicoes() {
         <Erro mensagem={erro} />
         {!lista ? <Carregando /> : (
           <ul className="lista-competencias">
-            {lista.map((c, i) => (
-              <LinhaCompetencia key={c.id} c={c} primeira={i === 0} ultima={i === lista.length - 1} aoMudar={mudar} aoMover={mover} />
+            {principais.map((c, i) => (
+              <LinhaCompetencia key={c.id} c={c} primeira={i === 0} ultima={i === principais.length - 1} aoMudar={mudar} aoMover={mover} />
             ))}
           </ul>
         )}
-        <form className="acrescentar" onSubmit={acrescentar}>
+        <form className="acrescentar" onSubmit={acrescentarPrincipal}>
           <input value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova competência" aria-label="Nova competência" />
           <button className="botao botao-agility" disabled={!nova.trim()}>Acrescentar</button>
         </form>
       </section>
+
+      {comSub.map((p) => {
+        const subs = (lista ?? []).filter((c) => c.pai_id === p.id).sort(ordenar)
+        return (
+          <section key={p.id} className="cartao secao-cartao">
+            <h2>Sub-escolhas de {p.nome}</h2>
+            <p className="detalhe">Aparecem no treino quando escolhe {p.nome}, cada uma com as suas estrelas.</p>
+            <ul className="lista-competencias">
+              {subs.map((c, i) => (
+                <LinhaCompetencia key={c.id} c={c} primeira={i === 0} ultima={i === subs.length - 1} aoMudar={mudar} aoMover={mover} />
+              ))}
+            </ul>
+            <NovaSub aoAcrescentar={(nome) => acrescentar(nome, p.id)} />
+          </section>
+        )
+      })}
     </div>
   )
 }
