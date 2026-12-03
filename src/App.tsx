@@ -1,0 +1,48 @@
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './lib/auth'
+import { configurado } from './lib/supabase'
+import Layout from './componentes/Layout'
+import { Carregando, EmConstrucao } from './componentes/Comuns'
+import Entrar from './paginas/Entrar'
+import NovaPalavraPasse from './paginas/NovaPalavraPasse'
+import Inicio from './paginas/Inicio'
+import Agility from './paginas/Agility'
+import CaoForm from './paginas/CaoForm'
+import CaoPerfil from './paginas/CaoPerfil'
+import Objetivos from './paginas/Objetivos'
+import Definicoes from './paginas/Definicoes'
+
+function Rotas() {
+  const { sessao, aCarregar, emRecuperacao } = useAuth()
+  if (!configurado) return <div className="ecra-entrada"><div className="entrada-cartao"><h2>Falta ligar ao Supabase</h2><p>Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.</p></div></div>
+  if (aCarregar) return <div className="ecra-entrada"><Carregando /></div>
+  if (!sessao) return <Entrar />
+  if (emRecuperacao) return <NovaPalavraPasse />
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Inicio />} />
+        <Route path="agility" element={<Agility />} />
+        <Route path="agility/novo" element={<CaoForm />} />
+        <Route path="agility/:id" element={<CaoPerfil />} />
+        <Route path="agility/:id/editar" element={<CaoForm />} />
+        <Route path="fitness" element={<EmConstrucao area="Fitness" cor="fitness" etapa="etapa 4" texto="Aqui vai introduzir os seus planos semanais de Fitness e registar cada sessão no diário." />} />
+        <Route path="calendario" element={<EmConstrucao area="Calendário" cor="calendario" etapa="etapa 5" texto="Um calendário semanal com os treinos do Zybú, do Otto, o Fitness, as competições e os dias de descanso." />} />
+        <Route path="evolucao" element={<EmConstrucao area="Evolução" cor="evolucao" etapa="etapa 6" texto="Balanços mensais, trimestrais e anuais, gráficos de evolução e sugestões de prioridades." />} />
+        <Route path="objetivos" element={<Objetivos />} />
+        <Route path="definicoes" element={<Definicoes />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <HashRouter>
+        <Rotas />
+      </HashRouter>
+    </AuthProvider>
+  )
+}
