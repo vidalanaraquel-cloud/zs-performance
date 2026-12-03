@@ -232,6 +232,10 @@ textarea { resize: vertical; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid #d6dae0; background: #fff; padding: 8px 14px; border-radius: 99px; font-size: 14px; font-weight: 500; color: #334155; }
 .chip.ativo { background: var(--agility); border-color: var(--agility); color: #fff; }
+.sub-escolhas { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--agility-claro); }
+.chip-sub { font-size: 13px; padding: 6px 12px; }
+.chip-sub.ativo { background: var(--agility-escuro); border-color: var(--agility-escuro); }
+.lista-avaliacao li.sub { margin-left: 22px; background: #f0fdfa; }
 .campo { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
 .borda-realizado { border-top: 5px solid var(--sucesso); }
 .lista-avaliacao { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

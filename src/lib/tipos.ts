@@ -17,6 +17,7 @@ export type Competencia = {
   nome: string
   ordem: number
   ativa: boolean
+  pai_id: string | null
 }
 
 export type Area = 'agility' | 'fitness' | 'global'
@@ -82,4 +83,4 @@ export type SemanaAgility = {
   notas: string | null
 }
 
-export const TIPOS_TREINO = ['Técnica', 'Sequências', 'Percurso completo', 'Fundamentos', 'Handling', 'Condição física', 'Brincadeira e motivação', 'Simulação de prova']
+export const TIPOS_TREINO = ['Grids', 'Técnica', 'Mini sequências', 'Pista completa', 'Motivação']
