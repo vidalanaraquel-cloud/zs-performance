@@ -143,3 +143,8 @@ create policy "fotos_editar_dono" on storage.objects for update to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "fotos_apagar_dono" on storage.objects for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ===================== PERMISSÕES DA API =====================
+-- Projetos Supabase novos não dão acesso automático às tabelas: é preciso dá-lo (as regras RLS continuam a proteger os dados).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.caes, public.competencias, public.objetivos to authenticated;
