@@ -57,3 +57,30 @@ export function idade(iso: string | null): string {
   if (anos === 0) return `${m} ${m === 1 ? 'mês' : 'meses'}`
   return `${anos} ${anos === 1 ? 'ano' : 'anos'}${m ? ` e ${m} ${m === 1 ? 'mês' : 'meses'}` : ''}`
 }
+
+/** Soma (ou subtrai) dias a uma data "aaaa-mm-dd". */
+export function somarDias(iso: string, dias: number): string {
+  return paraISO(new Date(deISO(iso).getTime() + dias * 86400000))
+}
+
+/** Segunda-feira da semana a que pertence a data. */
+export function segundaDe(iso: string): string {
+  const d = deISO(iso)
+  return somarDias(iso, -((d.getUTCDay() + 6) % 7))
+}
+
+/** Os 7 dias (segunda a domingo) da semana que começa na segunda indicada. */
+export function diasDaSemana(segunda: string): { iso: string; dia: string; numero: number; hoje: boolean }[] {
+  const hoje = hojeISO()
+  return DIAS_CURTOS.map((dia, i) => {
+    const iso = somarDias(segunda, i)
+    return { iso, dia, numero: deISO(iso).getUTCDate(), hoje: iso === hoje }
+  })
+}
+
+const DIAS_LONGOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+/** "aaaa-mm-dd" -> "Quarta, 03/12" */
+export function dataCurta(iso: string): string {
+  const [, m, d] = iso.slice(0, 10).split('-')
+  return `${DIAS_LONGOS[deISO(iso).getUTCDay()]}, ${d}/${m}`
+}

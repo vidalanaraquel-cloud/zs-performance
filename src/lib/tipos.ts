@@ -35,3 +35,51 @@ export type Objetivo = {
 
 export const NOMES_AREA: Record<Area, string> = { agility: 'Agility', fitness: 'Fitness', global: 'Global' }
 export const NOMES_ESTADO: Record<EstadoObjetivo, string> = { ativo: 'Ativo', concluido: 'Concluído', abandonado: 'Abandonado' }
+
+export type EstadoTreino = 'planeado' | 'realizado' | 'cancelado'
+export const NOMES_ESTADO_TREINO: Record<EstadoTreino, string> = { planeado: 'Planeado', realizado: 'Realizado', cancelado: 'Cancelado' }
+
+export type TreinoCompetencia = {
+  id?: string
+  competencia_id: string
+  estrelas: number | null
+  nota: string | null
+}
+
+export type Treino = {
+  id: string
+  cao_id: string
+  data: string
+  estado: EstadoTreino
+  tipo: string | null
+  objetivo_sessao: string | null
+  exercicios_planeados: string | null
+  exercicios_realizados: string | null
+  duracao_min: number | null
+  estrelas: number | null
+  correu_bem: string | null
+  correu_menos_bem: string | null
+  dificuldades: string | null
+  observacoes: string | null
+  proxima_sessao: string | null
+  criado_em: string
+  treino_competencias?: TreinoCompetencia[]
+}
+
+export type Anexo = {
+  id: string
+  tipo: 'foto'
+  caminho: string
+  legenda: string | null
+  treino_agility_id: string | null
+}
+
+export type SemanaAgility = {
+  id: string
+  cao_id: string
+  semana_inicio: string
+  objetivos: string | null
+  notas: string | null
+}
+
+export const TIPOS_TREINO = ['Técnica', 'Sequências', 'Percurso completo', 'Fundamentos', 'Handling', 'Condição física', 'Brincadeira e motivação', 'Simulação de prova']

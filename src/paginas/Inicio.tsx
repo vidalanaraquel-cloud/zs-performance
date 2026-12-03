@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { NOMES_AREA, type Cao, type Objetivo } from '../lib/tipos'
+import { NOMES_AREA, type Cao, type Objetivo, type Treino } from '../lib/tipos'
+import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
+import { ResumoTreino } from '../componentes/Treinos'
 import { formatarData, numeroSemana, semanaAtual } from '../lib/datas'
 import { FotoCao, Vazio } from '../componentes/Comuns'
 import { IcAgility, IcAlvo, IcEvolucao, IcFitness } from '../componentes/Icones'
@@ -13,15 +15,27 @@ function saudacao() {
 
 export default function Inicio() {
   const semana = semanaAtual()
+  const inicioSemana = semana[0].iso
+  const fimSemana = semana[6].iso
   const [caes, setCaes] = useState<Cao[] | null>(null)
   const [objetivos, setObjetivos] = useState<Objetivo[] | null>(null)
+  const [treinosSemana, setTreinosSemana] = useState<Treino[] | null>(null)
+  const [recentes, setRecentes] = useState<Treino[] | null>(null)
+  const competencias = useCompetencias()
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('ativo', true).order('criado_em').then(({ data }) => setCaes(data ?? []))
     supabase.from('objetivos').select('*').eq('estado', 'ativo').order('data_alvo', { nullsFirst: false }).limit(6).then(({ data }) => setObjetivos(data ?? []))
-  }, [])
+    supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
+      .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
+    supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(5)
+      .then(({ data }) => setRecentes((data as Treino[]) ?? []))
+  }, [inicioSemana, fimSemana])
 
   const nomeCao = (id: string | null) => caes?.find((c) => c.id === id)?.nome
+  const caoDe = (id: string) => caes?.find((c) => c.id === id)
+  const planeados = (treinosSemana ?? []).filter((t) => t.estado === 'planeado')
+  const realizados = (treinosSemana ?? []).filter((t) => t.estado === 'realizado')
 
   return (
     <div className="pagina">
@@ -37,6 +51,11 @@ export default function Inicio() {
             <div key={d.iso} className={`dia ${d.hoje ? 'hoje' : ''}`}>
               <span className="dia-nome">{d.dia}</span>
               <span className="dia-numero">{d.numero}</span>
+              <span className="dia-pontos">
+                {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado').map((t) => (
+                  <span key={t.id} className={`dia-ponto ${t.estado}`} style={{ background: t.estado === 'realizado' ? caoDe(t.cao_id)?.cor_calendario : undefined, borderColor: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: ${t.estado}`} />
+                ))}
+              </span>
             </div>
           ))}
         </div>
@@ -88,12 +107,30 @@ export default function Inicio() {
           )}
         </section>
         <section className="cartao painel">
-          <h2>Treinos planeados</h2>
-          <Vazio titulo="Ainda sem treinos planeados para esta semana" texto="O planeamento chega na etapa 2." />
+          <div className="cabecalho-secao">
+            <h2>Treinos planeados</h2>
+            <span className="detalhe">por fazer esta semana</span>
+          </div>
+          {treinosSemana === null ? null : planeados.length === 0 ? (
+            <Vazio titulo="Sem treinos por fazer esta semana" texto="Planeie a semana na página de cada cão."
+              acao={caes && caes.length > 0 ? <div className="acoes centro">{caes.map((c) => <Link key={c.id} to={`/agility/${c.id}/semana`} className="botao botao-secundario pequeno">Semana de {c.nome}</Link>)}</div> : undefined} />
+          ) : (
+            <div className="lista-treinos">{planeados.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao />)}</div>
+          )}
         </section>
         <section className="cartao painel">
-          <h2>Treinos realizados</h2>
-          <Vazio titulo="Ainda sem treinos registados" texto="O diário de treinos chega na etapa 2." />
+          <div className="cabecalho-secao">
+            <h2>Treinos realizados</h2>
+            <span className="detalhe">esta semana: <strong>{realizados.length}</strong></span>
+          </div>
+          {recentes === null ? null : recentes.length === 0 ? (
+            <Vazio titulo="Ainda sem treinos registados" acao={<Link to="/agility/treino/novo?estado=realizado" className="botao botao-agility pequeno">Registar treino</Link>} />
+          ) : (
+            <>
+              <div className="lista-treinos">{recentes.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao />)}</div>
+              <Link to="/agility/diario" className="link ver-mais">Abrir o diário</Link>
+            </>
+          )}
         </section>
         <section className="cartao painel">
           <h2>Próximas competições</h2>
