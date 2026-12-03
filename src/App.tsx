@@ -11,6 +11,9 @@ import CaoForm from './paginas/CaoForm'
 import CaoPerfil from './paginas/CaoPerfil'
 import Objetivos from './paginas/Objetivos'
 import Definicoes from './paginas/Definicoes'
+import SemanaCao from './paginas/SemanaCao'
+import Diario from './paginas/Diario'
+import TreinoForm from './paginas/TreinoForm'
 
 function Rotas() {
   const { sessao, aCarregar, emRecuperacao } = useAuth()
@@ -24,6 +27,10 @@ function Rotas() {
         <Route index element={<Inicio />} />
         <Route path="agility" element={<Agility />} />
         <Route path="agility/novo" element={<CaoForm />} />
+        <Route path="agility/diario" element={<Diario />} />
+        <Route path="agility/treino/novo" element={<TreinoForm key="novo" />} />
+        <Route path="agility/treino/:tid" element={<TreinoForm />} />
+        <Route path="agility/:id/semana" element={<SemanaCao />} />
         <Route path="agility/:id" element={<CaoPerfil />} />
         <Route path="agility/:id/editar" element={<CaoForm />} />
         <Route path="fitness" element={<EmConstrucao area="Fitness" cor="fitness" etapa="etapa 4" texto="Aqui vai introduzir os seus planos semanais de Fitness e registar cada sessão no diário." />} />

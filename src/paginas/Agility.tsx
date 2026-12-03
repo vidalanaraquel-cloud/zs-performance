@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import type { Cao } from '../lib/tipos'
 import { idade } from '../lib/datas'
 import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { IcMais } from '../componentes/Icones'
+import { IcDiario, IcMais } from '../componentes/Icones'
 
 export default function Agility() {
   const [caes, setCaes] = useState<Cao[] | null>(null)
@@ -21,7 +21,12 @@ export default function Agility() {
     <div className="pagina">
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
-        {caes && caes.length > 0 && <LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Novo cão</LinkBotao>}
+        {caes && caes.length > 0 && (
+          <div className="acoes">
+            <LinkBotao para="/agility/diario" cor="secundario"><IcDiario tamanho={18} /> Diário de treinos</LinkBotao>
+            <LinkBotao para="/agility/treino/novo?estado=realizado"><IcMais tamanho={18} /> Registar treino</LinkBotao>
+          </div>
+        )}
       </div>
       <p className="subtitulo">Os seus cães. Cada um terá o seu planeamento, diário, competições e evolução.</p>
       <Erro mensagem={erro} />
@@ -42,6 +47,7 @@ export default function Agility() {
           ))}
         </div>
       )}
+      {caes && caes.length > 0 && <Link to="/agility/novo" className="link">+ Acrescentar outro cão</Link>}
     </div>
   )
 }
