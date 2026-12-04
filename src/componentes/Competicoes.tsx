@@ -11,12 +11,11 @@ export const SELECAO_COMPETICAO = '*, competicao_mangas(*)'
 
 const num = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',')
 
-/** Penalização total de uma manga: 5 por falta, 5 por recusa e 1 por cada segundo acima do tempo standard. */
+/** Penalização de percurso de uma manga: 5 por falta e 5 por recusa. */
 export function penalizacao(m: Manga): number | null {
   if (m.eliminado) return null
-  if (m.faltas == null && m.recusas == null && (m.tempo == null || m.tsp == null)) return null
-  const tempo = m.tempo != null && m.tsp != null ? Math.max(0, Number(m.tempo) - Number(m.tsp)) : 0
-  return (m.faltas ?? 0) * 5 + (m.recusas ?? 0) * 5 + tempo
+  if (m.faltas == null && m.recusas == null) return null
+  return (m.faltas ?? 0) * 5 + (m.recusas ?? 0) * 5
 }
 
 export const nomeManga = (m: Manga) => (m.tipo === 'outra' ? m.nome || `Outra${m.outra_de ? ` de ${NOMES_TIPO_MANGA[m.outra_de]}` : ''}` : NOMES_TIPO_MANGA[m.tipo])
@@ -28,6 +27,7 @@ export function textoManga(m: Manga): string {
   return [
     p === 0 ? 'Limpo (0)' : p != null ? `${num(p)} de penalização` : null,
     m.tempo != null ? `${num(Number(m.tempo))} s` : null,
+    m.velocidade != null ? `${num(Number(m.velocidade))} m/s` : null,
     m.lugar ? `${m.lugar}.º${m.participantes ? ` de ${m.participantes}` : ''}` : null,
     m.qualificacao ? NOMES_QUALIFICACAO[m.qualificacao] : null,
   ].filter(Boolean).join(' · ')

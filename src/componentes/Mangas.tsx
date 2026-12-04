@@ -11,10 +11,10 @@ export const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 export const numero = (v: string) => (v === '' ? null : Number(v))
 
 export function novaManga(tipo: TipoManga, ordem: number): MangaRascunho {
-  return { chave: crypto.randomUUID(), ordem, tipo, nome: null, outra_de: null, juiz: null, faltas: null, faltas_obstaculos: [], recusas: null, eliminado: false, tempo: null, tsp: null, lugar: null, participantes: null, qualificacao: null, estrelas: null, nota: null }
+  return { chave: crypto.randomUUID(), ordem, tipo, nome: null, outra_de: null, juiz: null, faltas: null, faltas_obstaculos: [], recusas: null, eliminado: false, tempo: null, tsp: null, velocidade: null, lugar: null, participantes: null, qualificacao: null, estrelas: null, nota: null }
 }
 /** Uma manga sem nada preenchido além do tipo não é guardada. */
-export const mangaVazia = (m: Manga) => !m.nome && !m.outra_de && !m.juiz && m.faltas == null && !m.faltas_obstaculos.length && m.recusas == null && !m.eliminado && m.tempo == null && m.tsp == null && !m.lugar && !m.participantes && !m.qualificacao && !m.estrelas && !m.nota
+export const mangaVazia = (m: Manga) => !m.nome && !m.outra_de && !m.juiz && m.faltas == null && !m.faltas_obstaculos.length && m.recusas == null && !m.eliminado && m.tempo == null && m.velocidade == null && !m.lugar && !m.participantes && !m.qualificacao && !m.estrelas && !m.nota
 
 /** Extrai "1", "2" ou "3" do grau escrito no perfil do cão (ex.: "Grau 2"). */
 export function grauDoCao(g: string | null | undefined): string | null {
@@ -123,11 +123,11 @@ export function CartaoManga({ m, i, mudar, remover, juizes = [], grau }: { m: Ma
         <label>Tempo (s)
           <input type="number" inputMode="decimal" min={0} max={999} step={0.01} value={m.tempo ?? ''} onChange={(e) => mudar({ tempo: numero(e.target.value) })} />
         </label>
-        <label>TSP (s)
-          <input type="number" inputMode="decimal" min={0} max={999} step={0.01} value={m.tsp ?? ''} onChange={(e) => mudar({ tsp: numero(e.target.value) })} title="Tempo standard da pista" />
+        <label>Velocidade (m/s)
+          <input type="number" inputMode="decimal" min={0} max={99} step={0.01} value={m.velocidade ?? ''} onChange={(e) => mudar({ velocidade: numero(e.target.value) })} placeholder="Ex.: 4,85" />
         </label>
       </div>
-      {p != null && <p className="detalhe">Penalização total: <strong>{String(Math.round(p * 100) / 100).replace('.', ',')}</strong>{p === 0 ? ' (percurso limpo!)' : ''}</p>}
+      {p != null && <p className="detalhe">Penalização (faltas e recusas): <strong>{String(Math.round(p * 100) / 100).replace('.', ',')}</strong>{p === 0 ? ' (percurso limpo!)' : ''}</p>}
       <div className="duas-colunas">
         <label>Lugar
           <input type="number" inputMode="numeric" min={1} max={999} value={m.lugar ?? ''} onChange={(e) => mudar({ lugar: numero(e.target.value) })} placeholder="Ex.: 3" />

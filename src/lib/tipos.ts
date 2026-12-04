@@ -127,6 +127,8 @@ export type Manga = {
   eliminado: boolean
   tempo: number | null
   tsp: number | null
+  /** Velocidade a que o cão fez o percurso (m/s). */
+  velocidade: number | null
   lugar: number | null
   participantes: number | null
   qualificacao: Qualificacao | null
