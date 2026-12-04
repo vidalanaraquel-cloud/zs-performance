@@ -17,6 +17,8 @@ import TreinoForm from './paginas/TreinoForm'
 import Competicoes from './paginas/Competicoes'
 import NovaProva from './paginas/NovaProva'
 import ProvaEvento from './paginas/ProvaEvento'
+import Epoca from './paginas/Epoca'
+import EpocaForm from './paginas/EpocaForm'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -46,6 +48,9 @@ function Rotas() {
         <Route path="agility/competicoes" element={<Competicoes />} />
         <Route path="agility/competicao/nova" element={<NovaCompeticao />} />
         <Route path="agility/prova/:chave" element={<ProvaEvento />} />
+        <Route path="agility/epoca/nova" element={<EpocaForm />} />
+        <Route path="agility/epoca/:id" element={<Epoca />} />
+        <Route path="agility/epoca/:id/editar" element={<EpocaForm />} />
         <Route path="agility/:id/semana" element={<SemanaCao />} />
         <Route path="agility/:id" element={<CaoPerfil />} />
         <Route path="agility/:id/editar" element={<CaoForm />} />

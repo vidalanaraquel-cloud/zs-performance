@@ -92,7 +92,9 @@ export default function ProvaEvento() {
         const dados = { ...partilhado, data: d.linha.data, estado: d.linha.estado, notas: texto(d.linha.notas) }
         let id = d.linha.id
         if (id) {
-          const { error } = await supabase.from('competicoes').update(dados).eq('id', id)
+          // Prova antiga sem grau: fica com o grau do perfil (para os pontos contarem)
+          const comGrau = d.linha.grau ? dados : { ...dados, grau: grauDoCao(cao?.grau_competicao) }
+          const { error } = await supabase.from('competicoes').update(comGrau).eq('id', id)
           if (error) throw error
         } else {
           const { data, error } = await supabase.from('competicoes').insert({ ...dados, grau: dias[0]?.linha.grau ?? grauDoCao(cao?.grau_competicao), categoria: dias[0]?.linha.categoria ?? cao?.categoria_competicao ?? null }).select('id').single()
@@ -213,7 +215,7 @@ export default function ProvaEvento() {
             {d.linha.estado === 'realizada' && (
               <>
                 {d.mangas.map((m, i) => (
-                  <CartaoManga key={m.chave} m={m} i={i} juizes={limparJuizes(comum.juizes)}
+                  <CartaoManga key={m.chave} m={m} i={i} juizes={limparJuizes(comum.juizes)} grau={d.linha.grau ?? dias[0]?.linha.grau ?? grauDoCao(cao?.grau_competicao)}
                     mudar={(dados: Partial<Manga>) => mudarMangas(d.chave, (ms) => ms.map((x) => (x.chave === m.chave ? { ...x, ...dados } : x)))}
                     remover={() => mudarMangas(d.chave, (ms) => ms.filter((x) => x.chave !== m.chave))} />
                 ))}

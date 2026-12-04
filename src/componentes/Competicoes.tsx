@@ -4,6 +4,7 @@ import { NOMES_ESTADO_COMPETICAO, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA } from '.
 import { dataCurta } from '../lib/datas'
 import { Estrelas } from './Treinos'
 import { IcTrofeu } from './Icones'
+import { contarPontos, textoPontos } from '../lib/pontos'
 
 /** Colunas de uma prova com as suas mangas (para listas). */
 export const SELECAO_COMPETICAO = '*, competicao_mangas(*)'
@@ -57,7 +58,7 @@ export function ResumoCompeticao({ c, cao, mostrarData = true, mostrarCao = fals
       </div>
       {c.estado === 'realizada' && mangas.length > 0 && (
         <ul className="resumo-mangas">
-          {mangas.map((m, i) => <li key={m.id ?? i}><strong>{nomeManga(m)}</strong> {textoManga(m)}</li>)}
+          {mangas.map((m, i) => <li key={m.id ?? i}><strong>{nomeManga(m)}</strong> {textoManga(m)} <EtiquetaPontos m={m} grau={c.grau} /></li>)}
         </ul>
       )}
     </Link>
@@ -88,12 +89,42 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
             <li key={d.id}>
               <strong>{diaCurto(d.data)}</strong>{' '}
               {d.estado === 'realizada'
-                ? [...(d.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem).map((m) => `${nomeManga(m)}: ${textoManga(m) || '—'}`).join(' · ') || 'Realizada'
+                ? (d.competicao_mangas ?? []).length
+                  ? [...(d.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem).map((m, i) => (
+                    <span key={m.id ?? i}>{i > 0 && ' · '}{nomeManga(m)}: {textoManga(m) || '—'} <EtiquetaPontos m={m} grau={d.grau} /></span>
+                  ))
+                  : 'Realizada'
                 : NOMES_ESTADO_COMPETICAO[d.estado]}
             </li>
           ))}
         </ul>
       )}
     </Link>
+  )
+}
+
+/** Destaque de um Excelente Zerado: "PA em Agility" (graus 1 e 2) ou "PE + PV em Jumping" (grau 3). */
+export function EtiquetaPontos({ m, grau }: { m: Manga; grau: string | null | undefined }) {
+  const t = textoPontos(m, grau)
+  return t ? <span className="etiqueta etiqueta-pontos">★ {t}</span> : null
+}
+
+/** Quadro de pontos (PA, PE, PV) por tipo de manga, a partir das provas realizadas. */
+export function QuadroPontos({ provas, titulo = 'Pontos' }: { provas: Competicao[]; titulo?: string }) {
+  const c = contarPontos(provas)
+  const linhas = (['PA', 'PE', 'PV'] as const).filter((p) => c[p].total > 0)
+  const nomes = { PA: 'PA (ascensão)', PE: 'PE (excelência)', PV: 'PV (velocidade)' }
+  return (
+    <div className="quadro-pontos">
+      <h3>{titulo}</h3>
+      {linhas.length === 0 ? <p className="detalhe">Ainda sem pontos. Cada Excelente Zerado dá um PA (graus 1 e 2) ou um PE + PV (grau 3).</p> : (
+        <table>
+          <thead><tr><th></th><th>Agility</th><th>Jumping</th><th>Total</th></tr></thead>
+          <tbody>
+            {linhas.map((p) => <tr key={p}><th>{nomes[p]}</th><td>{c[p].agility}</td><td>{c[p].jumping}</td><td><strong>{c[p].total}</strong></td></tr>)}
+          </tbody>
+        </table>
+      )}
+    </div>
   )
 }

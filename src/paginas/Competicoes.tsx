@@ -5,7 +5,7 @@ import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
 import { porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { ResumoProva, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
+import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
 import { IcMais, IcVoltar } from '../componentes/Icones'
 
 export default function Competicoes() {
@@ -103,6 +103,18 @@ export default function Competicoes() {
                 <span><strong>{excelentes}</strong> {excelentes === 1 ? 'Excelente' : 'Excelentes'}</span>
                 <span><strong>{eliminados}</strong> {eliminados === 1 ? 'eliminação' : 'eliminações'}</span>
               </div>
+            </section>
+          )}
+
+          {caes && lista.some((p) => p.estado === 'realizada') && (
+            <section className="cartao">
+              <h2>Pontos (todas as provas)</h2>
+              <div className="grelha-pontos">
+                {caes.filter((c) => (!filtroCao || c.id === filtroCao) && lista.some((p) => p.cao_id === c.id && p.estado === 'realizada')).map((c) => (
+                  <QuadroPontos key={c.id} provas={lista.filter((p) => p.cao_id === c.id)} titulo={c.nome} />
+                ))}
+              </div>
+              <p className="detalhe">Para ver só os pontos de uma época, abra a época na página Agility.</p>
             </section>
           )}
 

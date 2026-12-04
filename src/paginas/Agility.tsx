@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import type { Cao } from '../lib/tipos'
-import { idade } from '../lib/datas'
+import type { Cao, Epoca } from '../lib/tipos'
+import { formatarData, hojeISO, idade } from '../lib/datas'
 import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { IcDiario, IcMais, IcTrofeu } from '../componentes/Icones'
 
 export default function Agility() {
   const [caes, setCaes] = useState<Cao[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [epocas, setEpocas] = useState<Epoca[] | null>(null)
+  const hoje = hojeISO()
+
+  useEffect(() => {
+    supabase.from('epocas').select('*').order('inicio', { ascending: false }).then(({ data }) => setEpocas((data as Epoca[]) ?? []))
+  }, [])
 
   useEffect(() => {
     supabase.from('caes').select('*').order('ativo', { ascending: false }).order('criado_em').then(({ data, error }) => {
@@ -50,6 +56,25 @@ export default function Agility() {
         </div>
       )}
       {caes && caes.length > 0 && <Link to="/agility/novo" className="link">+ Acrescentar outro cão</Link>}
+
+      {caes && caes.length > 0 && epocas && (
+        <section className="secao">
+          <h2>Épocas</h2>
+          <p className="detalhe">Cada época junta todas as provas e treinos desse período, com os pontos de cada cão.</p>
+          <div className="separadores-epocas">
+            {epocas.map((e) => {
+              const atual = e.inicio <= hoje && hoje <= e.fim
+              return (
+                <Link key={e.id} to={`/agility/epoca/${e.id}`} className={`separador-epoca ${atual ? 'atual' : ''}`}>
+                  <strong>{e.nome}</strong>
+                  <span className="detalhe">{formatarData(e.inicio)} a {formatarData(e.fim)}{atual ? ' · atual' : ''}</span>
+                </Link>
+              )
+            })}
+            <Link to="/agility/epoca/nova" className="separador-epoca nova"><IcMais tamanho={18} /> Nova época</Link>
+          </div>
+        </section>
+      )}
     </div>
   )
 }
