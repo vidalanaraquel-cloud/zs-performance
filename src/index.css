@@ -489,3 +489,26 @@ a.chip { text-decoration: none; }
 .grids-treino .curso-titulo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
 .grids-treino details { background: #fff; border-radius: 10px; padding: 8px 10px; border: 1px solid var(--linha); }
 .grids-treino summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+
+/* ===================== EVOLUÇÃO (etapa 6) ===================== */
+.filtro-evolucao .chip.ativo { background: var(--evolucao); border-color: var(--evolucao); color: #fff; }
+.secao-evolucao { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid var(--evolucao); }
+.secao-evolucao .cabecalho-secao { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.bloco-esquecido { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.bloco-esquecido + .bloco-esquecido { border-top: 1px solid var(--linha); padding-top: 14px; }
+.bloco-esquecido h3, .titulo-bloco { font-size: 15px; margin: 6px 0 0; }
+.lista-evolucao { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-evolucao li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 9px 12px; border-radius: 10px; background: var(--evolucao-claro); }
+.lista-evolucao li.urgente { background: #fef3c7; }
+.lista-evolucao li a { color: inherit; font-weight: 600; }
+.tudo-bem { color: #047857; font-weight: 600; margin: 0; }
+.nunca summary { cursor: pointer; color: var(--suave); font-size: 14px; padding: 4px 0; }
+.nunca .chips { margin-top: 8px; }
+.numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.numero { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--linha); }
+.numero strong { font-size: 24px; color: var(--evolucao); }
+.numero span { font-size: 13px; color: var(--suave); }
+.barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.barras li { display: grid; grid-template-columns: 110px 1fr 28px; align-items: center; gap: 10px; font-size: 14px; }
+.barras-fundo { height: 12px; border-radius: 99px; background: #f1f5f9; overflow: hidden; }
+.barras-fundo span { display: block; height: 100%; border-radius: 99px; background: var(--evolucao); }

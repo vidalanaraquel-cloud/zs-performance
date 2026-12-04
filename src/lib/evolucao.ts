@@ -1,0 +1,64 @@
+import type { Competencia, Epoca } from './tipos'
+import { somarDias } from './datas'
+
+/** Dias sem treinar uma técnica de Agility até aparecer em "O que está esquecido". */
+export const DIAS_ESQUECIDO_AGILITY = 21
+/** Dias sem trabalhar uma parte do corpo (Fitness) até aparecer em "O que está esquecido". */
+export const DIAS_ESQUECIDO_FITNESS = 14
+
+/** Partes do corpo do Fitness, reconhecidas pelas palavras do campo "O que trabalha" de cada ficha. */
+export const ZONAS: { nome: string; palavras: string[] }[] = [
+  { nome: 'Core', palavras: ['core', 'núcleo', 'nucleo', 'central', 'estabilizador'] },
+  { nome: 'Parte traseira', palavras: ['traseira', 'glúteo', 'gluteo', 'isquiotibia', 'quadri', 'iliopsoas', 'parte de trás', 'costas'] },
+  { nome: 'Parte da frente e ombros', palavras: ['frente', 'ombro', 'bíceps', 'biceps', 'tríceps', 'triceps', 'torácica', 'toracica', 'cotovelo'] },
+  { nome: 'Coordenação', palavras: ['coordena', 'transferência de peso'] },
+  { nome: 'Flexibilidade', palavras: ['amplitude', 'alonga', 'flexão', 'flexao', 'flexibilidade'] },
+]
+
+/** As partes do corpo que um exercício trabalha ("Corpo inteiro" ou "Tudo" contam como todas). */
+export function zonasDe(texto: string | null | undefined): string[] {
+  const t = (texto ?? '').toLowerCase()
+  if (!t.trim()) return []
+  if (/corpo inteiro|^tudo/.test(t)) return ZONAS.map((z) => z.nome)
+  return ZONAS.filter((z) => z.palavras.some((p) => t.includes(p))).map((z) => z.nome)
+}
+
+/** Dias entre duas datas "aaaa-mm-dd". */
+export function diasEntre(de: string, ate: string): number {
+  return Math.round((Date.parse(ate.slice(0, 10)) - Date.parse(de.slice(0, 10))) / 86400000)
+}
+
+/** "há 5 dias", "há 3 semanas", "há 2 meses" */
+export function haQuanto(dias: number): string {
+  if (dias <= 0) return 'hoje'
+  if (dias === 1) return 'ontem'
+  if (dias < 14) return `há ${dias} dias`
+  if (dias < 60) return `há ${Math.floor(dias / 7)} semanas`
+  return `há ${Math.floor(dias / 30)} meses`
+}
+
+/** A época de hoje: a que está registada, ou a de 11 de junho a 10 de junho. */
+export function epocaAtual(epocas: Epoca[], hoje: string): { nome: string; inicio: string; fim: string } {
+  const e = epocas.find((x) => x.inicio <= hoje && hoje <= x.fim)
+  if (e) return e
+  const ano = Number(hoje.slice(0, 4))
+  const a = hoje.slice(5) >= '06-11' ? ano : ano - 1
+  return { nome: `Época ${a}/${a + 1}`, inicio: `${a}-06-11`, fim: `${a + 1}-06-10` }
+}
+
+/** O mês de hoje, do dia 1 até ao fim. */
+export function mesAtual(hoje: string): { nome: string; inicio: string; fim: string } {
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+  const inicio = `${hoje.slice(0, 7)}-01`
+  const seguinte = somarDias(inicio, 32).slice(0, 7) + '-01'
+  return { nome: `${MESES[Number(hoje.slice(5, 7)) - 1]} de ${hoje.slice(0, 4)}`, inicio, fim: somarDias(seguinte, -1) }
+}
+
+/** As escolhas ativas que são "pontas" da árvore (não têm sub-escolhas ativas): é isso que se treina. */
+export function folhasAtivas(lista: Competencia[]): Competencia[] {
+  const ativas = lista.filter((c) => c.ativa)
+  const ids = new Set(ativas.map((c) => c.id))
+  // Uma escolha só conta se todos os "pais" também estiverem ativos
+  const visivel = (c: Competencia): boolean => !c.pai_id || (ids.has(c.pai_id) && visivel(ativas.find((x) => x.id === c.pai_id)!))
+  return ativas.filter((c) => visivel(c) && !ativas.some((f) => f.pai_id === c.id))
+}
