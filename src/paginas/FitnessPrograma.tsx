@@ -17,7 +17,7 @@ export default function FitnessPrograma() {
         return (
           <section key={p.id} className="secao">
             <h2>{p.nome}</h2>
-            <p className="detalhe">Cada semana: 3 treinos, 2 dias de técnica (5 min) e 2 dias de descanso.</p>
+            <p className="detalhe">Cada semana: 3 treinos e dias de descanso.</p>
             {semanas.map((n) => (
               <div key={n} className="cartao semana-programa">
                 <h3>Semana {n}</h3>
