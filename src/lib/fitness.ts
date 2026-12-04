@@ -43,10 +43,13 @@ export function usePlataformas(versao = 0) {
   return lista
 }
 
-/** "Semana 2 · Treino 2.3 · Cardio" */
+/** "Treino 2.3 · Cardio" (o primeiro número é o nível). */
 export function tituloModelo(m: ModeloFitness): string {
-  return [`Semana ${m.semana}`, `Treino ${m.semana}.${m.numero}`, m.tipo].filter(Boolean).join(' · ')
+  return [`Treino ${m.semana}.${m.numero}`, m.tipo].filter(Boolean).join(' · ')
 }
+
+/** Títulos antigos guardados nas sessões começavam por "Semana N · ". */
+export const limparTitulo = (t: string | null) => (t ?? '').replace(/^Semana \d+ · /, '') || null
 
 /** O próximo treino do programa para este cão: o primeiro que ainda não fez (cada cão vai ao seu ritmo). */
 export function proximoModelo(modelos: ModeloFitness[], sessoes: Pick<SessaoFitness, 'modelo_id' | 'estado' | 'cao_id'>[], caoId: string): ModeloFitness | null {

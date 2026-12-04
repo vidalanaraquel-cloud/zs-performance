@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { proximoModelo, SELECAO_FITNESS, tituloModelo, useExercicios, usePlataformas, useProgramas } from '../lib/fitness'
 import { hojeISO, segundaDe } from '../lib/datas'
-import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, NOMES_ESTADO_TREINO, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
+import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas } from '../componentes/Treinos'
 import { DetalhesFicha } from '../componentes/Fitness'
@@ -45,6 +45,8 @@ export default function FitnessForm() {
   })
   const [linhas, setLinhas] = useState<Linha[]>([])
   const [fichaAberta, setFichaAberta] = useState<string | null>(null)
+  const [plataformasAbertas, setPlataformasAbertas] = useState<string | null>(null)
+  const [modo, setModo] = useState<'programa' | 'livre'>('programa')
   const [escolheuTreino, setEscolheuTreino] = useState(Boolean(sid))
   const [novoExercicio, setNovoExercicio] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -57,6 +59,7 @@ export default function FitnessForm() {
       if (error) { setErro(traduzirErro(error)); return }
       const { sessao_fitness_linhas, ...resto } = data as SessaoFitness
       setS(resto)
+      setModo(resto.modelo_id ? 'programa' : 'livre')
       setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, plataforma_ids: l.plataforma_ids ?? [], chave: chave() })))
     })
   }, [sid])
@@ -86,14 +89,17 @@ export default function FitnessForm() {
 
   const mudar = <K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) => setS({ ...s, [campo]: valor })
   const cao = caes.find((c) => c.id === s.cao_id)
-  const estadosPossiveis = (Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).filter((e) =>
-    e === 'cancelado' || (e === 'planeado' ? s.data > hoje || (s.data === hoje && s.estado === 'planeado') : s.data <= hoje))
-  function mudarData(data: string) {
-    if (!s) return
-    let estado = s.estado
-    if (data > hoje && estado === 'realizado') estado = 'planeado'
-    if (data < hoje && estado === 'planeado') estado = 'realizado'
-    setS({ ...s, data, estado })
+  // Sem escolher estado: data futura = planeado; hoje ou antes = feito. "Não fiz" marca como cancelado.
+  const estadoAuto: EstadoTreino = s.data > hoje ? 'planeado' : 'realizado'
+  const estadoEfetivo: EstadoTreino = s.estado === 'cancelado' ? 'cancelado' : estadoAuto
+  const mudarData = (data: string) => setS({ ...s, data })
+  function escolherModo(m: 'programa' | 'livre') {
+    if (!s || m === modo) return
+    setModo(m)
+    setEscolheuTreino(true)
+    setS({ ...s, modelo_id: null })
+    setLinhas([])
+    setFichaAberta(null)
   }
   function escolherModelo(id: string) {
     if (!s) return
@@ -111,8 +117,8 @@ export default function FitnessForm() {
   const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
 
   const voltarPara = s.cao_id ? `/agility/${s.cao_id}/semana?s=${segundaDe(s.data)}` : '/fitness'
-  const realizado = s.estado === 'realizado'
-  const cancelado = s.estado === 'cancelado'
+  const realizado = estadoEfetivo === 'realizado'
+  const cancelado = estadoEfetivo === 'cancelado'
   const modelo = modelos.find((m) => m.id === s.modelo_id)
 
   async function guardar(e: FormEvent) {
@@ -122,7 +128,7 @@ export default function FitnessForm() {
     setAGuardar(true); setErro(null)
     try {
       const cat = s.categoria
-      const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : s.estado
+      const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : estadoEfetivo
       const feito = estado === 'realizado'
       const ehTreino = cat === 'treino'
       const dados = {
@@ -174,7 +180,7 @@ export default function FitnessForm() {
   }
 
   const titulo = s.categoria === 'descanso' ? 'Fitness: descanso' : s.categoria === 'tecnica' ? 'Fitness: técnica (5 min)'
-    : s.id ? (s.estado === 'planeado' ? 'Fitness planeado' : realizado ? 'Fitness realizado' : 'Fitness cancelado') : realizado ? 'Registar fitness' : 'Planear fitness'
+    : cancelado ? 'Fitness não feito' : realizado ? (s.id ? 'Fitness feito' : 'Registar fitness') : 'Planear fitness'
 
   // Plataformas: as ativas, mais alguma escondida que já esteja escolhida neste exercício
   const plataformasVisiveis = (l: Linha) => plataformas.filter((p) => p.ativo || l.plataforma_ids.includes(p.id))
@@ -202,17 +208,31 @@ export default function FitnessForm() {
                 )}
                 <button type="button" className="botao-icone" aria-label={`Tirar ${l.nome}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><IcLixo tamanho={16} /></button>
               </div>
-              {plataformasVisiveis(l).length > 0 && (
-                <div className="chips plataformas" role="group" aria-label={`Plataformas de ${l.nome}`}>
-                  {plataformasVisiveis(l).map((p) => {
-                    const ativa = l.plataforma_ids.includes(p.id)
-                    return (
-                      <button type="button" key={p.id} aria-pressed={ativa} className={`chip chip-plataforma ${ativa ? 'ativo' : ''}`}
-                        onClick={() => mudarLinha(l.chave, { plataforma_ids: ativa ? l.plataforma_ids.filter((x) => x !== p.id) : [...l.plataforma_ids, p.id] })}>{p.nome}</button>
-                    )
-                  })}
-                </div>
-              )}
+              {plataformasVisiveis(l).length > 0 && (() => {
+                const escolhidas = plataformas.filter((p) => l.plataforma_ids.includes(p.id))
+                const aberta = plataformasAbertas === l.chave
+                return (
+                  <div className="escolher-plataformas">
+                    <button type="button" className={`barra-plataformas ${escolhidas.length ? 'com-escolha' : ''}`} aria-expanded={aberta} onClick={() => setPlataformasAbertas(aberta ? null : l.chave)}>
+                      <span>{escolhidas.length ? escolhidas.map((p) => p.nome).join(', ') : 'Plataforma: escolher'}</span>
+                      <span aria-hidden="true">{aberta ? '▴' : '▾'}</span>
+                    </button>
+                    {aberta && (
+                      <div className="chips plataformas" role="group" aria-label={`Plataformas de ${l.nome}`}>
+                        {plataformasVisiveis(l).map((p) => {
+                          const ativa = l.plataforma_ids.includes(p.id)
+                          return (
+                            <button type="button" key={p.id} aria-pressed={ativa} className={`chip chip-plataforma ${ativa ? 'ativo' : ''}`}
+                              onClick={() => mudarLinha(l.chave, { plataforma_ids: ativa ? l.plataforma_ids.filter((x) => x !== p.id) : [...l.plataforma_ids, p.id] })}>{p.nome}</button>
+                          )
+                        })}
+                        <button type="button" className="link link-fitness" onClick={() => setPlataformasAbertas(null)}>Feito</button>
+                        <Link to="/fitness/plataformas" className="link mudar-lista">Mudar a lista</Link>
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
               {ficha && fichaAberta === l.chave && <DetalhesFicha e={ficha} />}
             </div>
           )
@@ -250,37 +270,32 @@ export default function FitnessForm() {
             </div>
             {s.categoria === 'descanso' && <p className="detalhe">Dia de descanso do fitness. Conta nos balanços; não há mais nada a preencher.</p>}
           </fieldset>
-          {s.categoria !== 'descanso' && <fieldset>
-            <legend>Estado</legend>
-            <div className="segmentos" role="radiogroup">
-              {estadosPossiveis.map((e) => (
-                <button type="button" key={e} role="radio" aria-checked={s.estado === e} className={`seg-${e} ${s.estado === e ? 'ativo' : ''}`} onClick={() => mudar('estado', e)}>
-                  {NOMES_ESTADO_TREINO[e]}
-                </button>
-              ))}
-            </div>
-            {s.estado === 'planeado' && s.id && s.data <= hoje && (
-              <p className="detalhe">Já fez? Toque em <strong>Realizado</strong> para pôr as repetições e as estrelas.</p>
-            )}
-          </fieldset>}
         </section>
 
         {s.categoria === 'treino' && !cancelado && (
           <section className={`cartao formulario ${realizado ? 'borda-realizado' : ''}`}>
-            <label>Qual treino?
-              <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>
-                <option value="">Treino livre (escolho os exercícios)</option>
-                {programas.map((p) => (
-                  <optgroup key={p.id} label={p.nome}>
-                    {modelos.filter((m) => m.programa_id === p.id).map((m) => <option key={m.id} value={m.id}>{tituloModelo(m)}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            {linhas.length > 0 && plataformas.some((p) => p.ativo) && <p className="detalhe">Em cada exercício, toca nas plataformas que usaste. <Link to="/fitness/plataformas" className="link link-fitness">Mudar a lista</Link></p>}
-            {blocoLinhas(true)}
+            <div className="segmentos" role="radiogroup" aria-label="Tipo de treino">
+              {(['programa', 'livre'] as const).map((m) => (
+                <button type="button" key={m} role="radio" aria-checked={modo === m} className={`catf-treino ${modo === m ? 'ativo' : ''}`} onClick={() => escolherModo(m)}>
+                  {m === 'programa' ? 'Do programa' : 'Treino livre'}
+                </button>
+              ))}
+            </div>
+            {modo === 'programa' && (
+              <label>Qual treino?
+                <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>
+                  <option value="" disabled>Escolher…</option>
+                  {[...new Set(modelos.map((m) => m.semana))].map((n) => (
+                    <optgroup key={n} label={`Nível ${n}`}>
+                      {modelos.filter((m) => m.semana === n).map((m) => <option key={m.id} value={m.id}>{tituloModelo(m)}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+            )}
+                        {blocoLinhas(true)}
             {blocoLinhas(false)}
-            {exercicios.length > 0 && (
+            {modo === 'livre' && exercicios.length > 0 && (
               <label>Acrescentar exercício
                 <select value={novoExercicio} onChange={(e) => acrescentarExercicio(e.target.value)}>
                   <option value="">Escolher…</option>
@@ -335,6 +350,9 @@ export default function FitnessForm() {
         <div className="acoes barra-acoes">
           <button className="botao botao-fitness" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
           <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
+          {s.id && s.categoria !== 'descanso' && (cancelado
+            ? <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', estadoAuto)}>Afinal fiz este treino</button>
+            : <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'cancelado')}>Não fiz este treino</button>)}
           {s.id && <button type="button" className="botao botao-perigo" onClick={apagar}>Apagar</button>}
         </div>
       </form>

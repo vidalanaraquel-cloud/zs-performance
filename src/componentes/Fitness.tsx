@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
 import { Estrelas, EtiquetaEstado } from './Treinos'
+import { limparTitulo } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
 export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean }) {
@@ -29,7 +30,7 @@ export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false }
         {s.estado === 'realizado' && <Estrelas valor={s.estrelas} tamanho={15} />}
       </div>
       <div className="resumo-texto">
-        <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : s.titulo ?? 'Treino de fitness'}</span>
+        <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : limparTitulo(s.titulo) ?? 'Treino de fitness'}</span>
         {s.categoria === 'tecnica' && s.nota && <span className="detalhe">{s.nota}</span>}
         {s.estado === 'cancelado' && s.motivo && <span className="detalhe">{s.motivo}</span>}
       </div>
