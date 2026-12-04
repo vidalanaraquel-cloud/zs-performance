@@ -59,7 +59,8 @@ export default function SemanaCao() {
   if (!cao) return <div className="pagina"><Carregando /></div>
 
   const irPara = (s: string) => setParams({ s }, { replace: true })
-  const contar = (e: Treino['estado']) => (treinos ?? []).filter((t) => t.estado === e).length
+  const contar = (e: Treino['estado']) => (treinos ?? []).filter((t) => t.estado === e && t.categoria !== 'descanso').length
+  const descansos = (treinos ?? []).filter((t) => t.categoria === 'descanso').length
   const estaSemana = segunda === segundaDe(hojeISO())
 
   return (
@@ -103,6 +104,7 @@ export default function SemanaCao() {
             <span><strong>{contar('planeado')}</strong> por fazer</span>
             <span><strong>{contar('realizado')}</strong> realizados</span>
             <span><strong>{contar('cancelado')}</strong> cancelados</span>
+            {descansos > 0 && <span><strong>{descansos}</strong> {descansos === 1 ? 'dia' : 'dias'} de descanso</span>}
           </div>
         )}
       </section>
@@ -115,7 +117,7 @@ export default function SemanaCao() {
               <section key={d.iso} className={`cartao dia-semana ${d.hoje ? 'hoje' : ''}`}>
                 <div className="dia-cabecalho">
                   <span className="dia-semana-nome">{d.dia} <span className="detalhe">{formatarData(d.iso).slice(0, 5)}</span>{d.hoje && <span className="etiqueta">Hoje</span>}</span>
-                  <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear treino para ${d.dia}`}>+ Planear</Link>
+                  <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear para ${d.dia}`}>+ Planear</Link>
                 </div>
                 {doDia.length === 0 ? <p className="detalhe sem-treino">Sem treino</p> : (
                   <div className="lista-treinos">

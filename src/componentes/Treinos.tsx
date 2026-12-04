@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Cao, Competencia, EstadoTreino, Treino } from '../lib/tipos'
 import { NOMES_ESTADO_TREINO } from '../lib/tipos'
+import { nomeCurto, pontas } from '../lib/dados'
 import { dataCurta } from '../lib/datas'
 import { IcEstrela, IcRelogio } from './Icones'
 
@@ -32,19 +33,32 @@ export function EtiquetaEstado({ estado }: { estado: EstadoTreino }) {
 
 /** Linha resumida de um treino, usada na semana, no diário e no Início. */
 export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrarCao = false }: { t: Treino; cao?: Cao; competencias: Competencia[]; mostrarData?: boolean; mostrarCao?: boolean }) {
-  const nomes = competencias
-    .filter((c) => (t.treino_competencias ?? []).some((tc) => tc.competencia_id === c.id))
-    .map((c) => c.nome)
+  const escolhidas = (t.treino_competencias ?? []).map((tc) => tc.competencia_id)
+  const nomes = pontas(competencias, escolhidas).map((id) => nomeCurto(competencias, id)).filter(Boolean)
+  if (t.categoria === 'descanso') {
+    return (
+      <Link to={`/agility/treino/${t.id}`} className="resumo-treino descanso" style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
+        <div className="resumo-topo">
+          {mostrarData && <strong>{dataCurta(t.data)}</strong>}
+          {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
+          <span className="etiqueta etiqueta-descanso">Descanso</span>
+        </div>
+      </Link>
+    )
+  }
   return (
     <Link to={`/agility/treino/${t.id}`} className={`resumo-treino estado-${t.estado}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
       <div className="resumo-topo">
         {mostrarData && <strong>{dataCurta(t.data)}</strong>}
         {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
+        {t.categoria === 'trilho' && <span className="etiqueta etiqueta-trilho">Trilho</span>}
         <EtiquetaEstado estado={t.estado} />
         {t.estado === 'realizado' && <Estrelas valor={t.estrelas} tamanho={15} />}
       </div>
       <div className="resumo-texto">
-        {t.tipo && <span>{t.tipo}</span>}
+        {t.categoria === 'trilho' ? (
+          <span>{[t.km != null ? `${String(t.km).replace('.', ',')} km` : null, t.nadou ? 'nadou' : null].filter(Boolean).join(' · ') || 'Trilho'}</span>
+        ) : t.tipo && <span>{t.tipo}</span>}
         {t.objetivo_sessao && <span className="detalhe">{t.objetivo_sessao}</span>}
       </div>
       {(nomes.length > 0 || t.duracao_min) && (

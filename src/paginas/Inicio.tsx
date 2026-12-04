@@ -28,14 +28,14 @@ export default function Inicio() {
     supabase.from('objetivos').select('*').eq('estado', 'ativo').order('data_alvo', { nullsFirst: false }).limit(6).then(({ data }) => setObjetivos(data ?? []))
     supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
-    supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(5)
+    supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').neq('categoria', 'descanso').order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(5)
       .then(({ data }) => setRecentes((data as Treino[]) ?? []))
   }, [inicioSemana, fimSemana])
 
   const nomeCao = (id: string | null) => caes?.find((c) => c.id === id)?.nome
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
-  const planeados = (treinosSemana ?? []).filter((t) => t.estado === 'planeado')
-  const realizados = (treinosSemana ?? []).filter((t) => t.estado === 'realizado')
+  const planeados = (treinosSemana ?? []).filter((t) => t.estado === 'planeado' && t.categoria !== 'descanso')
+  const realizados = (treinosSemana ?? []).filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso')
 
   return (
     <div className="pagina">
@@ -52,7 +52,7 @@ export default function Inicio() {
               <span className="dia-nome">{d.dia}</span>
               <span className="dia-numero">{d.numero}</span>
               <span className="dia-pontos">
-                {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado').map((t) => (
+                {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso').map((t) => (
                   <span key={t.id} className={`dia-ponto ${t.estado}`} style={{ background: t.estado === 'realizado' ? caoDe(t.cao_id)?.cor_calendario : undefined, borderColor: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: ${t.estado}`} />
                 ))}
               </span>
