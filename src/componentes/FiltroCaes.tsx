@@ -19,3 +19,30 @@ export function FiltroCaes({ caes, atual, aoMudar, cor = 'agility' }: { caes: Ca
     </div>
   )
 }
+
+/** Registo novo: escolher um ou mais cães (por defeito todos os ativos). */
+export function EscolherCaes({ caes, escolhidos, aoMudar, cor = 'agility' }: { caes: Cao[]; escolhidos: string[]; aoMudar: (ids: string[]) => void; cor?: string }) {
+  const ativos = caes.filter((c) => c.ativo)
+  const alternar = (id: string) => {
+    const novo = escolhidos.includes(id) ? escolhidos.filter((x) => x !== id) : [...escolhidos, id]
+    aoMudar(novo)
+  }
+  return (
+    <fieldset className={`escolher-caes filtro-${cor}`}>
+      <legend>{ativos.length > 1 ? 'Cães * (o mesmo registo para cada um)' : 'Cão *'}</legend>
+      <div className="chips">
+        {ativos.map((c) => (
+          <button type="button" key={c.id} role="checkbox" aria-checked={escolhidos.includes(c.id)} className={`chip ${escolhidos.includes(c.id) ? 'ativo' : ''}`} onClick={() => alternar(c.id)}>
+            {escolhidos.includes(c.id) ? '✓ ' : ''}{c.nome}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** Ordem inicial: o cão de onde se veio primeiro, depois os outros ativos. */
+export function caesIniciais(caes: Cao[], primeiro: string | null): string[] {
+  const ativos = caes.filter((c) => c.ativo).map((c) => c.id)
+  return primeiro && ativos.includes(primeiro) ? [primeiro, ...ativos.filter((x) => x !== primeiro)] : ativos
+}

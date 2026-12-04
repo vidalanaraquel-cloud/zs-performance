@@ -71,3 +71,11 @@ export function useFotoUrl(caminho: string | null | undefined): string | null {
   }, [caminho])
   return url
 }
+
+/** Apaga o ficheiro só se nenhum outro registo (ex.: o mesmo treino do outro cão) ainda o usa. */
+export async function apagarFotoSeLivre(caminho: string | null) {
+  if (!caminho) return
+  const { count, error } = await supabase.from('anexos').select('id', { count: 'exact', head: true }).eq('caminho', caminho)
+  if (error || (count ?? 0) > 0) return
+  await apagarFoto(caminho)
+}
