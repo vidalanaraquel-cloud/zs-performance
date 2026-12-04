@@ -115,7 +115,7 @@ export default function ProvaEvento() {
           const linha = {
             competicao_id: id, ordem, tipo: m.tipo, nome: m.tipo === 'outra' ? texto(m.nome) : null, outra_de: m.tipo === 'outra' ? m.outra_de : null, juiz: texto(m.juiz),
             // Eliminado: só ficam as estrelas e a nota
-            faltas: el ? null : m.faltas, faltas_obstaculos: el ? [] : m.faltas_obstaculos ?? [], recusas: el ? null : m.recusas, eliminado: el, tempo: el ? null : m.tempo, velocidade: el ? null : m.velocidade,
+            faltas: el ? null : m.faltas, faltas_obstaculos: el ? [] : m.faltas_obstaculos ?? [], recusas: el ? null : m.recusas, eliminado: el, tempo: el ? null : m.tempo, velocidade: el ? null : m.velocidade, penalizacao_tempo: el ? null : m.penalizacao_tempo,
             lugar: el ? null : m.lugar, participantes: el ? null : m.participantes, qualificacao: el ? null : m.qualificacao, estrelas: m.estrelas, nota: texto(m.nota),
           }
           const { error } = m.id ? await supabase.from('competicao_mangas').update(linha).eq('id', m.id) : await supabase.from('competicao_mangas').insert(linha)

@@ -129,6 +129,8 @@ export type Manga = {
   tsp: number | null
   /** Velocidade a que o cão fez o percurso (m/s). */
   velocidade: number | null
+  /** Penalização por excesso de tempo, escrita à mão (vazia se não houve). */
+  penalizacao_tempo: number | null
   lugar: number | null
   participantes: number | null
   qualificacao: Qualificacao | null
