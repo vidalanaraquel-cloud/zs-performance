@@ -31,6 +31,7 @@ export default function Fitness() {
         <div className="acoes">
           <LinkBotao para="/fitness/programa" cor="secundario"><IcCalendario tamanho={18} /> Programa</LinkBotao>
           <LinkBotao para="/fitness/exercicios" cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
+          <LinkBotao para="/fitness/plataformas" cor="secundario">Plataformas</LinkBotao>
         </div>
       </div>
       <p className="subtitulo">A preparação física de cada cão. Cada um segue o programa ao seu ritmo.</p>

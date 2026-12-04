@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import type { ExercicioFitness, ModeloFitness, ProgramaFitness, SessaoFitness } from './tipos'
+import type { ExercicioFitness, ModeloFitness, Plataforma, ProgramaFitness, SessaoFitness } from './tipos'
 
 /** Colunas de uma sessão de fitness com os seus exercícios. */
-export const SELECAO_FITNESS = '*, sessao_fitness_linhas(id, exercicio_id, nome, aquecimento, ordem, repeticoes)'
+export const SELECAO_FITNESS = '*, sessao_fitness_linhas(id, exercicio_id, nome, aquecimento, ordem, repeticoes, plataforma_ids)'
 
 const porOrdem = <T extends { ordem: number }>(a: T, b: T) => a.ordem - b.ordem
 
@@ -31,6 +31,15 @@ export function useExercicios() {
   useEffect(() => {
     supabase.from('fitness_exercicios').select('*').order('ordem').order('nome').then(({ data }) => setLista((data as ExercicioFitness[]) ?? []))
   }, [])
+  return lista
+}
+
+/** A lista de plataformas do utilizador (ativas e escondidas). */
+export function usePlataformas(versao = 0) {
+  const [lista, setLista] = useState<Plataforma[] | null>(null)
+  useEffect(() => {
+    supabase.from('fitness_plataformas').select('*').order('ordem').order('criado_em').then(({ data }) => setLista((data as Plataforma[]) ?? []))
+  }, [versao])
   return lista
 }
 

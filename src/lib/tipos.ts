@@ -168,6 +168,11 @@ export type Epoca = {
 // ===================== FITNESS DOS CÃES (etapa 4) =====================
 export type CategoriaFitness = 'treino' | 'tecnica' | 'descanso'
 export const NOMES_CATEGORIA_FITNESS: Record<CategoriaFitness, string> = { treino: 'Treino', tecnica: 'Técnica (5 min)', descanso: 'Descanso' }
+/** O que se pode escolher numa sessão nova (a Técnica saiu a pedido da Ana; as antigas continuam a abrir). */
+export const CATEGORIAS_FITNESS: CategoriaFitness[] = ['treino', 'descanso']
+
+/** Uma plataforma (ou outro material) que se escolhe em cada exercício. */
+export type Plataforma = { id: string; nome: string; ordem: number; ativo: boolean }
 
 /** Ficha de um exercício de fitness. */
 export type ExercicioFitness = {
@@ -196,7 +201,7 @@ export type ModeloFitness = {
 
 export type ProgramaFitness = { id: string; nome: string; ordem: number; ativo: boolean }
 
-export type LinhaSessao = { id?: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number; repeticoes: number | null }
+export type LinhaSessao = { id?: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number; repeticoes: number | null; plataforma_ids: string[] }
 
 export type SessaoFitness = {
   id: string

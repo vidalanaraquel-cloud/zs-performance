@@ -24,6 +24,7 @@ import FitnessForm from './paginas/FitnessForm'
 import FitnessPrograma from './paginas/FitnessPrograma'
 import FitnessExercicios from './paginas/FitnessExercicios'
 import FitnessExercicio from './paginas/FitnessExercicio'
+import FitnessPlataformas from './paginas/FitnessPlataformas'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -68,6 +69,7 @@ function Rotas() {
         <Route path="fitness/sessao/:sid" element={<FitnessForm />} />
         <Route path="fitness/programa" element={<FitnessPrograma />} />
         <Route path="fitness/exercicios" element={<FitnessExercicios />} />
+        <Route path="fitness/plataformas" element={<FitnessPlataformas />} />
         <Route path="fitness/exercicio/:id" element={<FitnessExercicio />} />
         <Route path="calendario" element={<EmConstrucao area="Calendário" cor="calendario" etapa="etapa 5" texto="Um calendário semanal com os treinos do Zybú, do Otto, o Fitness, as competições e os dias de descanso." />} />
         <Route path="evolucao" element={<EmConstrucao area="Evolução" cor="evolucao" etapa="etapa 6" texto="Balanços mensais, trimestrais e anuais, gráficos de evolução e sugestões de prioridades." />} />

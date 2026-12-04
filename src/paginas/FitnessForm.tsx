@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
-import { proximoModelo, SELECAO_FITNESS, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
+import { proximoModelo, SELECAO_FITNESS, tituloModelo, useExercicios, usePlataformas, useProgramas } from '../lib/fitness'
 import { hojeISO, segundaDe } from '../lib/datas'
-import { NOMES_CATEGORIA_FITNESS, NOMES_ESTADO_TREINO, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
+import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, NOMES_ESTADO_TREINO, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas } from '../componentes/Treinos'
 import { DetalhesFicha } from '../componentes/Fitness'
@@ -17,7 +17,7 @@ const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 const chave = () => crypto.randomUUID()
 
 function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
-  return (m?.fitness_modelo_linhas ?? []).map((l) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: l.ordem, repeticoes: null }))
+  return (m?.fitness_modelo_linhas ?? []).map((l) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: l.ordem, repeticoes: null, plataforma_ids: [] }))
 }
 
 export default function FitnessForm() {
@@ -27,6 +27,7 @@ export default function FitnessForm() {
   const caes = useCaes()
   const { programas, modelos } = useProgramas()
   const exercicios = useExercicios()
+  const plataformas = usePlataformas()
   const hoje = hojeISO()
 
   const [s, setS] = useState<Rascunho | null>(sid ? null : {
@@ -56,7 +57,7 @@ export default function FitnessForm() {
       if (error) { setErro(traduzirErro(error)); return }
       const { sessao_fitness_linhas, ...resto } = data as SessaoFitness
       setS(resto)
-      setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, chave: chave() })))
+      setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, plataforma_ids: l.plataforma_ids ?? [], chave: chave() })))
     })
   }, [sid])
 
@@ -81,7 +82,7 @@ export default function FitnessForm() {
   }, [sid, escolheuTreino, caoId, modelos])
 
   if (erro && !s) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
-  if (!s || !caes || !modelos || !programas || !exercicios) return <div className="pagina"><Carregando /></div>
+  if (!s || !caes || !modelos || !programas || !exercicios || !plataformas) return <div className="pagina"><Carregando /></div>
 
   const mudar = <K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) => setS({ ...s, [campo]: valor })
   const cao = caes.find((c) => c.id === s.cao_id)
@@ -104,7 +105,7 @@ export default function FitnessForm() {
   function acrescentarExercicio(id: string) {
     const e = exercicios?.find((x) => x.id === id)
     if (!e) return
-    setLinhas([...linhas, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: linhas.length + 1, repeticoes: null }])
+    setLinhas([...linhas, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: linhas.length + 1, repeticoes: null, plataforma_ids: [] }])
     setNovoExercicio('')
   }
   const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
@@ -131,7 +132,7 @@ export default function FitnessForm() {
         categoria: cat,
         modelo_id: ehTreino ? s.modelo_id ?? null : null,
         titulo: ehTreino ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null,
-        material: ehTreino && feito ? texto(s.material) : null,
+        material: s.material ?? null,
         series: ehTreino && feito ? s.series ?? null : null,
         estrelas: cat !== 'descanso' && feito ? s.estrelas ?? null : null,
         como_correu: cat !== 'descanso' && feito ? texto(s.como_correu) : null,
@@ -153,6 +154,7 @@ export default function FitnessForm() {
       if (ehTreino && linhas.length) {
         const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(linhas.map((l, i) => ({
           sessao_id: id, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
+          plataforma_ids: l.plataforma_ids,
           repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
         })))
         if (e2) throw e2
@@ -173,6 +175,9 @@ export default function FitnessForm() {
 
   const titulo = s.categoria === 'descanso' ? 'Fitness: descanso' : s.categoria === 'tecnica' ? 'Fitness: técnica (5 min)'
     : s.id ? (s.estado === 'planeado' ? 'Fitness planeado' : realizado ? 'Fitness realizado' : 'Fitness cancelado') : realizado ? 'Registar fitness' : 'Planear fitness'
+
+  // Plataformas: as ativas, mais alguma escondida que já esteja escolhida neste exercício
+  const plataformasVisiveis = (l: Linha) => plataformas.filter((p) => p.ativo || l.plataforma_ids.includes(p.id))
 
   const blocoLinhas = (aquecimento: boolean) => {
     const lista = linhas.filter((l) => l.aquecimento === aquecimento)
@@ -197,6 +202,17 @@ export default function FitnessForm() {
                 )}
                 <button type="button" className="botao-icone" aria-label={`Tirar ${l.nome}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><IcLixo tamanho={16} /></button>
               </div>
+              {plataformasVisiveis(l).length > 0 && (
+                <div className="chips plataformas" role="group" aria-label={`Plataformas de ${l.nome}`}>
+                  {plataformasVisiveis(l).map((p) => {
+                    const ativa = l.plataforma_ids.includes(p.id)
+                    return (
+                      <button type="button" key={p.id} aria-pressed={ativa} className={`chip chip-plataforma ${ativa ? 'ativo' : ''}`}
+                        onClick={() => mudarLinha(l.chave, { plataforma_ids: ativa ? l.plataforma_ids.filter((x) => x !== p.id) : [...l.plataforma_ids, p.id] })}>{p.nome}</button>
+                    )
+                  })}
+                </div>
+              )}
               {ficha && fichaAberta === l.chave && <DetalhesFicha e={ficha} />}
             </div>
           )
@@ -226,7 +242,7 @@ export default function FitnessForm() {
           <fieldset>
             <legend>O que é?</legend>
             <div className="segmentos" role="radiogroup">
-              {(Object.keys(NOMES_CATEGORIA_FITNESS) as CategoriaFitness[]).map((c) => (
+              {(s.categoria === 'tecnica' ? [...CATEGORIAS_FITNESS, 'tecnica' as CategoriaFitness] : CATEGORIAS_FITNESS).map((c) => (
                 <button type="button" key={c} role="radio" aria-checked={s.categoria === c} className={`catf-${c} ${s.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>
                   {NOMES_CATEGORIA_FITNESS[c]}
                 </button>
@@ -261,6 +277,7 @@ export default function FitnessForm() {
                 ))}
               </select>
             </label>
+            {linhas.length > 0 && plataformas.some((p) => p.ativo) && <p className="detalhe">Em cada exercício, toca nas plataformas que usaste. <Link to="/fitness/plataformas" className="link link-fitness">Mudar a lista</Link></p>}
             {blocoLinhas(true)}
             {blocoLinhas(false)}
             {exercicios.length > 0 && (
@@ -281,9 +298,6 @@ export default function FitnessForm() {
                     ))}
                   </div>
                 </fieldset>
-                <label>Material usado
-                  <input value={s.material ?? ''} onChange={(e) => mudar('material', e.target.value)} placeholder="Ex.: plataforma fixa, almofada, 2 pinos" />
-                </label>
               </>
             )}
           </section>
