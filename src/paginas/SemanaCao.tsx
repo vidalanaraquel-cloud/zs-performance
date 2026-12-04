@@ -131,7 +131,10 @@ export default function SemanaCao() {
                 <div className="dia-cabecalho">
                   <span className="dia-semana-nome">{d.dia} <span className="detalhe">{formatarData(d.iso).slice(0, 5)}</span>{d.hoje && <span className="etiqueta">Hoje</span>}</span>
                   <span className="links-dia">
-                    <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear para ${d.dia}`}>+ Planear</Link>
+                    {/* Hoje e dias passados: registar o que se fez. Dias futuros: planear. */}
+                    {d.iso <= hojeISO()
+                      ? <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}&estado=realizado`} className="link" aria-label={`Registar treino em ${d.dia}`}>+ Treino</Link>
+                      : <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear para ${d.dia}`}>+ Planear</Link>}
                     <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${d.iso}`} className="link link-fitness" aria-label={`Fitness em ${d.dia}`}>+ Fitness</Link>
                     <Link to={`/agility/competicao/nova?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Prova em ${d.dia}`}>+ Prova</Link>
                   </span>
