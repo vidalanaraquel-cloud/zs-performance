@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { configurado } from './lib/supabase'
 import Layout from './componentes/Layout'
@@ -15,6 +15,12 @@ import SemanaCao from './paginas/SemanaCao'
 import Diario from './paginas/Diario'
 import TreinoForm from './paginas/TreinoForm'
 
+// Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
+function NovoTreino() {
+  const { search } = useLocation()
+  return <TreinoForm key={search} />
+}
+
 function Rotas() {
   const { sessao, aCarregar, emRecuperacao } = useAuth()
   if (!configurado) return <div className="ecra-entrada"><div className="entrada-cartao"><h2>Falta ligar ao Supabase</h2><p>Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.</p></div></div>
@@ -28,7 +34,7 @@ function Rotas() {
         <Route path="agility" element={<Agility />} />
         <Route path="agility/novo" element={<CaoForm />} />
         <Route path="agility/diario" element={<Diario />} />
-        <Route path="agility/treino/novo" element={<TreinoForm key="novo" />} />
+        <Route path="agility/treino/novo" element={<NovoTreino />} />
         <Route path="agility/treino/:tid" element={<TreinoForm />} />
         <Route path="agility/:id/semana" element={<SemanaCao />} />
         <Route path="agility/:id" element={<CaoPerfil />} />

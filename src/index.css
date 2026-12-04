@@ -223,7 +223,7 @@ textarea { resize: vertical; }
 .resumo-rodape { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .chip-mini { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #fff; border: 1px solid var(--linha); color: #334155; }
 .duracao { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
-.segmentos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #eceef0; padding: 4px; border-radius: 12px; }
+.segmentos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; background: #eceef0; padding: 4px; border-radius: 12px; }
 .segmentos button { border: 0; background: none; padding: 10px 8px; border-radius: 9px; font-weight: 600; color: var(--suave); }
 .segmentos button.ativo { background: #fff; box-shadow: var(--sombra); }
 .segmentos .seg-planeado.ativo { color: #075985; }
