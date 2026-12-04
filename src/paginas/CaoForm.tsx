@@ -79,14 +79,14 @@ export default function CaoForm() {
     const { error } = await supabase.from('caes').delete().eq('id', id)
     if (error) return setErro(traduzirErro(error))
     await apagarFoto(cao.foto_caminho ?? null)
-    navegar('/agility', { replace: true })
+    navegar('/', { replace: true })
   }
 
   const imagem = previa ?? fotoAtual
 
   return (
     <div className="pagina estreita">
-      <Link to={editar ? `/agility/${id}` : '/agility'} className="voltar"><IcVoltar tamanho={18} /> Voltar</Link>
+      <Link to={editar ? `/agility/${id}` : '/'} className="voltar"><IcVoltar tamanho={18} /> Voltar</Link>
       <h1 className="titulo-pagina cor-texto-agility">{editar ? `Editar ${cao.nome}` : 'Novo cão'}</h1>
       <form className="cartao formulario" onSubmit={guardar}>
         <div className="escolher-foto">

@@ -2,10 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import { IcAgility, IcCalendario, IcEvolucao, IcFitness, IcInicio, IcPerfil } from './Icones'
+import { IcAgility, IcCalendario, IcEquipa, IcEvolucao, IcFitness, IcPerfil } from './Icones'
+
+// A página de cada cão (/agility/<id>…) pertence à A Team, não à Agility.
+const PAGINA_CAO = /^\/agility\/[0-9a-f]{8}-[0-9a-f]{4}-/
+function ativo(para: string, caminho: string, ligado: boolean) {
+  const cao = PAGINA_CAO.test(caminho)
+  if (para === '/') return ligado || cao
+  if (para === '/agility') return ligado && !cao
+  return ligado
+}
 
 const AREAS = [
-  { para: '/', nome: 'Início', Icone: IcInicio, cor: 'inicio' },
+  { para: '/', nome: 'A Team', Icone: IcEquipa, cor: 'inicio' },
   { para: '/agility', nome: 'Agility', Icone: IcAgility, cor: 'agility' },
   { para: '/fitness', nome: 'Fitness', Icone: IcFitness, cor: 'fitness' },
   { para: '/calendario', nome: 'Calendário', Icone: IcCalendario, cor: 'calendario' },
@@ -41,6 +50,7 @@ function MenuPerfil() {
 }
 
 export default function Layout() {
+  const { pathname } = useLocation()
   return (
     <div className="app">
       <aside className="barra-lateral">
@@ -50,7 +60,7 @@ export default function Layout() {
         </Link>
         <nav className="nav-lateral">
           {AREAS.map(({ para, nome, Icone, cor }) => (
-            <NavLink key={para} to={para} end={para === '/'} className={`nav-item cor-${cor}`}>
+            <NavLink key={para} to={para} end={para === '/'} className={({ isActive }) => `nav-item cor-${cor} ${ativo(para, pathname, isActive) ? 'active' : ''}`}>
               <Icone /> <span>{nome}</span>
             </NavLink>
           ))}
@@ -72,7 +82,7 @@ export default function Layout() {
 
       <nav className="nav-baixo">
         {AREAS.map(({ para, nome, Icone, cor }) => (
-          <NavLink key={para} to={para} end={para === '/'} className={`nav-baixo-item cor-${cor}`}>
+          <NavLink key={para} to={para} end={para === '/'} className={({ isActive }) => `nav-baixo-item cor-${cor} ${ativo(para, pathname, isActive) ? 'active' : ''}`}>
             <Icone /> <span>{nome}</span>
           </NavLink>
         ))}
