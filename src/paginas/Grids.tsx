@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { agruparGrids, useGrids } from '../lib/grids'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
-import { IcMais, IcVoltar } from '../componentes/Icones'
+import { IcMais } from '../componentes/Icones'
+import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
 
 /** Biblioteca de exercícios de Grids, por curso e unidade. */
 export default function Grids() {
@@ -10,11 +11,11 @@ export default function Grids() {
   const cursos = agruparGrids(lista)
   return (
     <div className="pagina estreita">
-      <Link to="/agility" className="voltar"><IcVoltar tamanho={18} /> Agility</Link>
       <div className="cabecalho-pagina">
-        <h1 className="titulo-pagina cor-texto-agility">Grids</h1>
+        <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
         <div className="acoes"><LinkBotao para="/agility/grid/novo"><IcMais tamanho={18} /> Exercício</LinkBotao></div>
       </div>
+      <SeparadoresAgility atual="grids" />
       {cursos.length === 0 ? <Vazio titulo="Ainda sem exercícios de grids" /> : cursos.map((c) => (
         <section key={c.curso} className="secao">
           <h2>{c.curso}</h2>

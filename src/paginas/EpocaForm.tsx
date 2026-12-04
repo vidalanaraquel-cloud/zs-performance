@@ -52,12 +52,12 @@ export default function EpocaForm() {
     if (!id || !window.confirm('Apagar esta época? As provas e os treinos não são apagados.')) return
     const { error } = await supabase.from('epocas').delete().eq('id', id)
     if (error) return setErro(traduzirErro(error))
-    navegar('/agility', { replace: true })
+    navegar('/agility/competicoes', { replace: true })
   }
 
   return (
     <div className="pagina estreita">
-      <Link to={id ? `/agility/epoca/${id}` : '/agility'} className="voltar"><IcVoltar tamanho={18} /> {id ? 'Época' : 'Agility'}</Link>
+      <Link to={id ? `/agility/epoca/${id}` : '/agility/competicoes'} className="voltar"><IcVoltar tamanho={18} /> {id ? 'Época' : 'Competições'}</Link>
       <h1 className="titulo-pagina cor-texto-agility">{id ? 'Mudar época' : 'Nova época'}</h1>
       {!f ? <Carregando /> : (
         <form className="formulario" onSubmit={guardar}>
@@ -78,7 +78,7 @@ export default function EpocaForm() {
           <Erro mensagem={erro} />
           <div className="acoes barra-acoes">
             <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-            <Link to={id ? `/agility/epoca/${id}` : '/agility'} className="botao botao-secundario">Voltar sem guardar</Link>
+            <Link to={id ? `/agility/epoca/${id}` : '/agility/competicoes'} className="botao botao-secundario">Voltar sem guardar</Link>
             {id && <button type="button" className="link perigo" onClick={apagar}>Apagar época</button>}
           </div>
         </form>

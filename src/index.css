@@ -518,3 +518,13 @@ a.chip { text-decoration: none; }
 .barras-fundo span { display: block; height: 100%; border-radius: 99px; background: var(--evolucao); }
 .escolher-caes { border: 0; padding: 0; margin: 0; }
 .escolher-caes legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; padding: 0; }
+
+/* ---------- Separadores da área Agility ---------- */
+.separadores-agility { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #e6efee; padding: 5px; border-radius: 14px; margin: 4px 0 18px; }
+.separadores-agility a { text-align: center; padding: 12px 6px; border-radius: 10px; font-weight: 600; font-size: 16px; color: var(--agility-escuro); text-decoration: none; }
+.separadores-agility a:hover { background: rgba(255,255,255,.6); }
+.separadores-agility a.ativo { background: var(--agility); color: #fff; box-shadow: var(--sombra); }
+.cartao-agility .acoes { margin-top: 10px; }
+.cartao-cao h2 a { text-decoration: none; }
+.feito-hoje strong { color: var(--agility-escuro); }
+@media (max-width: 760px) { .separadores-agility a { font-size: 15px; padding: 11px 4px; } }
