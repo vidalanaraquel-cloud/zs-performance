@@ -56,13 +56,13 @@ export default function ProvaEvento() {
 
   const mudarDia = (k: string, d: Partial<Dia['linha']>) => setDias(dias.map((x) => (x.chave === k ? { ...x, linha: { ...x.linha, ...d } } : x)))
   const mudarMangas = (k: string, f: (ms: MangaRascunho[]) => MangaRascunho[]) => setDias(dias.map((x) => (x.chave === k ? { ...x, mangas: f(x.mangas) } : x)))
-  // Antes da prova: Planeada ou Inscrita. Para registar: Realizada, Cancelada ou Não fui (sempre disponíveis).
-  const antesDaProva = (d: Dia): EstadoCompeticao[] => (d.linha.data > hoje ? ['planeada', 'inscrita'] : porAcontecer(d.linha.estado) ? [d.linha.estado] : [])
+  // A inscrição faz-se pelo visto na lista; aqui só se diz como correu cada data.
   const resultado: EstadoCompeticao[] = ['realizada', 'cancelada', 'nao_foi']
+  const nomeBotao = (s: EstadoCompeticao) => (s === 'realizada' ? 'Resultados' : NOMES_ESTADO_COMPETICAO[s])
   function acrescentarDia() {
     const ultima = dias[dias.length - 1]?.linha.data ?? hoje
     const data = somarDias(ultima, 1)
-    setDias([...dias, { chave: crypto.randomUUID(), linha: { data, estado: data > hoje ? (dias[0]?.linha.estado === 'inscrita' ? 'inscrita' : 'planeada') : 'realizada' }, mangas: mangasIniciais() }])
+    setDias([...dias, { chave: crypto.randomUUID(), linha: { data, estado: data > hoje && dias[0]?.linha.estado !== 'inscrita' ? 'planeada' : 'inscrita' }, mangas: mangasIniciais() }])
   }
   function tirarDia(d: Dia) {
     if (dias.length === 1) return
@@ -187,19 +187,18 @@ export default function ProvaEvento() {
             </div>
             {!d.linha.id && (
               <label>Data
-                <input type="date" value={d.linha.data} onChange={(e) => mudarDia(d.chave, { data: e.target.value, estado: e.target.value > hoje ? 'planeada' : 'realizada' })} />
+                <input type="date" value={d.linha.data} onChange={(e) => mudarDia(d.chave, { data: e.target.value, estado: e.target.value > hoje ? 'planeada' : 'inscrita' })} />
               </label>
             )}
-            {[antesDaProva(d), resultado].filter((g) => g.length).map((grupo, gi) => (
-              <div key={gi} className="segmentos" role="radiogroup" aria-label={`Estado de ${dataCurta(d.linha.data)}`}>
-                {grupo.map((s) => (
-                  <button type="button" key={s} role="radio" aria-checked={d.linha.estado === s} className={`seg-${s} ${d.linha.estado === s ? 'ativo' : ''}`} onClick={() => mudarDia(d.chave, { estado: s })}>
-                    {NOMES_ESTADO_COMPETICAO[s]}
-                  </button>
-                ))}
-              </div>
-            ))}
-            {porAcontecer(d.linha.estado) && <p className="detalhe">Para pôr os resultados, toque em <strong>Realizada</strong>.</p>}
+            <div className="segmentos" role="radiogroup" aria-label={`Estado de ${dataCurta(d.linha.data)}`}>
+              {resultado.map((s) => (
+                <button type="button" key={s} role="radio" aria-checked={d.linha.estado === s} className={`seg-${s} ${d.linha.estado === s ? 'ativo' : ''}`}
+                  onClick={() => mudarDia(d.chave, { estado: d.linha.estado === s ? (d.linha.data > hoje ? 'planeada' : 'inscrita') : s })}>
+                  {nomeBotao(s)}
+                </button>
+              ))}
+            </div>
+            {porAcontecer(d.linha.estado) && <p className="detalhe">{d.linha.estado === 'inscrita' ? 'Inscrita. ' : ''}Para pôr os resultados, toque em <strong>Resultados</strong>.</p>}
             {naoAconteceu(d.linha.estado) && (
               <label>Motivo
                 <input value={d.linha.notas ?? ''} onChange={(e) => mudarDia(d.chave, { notas: e.target.value })} placeholder={d.linha.estado === 'nao_foi' ? 'Ex.: preferi descansar o cão…' : 'Ex.: prova cancelada pela organização…'} />
