@@ -9,6 +9,8 @@ import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao,
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas } from '../componentes/Treinos'
 import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
+import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
+import { FichaGrid } from '../componentes/Grids'
 
 type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaSessao }
 type FotoNova = { chave: string; ficheiro: File; previa: string }
@@ -82,6 +84,8 @@ export default function TreinoForm() {
     categoria: 'treino',
   })
   const [comps, setComps] = useState<TreinoCompetencia[]>([])
+  const [gridIds, setGridIds] = useState<string[]>([])
+  const grids = useGrids()
   const [anexos, setAnexos] = useState<Anexo[]>([])
   const [removidos, setRemovidos] = useState<Anexo[]>([])
   const [fotosNovas, setFotosNovas] = useState<FotoNova[]>([])
@@ -96,6 +100,7 @@ export default function TreinoForm() {
       setT(resto)
       setComps(treino_competencias ?? [])
     })
+    supabase.from('treino_grids').select('exercicio_id, ordem').eq('treino_id', tid).order('ordem').then(({ data }) => setGridIds((data ?? []).map((g) => g.exercicio_id as string)))
     supabase.from('anexos').select('*').eq('treino_agility_id', tid).order('criado_em').then(({ data }) => setAnexos(data ?? []))
   }, [tid])
 
@@ -132,6 +137,11 @@ export default function TreinoForm() {
   const escolhida = (id: string) => comps.some((c) => c.competencia_id === id)
   const ids = comps.map((c) => c.competencia_id)
   const aAvaliar = pontas(competencias, ids)
+  // A opção "Grids" (primeiro nível) abre a lista de exercícios de grids
+  const compGrids = competencias.find((c) => !c.pai_id && c.nome.trim().toLowerCase() === 'grids')
+  const comGrids = Boolean(compGrids && escolhida(compGrids.id))
+  const catCao = catDoCao(cao?.categoria_competicao)
+  const alternarGrid = (gid: string) => setGridIds(gridIds.includes(gid) ? gridIds.filter((x) => x !== gid) : [...gridIds, gid])
 
   function alternarComp(id: string) {
     if (escolhida(id)) {
@@ -205,6 +215,20 @@ export default function TreinoForm() {
           { onConflict: 'treino_id,competencia_id' },
         )
         if (e2) throw e2
+      }
+
+      // Exercícios de grids (só se "Grids" estiver escolhido)
+      const gridsFinal = cat === 'treino' && compGrids && ids.includes(compGrids.id) ? gridIds : []
+      let apagarG = supabase.from('treino_grids').delete().eq('treino_id', id)
+      if (gridsFinal.length) apagarG = apagarG.not('exercicio_id', 'in', `(${gridsFinal.join(',')})`)
+      const { error: e3 } = await apagarG
+      if (e3) throw e3
+      if (gridsFinal.length) {
+        const { error: e4 } = await supabase.from('treino_grids').upsert(
+          gridsFinal.map((g, i) => ({ treino_id: id, exercicio_id: g, ordem: i })),
+          { onConflict: 'treino_id,exercicio_id' },
+        )
+        if (e4) throw e4
       }
 
       // Anexos removidos
@@ -298,13 +322,32 @@ export default function TreinoForm() {
 
         {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
           <h2>Plano da sessão</h2>
-          <label>Objetivo da sessão
-            <input value={t.objetivo_sessao ?? ''} onChange={(e) => mudar('objetivo_sessao', e.target.value)} placeholder="Ex.: entradas no slalom pela esquerda" />
-          </label>
           <fieldset>
             <legend>O que vai treinar?</legend>
             <NivelEscolhas pai={null} competencias={competencias} escolhida={escolhida} alternar={alternarComp} nivel={0}
               nota={(id) => comps.find((c) => c.competencia_id === id)?.nota ?? ''} mudarNota={(id, v) => mudarComp(id, { nota: v })} />
+            {comGrids && grids && (
+              <div className="sub-escolhas nivel-0 grids-treino">
+                <span className="sub-titulo">Grids</span>
+                {grids.length === 0 ? <p className="detalhe">Ainda sem exercícios. <Link to="/agility/grids" className="link">Abrir Grids</Link></p>
+                  : agruparGrids(grids.filter((g) => g.ativo || gridIds.includes(g.id))).map((c) => (
+                    <div key={c.curso}>
+                      <span className="curso-titulo">{c.curso}</span>
+                      <div className="chips">
+                        {c.exercicios.map((g) => (
+                          <button type="button" key={g.id} aria-pressed={gridIds.includes(g.id)} className={`chip chip-sub ${gridIds.includes(g.id) ? 'ativo' : ''}`} onClick={() => alternarGrid(g.id)}>{nomeCurtoGrid(g)}</button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                {gridIds.map((gid) => grids.find((g) => g.id === gid)).filter((g) => g !== undefined).map((g) => (
+                  <details key={g.id}>
+                    <summary>Ver esquema · {nomeCurtoGrid(g)}</summary>
+                    <FichaGrid e={g} cat={catCao} />
+                  </details>
+                ))}
+              </div>
+            )}
           </fieldset>
         </section>}
 

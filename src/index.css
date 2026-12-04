@@ -466,3 +466,26 @@ textarea { resize: vertical; }
 .cartao.semana { margin-top: 20px; }
 .filtro-fitness .chip.ativo { background: var(--fitness); border-color: var(--fitness); }
 .atalho-fitness .atalho-icone { background: var(--fitness-claro); color: var(--fitness); }
+
+/* Grids */
+.unidade-grid { margin-top: 10px; }
+.unidade-grid h3 { font-size: 14px; margin: 0 0 6px; color: var(--agility-escuro); }
+.chip.inativo { opacity: .5; }
+a.chip { text-decoration: none; }
+.escolha-cat { margin: 4px 0 10px; }
+.ficha-grid { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.esquema-grid { display: block; width: 100%; max-width: 300px; height: auto; max-height: 420px; }
+.esquema-grid.desenho { max-width: 320px; max-height: 300px; }
+.esquema-grid.foto { max-width: 320px; max-height: 280px; object-fit: contain; border-radius: 8px; border: 1px solid var(--linha); }
+.esq-dist { font-size: 13px; fill: #475569; font-weight: 600; }
+.esq-alt { font-size: 13px; fill: var(--agility-escuro); font-weight: 700; }
+.esq-texto { font-size: 5px; fill: #475569; font-weight: 600; }
+.medidas-grid { display: grid; gap: 4px; margin: 0; width: 100%; }
+.medidas-grid div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--linha); padding: 3px 0; }
+.medidas-grid dt { color: var(--suave); font-size: 14px; }
+.medidas-grid dd { margin: 0; font-weight: 700; font-size: 14px; text-align: right; }
+.notas-grid { margin: 0; font-size: 14px; color: #334155; white-space: pre-line; }
+.grids-treino { display: flex; flex-direction: column; gap: 8px; }
+.grids-treino .curso-titulo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+.grids-treino details { background: #fff; border-radius: 10px; padding: 8px 10px; border: 1px solid var(--linha); }
+.grids-treino summary { cursor: pointer; font-weight: 600; font-size: 14px; }

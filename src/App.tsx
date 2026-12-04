@@ -25,6 +25,8 @@ import FitnessPrograma from './paginas/FitnessPrograma'
 import FitnessExercicios from './paginas/FitnessExercicios'
 import FitnessExercicio from './paginas/FitnessExercicio'
 import FitnessPlataformas from './paginas/FitnessPlataformas'
+import Grids from './paginas/Grids'
+import GridExercicio from './paginas/GridExercicio'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -58,6 +60,8 @@ function Rotas() {
         <Route path="agility/competicoes" element={<Competicoes />} />
         <Route path="agility/competicao/nova" element={<NovaCompeticao />} />
         <Route path="agility/prova/:chave" element={<ProvaEvento />} />
+        <Route path="agility/grids" element={<Grids />} />
+        <Route path="agility/grid/:id" element={<GridExercicio />} />
         <Route path="agility/epoca/nova" element={<EpocaForm />} />
         <Route path="agility/epoca/:id" element={<Epoca />} />
         <Route path="agility/epoca/:id/editar" element={<EpocaForm />} />
