@@ -6,6 +6,8 @@ export type Cao = {
   raca: string | null
   data_nascimento: string | null
   grau_competicao: string | null
+  categoria_competicao: string | null
+  altura_cm: number | null
   cor_calendario: string
   notas: string | null
   ativo: boolean
@@ -98,6 +100,8 @@ export const NOMES_ESTADO_COMPETICAO: Record<EstadoCompeticao, string> = { inscr
 
 export const TIPOS_PROVA = ['Oficial', 'Campeonato', 'Seleção', 'Open / Treino de competição']
 export const GRAUS = ['1', '2', '3']
+/** Obstáculos onde pode haver falta (para a análise: o que dá faltas em prova). */
+export const OBSTACULOS_FALTA = ['Vara', 'Muro', 'Comprimento', 'Pneu', 'Passarela', 'Balancé', 'Paliçada']
 export const CATEGORIAS = ['XS', 'S', 'M', 'I', 'L']
 
 export type TipoManga = 'agility' | 'jumping' | 'outra'
@@ -113,6 +117,7 @@ export type Manga = {
   nome: string | null
   juiz: string | null
   faltas: number | null
+  faltas_obstaculos: string[]
   recusas: number | null
   eliminado: boolean
   tempo: number | null

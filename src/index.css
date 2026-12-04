@@ -362,3 +362,6 @@ textarea { resize: vertical; }
 @media (max-width: 760px) {
   .quatro-colunas { grid-template-columns: 1fr 1fr; }
 }
+.grau-resumo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #f8fafc; border-radius: 10px; font-size: 15px; }
+.faltas-escolhidas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.remover-falta { cursor: pointer; color: var(--perigo); border-color: #fecaca; }

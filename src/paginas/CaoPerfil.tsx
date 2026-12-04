@@ -41,6 +41,8 @@ export default function CaoPerfil() {
     ['Raça', cao.raca],
     ['Nascimento', cao.data_nascimento ? `${formatarData(cao.data_nascimento)} (${idade(cao.data_nascimento)})` : null],
     ['Grau', cao.grau_competicao],
+    ['Categoria', cao.categoria_competicao],
+    ['Altura', cao.altura_cm ? `${String(cao.altura_cm).replace('.', ',')} cm` : null],
   ].filter(([, v]) => v)
   const porFazer = semana.filter((t) => t.estado === 'planeado').length
   const feitos = semana.filter((t) => t.estado === 'realizado').length

@@ -3,6 +3,11 @@
 -- As fotografias usam a tabela "anexos" (nova ligação competicao_id). Sem vídeos.
 -- Mesma regra de ouro: cada linha tem "dono" e só o dono a vê/altera (RLS).
 
+-- ===================== PERFIL DO CÃO =====================
+-- A altura e a categoria (e o grau, que já existia) ficam no perfil e preenchem cada prova nova.
+alter table public.caes add column if not exists altura_cm numeric(4,1) check (altura_cm is null or (altura_cm > 0 and altura_cm < 150));
+alter table public.caes add column if not exists categoria_competicao text;
+
 -- ===================== PROVAS =====================
 create table if not exists public.competicoes (
   id uuid primary key default gen_random_uuid(),
@@ -36,6 +41,7 @@ create table if not exists public.competicao_mangas (
   nome text,                 -- para "outra" (ou um nome próprio da manga)
   juiz text,
   faltas int check (faltas is null or faltas between 0 and 99),
+  faltas_obstaculos text[] not null default '{}',  -- um elemento por falta: Vara, Muro, Comprimento, Pneu, Passarela, Balancé, Paliçada
   recusas int check (recusas is null or recusas between 0 and 99),
   eliminado boolean not null default false,
   tempo numeric(6,2) check (tempo is null or (tempo >= 0 and tempo < 1000)),

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
-import type { Cao } from '../lib/tipos'
+import { CATEGORIAS, GRAUS, type Cao } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcAgility, IcCamara, IcVoltar } from '../componentes/Icones'
 
@@ -55,6 +55,8 @@ export default function CaoForm() {
         raca: cao.raca?.trim() || null,
         data_nascimento: cao.data_nascimento || null,
         grau_competicao: cao.grau_competicao?.trim() || null,
+        categoria_competicao: cao.categoria_competicao || null,
+        altura_cm: cao.altura_cm != null && String(cao.altura_cm) !== '' ? Number(cao.altura_cm) : null,
         cor_calendario: cao.cor_calendario || CORES[0],
         notas: cao.notas?.trim() || null,
         ativo: cao.ativo ?? true,
@@ -112,9 +114,28 @@ export default function CaoForm() {
             <input type="date" value={cao.data_nascimento ?? ''} onChange={(e) => mudar('data_nascimento', e.target.value)} />
           </label>
         </div>
-        <label>Grau em competição
-          <input value={cao.grau_competicao ?? ''} onChange={(e) => mudar('grau_competicao', e.target.value)} placeholder="Ex.: Grau 1, Grau 2, Iniciação…" />
-        </label>
+        <fieldset>
+          <legend>Grau em competição</legend>
+          <div className="chips">
+            {[...GRAUS.map((g) => `Grau ${g}`), ...(cao.grau_competicao && !GRAUS.some((g) => `Grau ${g}` === cao.grau_competicao) ? [cao.grau_competicao] : [])].map((g) => (
+              <button type="button" key={g} aria-pressed={cao.grau_competicao === g} className={`chip ${cao.grau_competicao === g ? 'ativo' : ''}`} onClick={() => mudar('grau_competicao', cao.grau_competicao === g ? null : g)}>{g}</button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="duas-colunas">
+          <label>Altura ao garrote (cm)
+            <input type="number" inputMode="decimal" min={10} max={100} step={0.5} value={cao.altura_cm ?? ''} onChange={(e) => mudar('altura_cm', e.target.value === '' ? null : Number(e.target.value))} placeholder="Ex.: 52" />
+          </label>
+          <fieldset>
+            <legend>Categoria</legend>
+            <div className="chips">
+              {CATEGORIAS.map((c) => (
+                <button type="button" key={c} aria-pressed={cao.categoria_competicao === c} className={`chip ${cao.categoria_competicao === c ? 'ativo' : ''}`} onClick={() => mudar('categoria_competicao', cao.categoria_competicao === c ? null : c)}>{c}</button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <p className="detalhe">O grau e a categoria passam a vir preenchidos em cada prova nova. Quando o cão subir de grau, basta mudar aqui.</p>
         <fieldset>
           <legend>Cor no calendário</legend>
           <div className="cores">

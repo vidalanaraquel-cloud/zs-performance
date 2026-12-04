@@ -6,7 +6,7 @@ import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
 import {
-  CATEGORIAS, GRAUS, NOMES_ESTADO_COMPETICAO, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, TIPOS_PROVA,
+  CATEGORIAS, GRAUS, NOMES_ESTADO_COMPETICAO, OBSTACULOS_FALTA, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, TIPOS_PROVA,
   type Anexo, type Competicao, type EstadoCompeticao, type Manga, type Qualificacao, type TipoManga,
 } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -22,10 +22,10 @@ const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 const numero = (v: string) => (v === '' ? null : Number(v))
 
 function novaManga(tipo: TipoManga, ordem: number): MangaRascunho {
-  return { chave: crypto.randomUUID(), ordem, tipo, nome: null, juiz: null, faltas: null, recusas: null, eliminado: false, tempo: null, tsp: null, lugar: null, participantes: null, qualificacao: null, estrelas: null, nota: null }
+  return { chave: crypto.randomUUID(), ordem, tipo, nome: null, juiz: null, faltas: null, faltas_obstaculos: [], recusas: null, eliminado: false, tempo: null, tsp: null, lugar: null, participantes: null, qualificacao: null, estrelas: null, nota: null }
 }
 /** Uma manga sem nada preenchido além do tipo não é guardada. */
-const mangaVazia = (m: Manga) => !m.nome && !m.juiz && m.faltas == null && m.recusas == null && !m.eliminado && m.tempo == null && m.tsp == null && !m.lugar && !m.participantes && !m.qualificacao && !m.estrelas && !m.nota
+const mangaVazia = (m: Manga) => !m.nome && !m.juiz && m.faltas == null && !m.faltas_obstaculos.length && m.recusas == null && !m.eliminado && m.tempo == null && m.tsp == null && !m.lugar && !m.participantes && !m.qualificacao && !m.estrelas && !m.nota
 
 /** Extrai "1", "2" ou "3" do grau escrito no perfil do cão (ex.: "Grau 2"). */
 function grauDoCao(g: string | null | undefined): string | null {
@@ -56,6 +56,9 @@ function Escolha({ opcoes, valor, aoMudar, rotulo }: { opcoes: { v: string; n: s
 
 function CartaoManga({ m, i, mudar, remover }: { m: MangaRascunho; i: number; mudar: (d: Partial<Manga>) => void; remover: () => void }) {
   const p = penalizacao(m)
+  const obst = m.faltas_obstaculos ?? []
+  // As faltas contam-se sozinhas a partir dos obstáculos (mas podem ser escritas à mão)
+  const mudarObst = (lista: string[]) => mudar({ faltas_obstaculos: lista, faltas: lista.length || (m.faltas && m.faltas > obst.length ? m.faltas : null) })
   return (
     <div className="cartao-manga">
       <div className="cabecalho-secao sem-margem">
@@ -80,6 +83,29 @@ function CartaoManga({ m, i, mudar, remover }: { m: MangaRascunho; i: number; mu
       <label className="caixa">
         <input type="checkbox" checked={m.eliminado} onChange={(e) => mudar({ eliminado: e.target.checked })} /> Eliminado
       </label>
+      <fieldset>
+        <legend>Faltas: onde foram?</legend>
+        <div className="chips">
+          {OBSTACULOS_FALTA.map((o) => {
+            const n = obst.filter((x) => x === o).length
+            return (
+              <button type="button" key={o} className={`chip chip-sub ${n ? 'ativo' : ''}`} onClick={() => mudarObst([...obst, o])} aria-label={`Acrescentar falta em ${o}`}>
+                {o}{n > 1 ? ` ×${n}` : ''}
+              </button>
+            )
+          })}
+        </div>
+        {obst.length > 0 && (
+          <div className="faltas-escolhidas">
+            {Array.from(new Set(obst)).map((o) => (
+              <button type="button" key={o} className="chip-mini remover-falta" onClick={() => { const i = obst.lastIndexOf(o); mudarObst(obst.filter((_, j) => j !== i)) }} aria-label={`Tirar uma falta em ${o}`}>
+                − {o}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="detalhe">Toque no obstáculo uma vez por cada falta. Para corrigir, use o "−".</span>
+      </fieldset>
       <div className="quatro-colunas">
         <label>Faltas
           <input type="number" inputMode="numeric" min={0} max={99} value={m.faltas ?? ''} onChange={(e) => mudar({ faltas: numero(e.target.value) })} />
@@ -158,16 +184,16 @@ export default function CompeticaoForm() {
       if (ativos.length === 1) setC({ ...c, cao_id: ativos[0].id })
     }
   }, [caes, c])
+  // Numa prova nova, o grau e a categoria vêm do perfil do cão (e mudam se trocar de cão)
   const caoEscolhido = c?.cao_id
   const novo = !cid
+  const perfilAplicado = useRef<string | null>(null)
+  const [mudarGrau, setMudarGrau] = useState(false)
   useEffect(() => {
-    if (!novo || !caoEscolhido) return
-    supabase.from('competicoes').select('grau,categoria').eq('cao_id', caoEscolhido).order('data', { ascending: false }).limit(1).maybeSingle().then(({ data }) => {
-      const cao = caes?.find((x) => x.id === caoEscolhido)
-      setC((atual) => atual && atual.cao_id === caoEscolhido
-        ? { ...atual, grau: atual.grau ?? data?.grau ?? grauDoCao(cao?.grau_competicao), categoria: atual.categoria ?? data?.categoria ?? null }
-        : atual)
-    })
+    if (!novo || !caoEscolhido || !caes || perfilAplicado.current === caoEscolhido) return
+    perfilAplicado.current = caoEscolhido
+    const perfil = caes.find((x) => x.id === caoEscolhido)
+    setC((atual) => atual && { ...atual, grau: grauDoCao(perfil?.grau_competicao), categoria: perfil?.categoria_competicao ?? null })
   }, [novo, caoEscolhido, caes])
 
   const previas = useRef<string[]>([])
@@ -241,7 +267,7 @@ export default function CompeticaoForm() {
       for (const [ordem, m] of aGravar.entries()) {
         const linha = {
           competicao_id: id, ordem, tipo: m.tipo, nome: m.tipo === 'outra' ? texto(m.nome) : null, juiz: texto(m.juiz),
-          faltas: m.faltas, recusas: m.recusas, eliminado: m.eliminado, tempo: m.tempo, tsp: m.tsp,
+          faltas: m.faltas, faltas_obstaculos: m.faltas_obstaculos ?? [], recusas: m.recusas, eliminado: m.eliminado, tempo: m.tempo, tsp: m.tsp,
           lugar: m.lugar, participantes: m.participantes, qualificacao: m.qualificacao, estrelas: m.estrelas, nota: texto(m.nota),
         }
         const { error } = m.id
@@ -329,16 +355,25 @@ export default function CompeticaoForm() {
             <legend>Tipo de prova</legend>
             <Escolha rotulo="Tipo de prova" valor={c.tipo_prova} aoMudar={(v) => mudar('tipo_prova', v)} opcoes={TIPOS_PROVA.map((t) => ({ v: t, n: t }))} />
           </fieldset>
-          <div className="duas-colunas">
-            <fieldset>
-              <legend>Grau</legend>
-              <Escolha rotulo="Grau" valor={c.grau} aoMudar={(v) => mudar('grau', v)} opcoes={GRAUS.map((g) => ({ v: g, n: `Grau ${g}` }))} />
-            </fieldset>
-            <fieldset>
-              <legend>Categoria</legend>
-              <Escolha rotulo="Categoria" valor={c.categoria} aoMudar={(v) => mudar('categoria', v)} opcoes={CATEGORIAS.map((g) => ({ v: g, n: g }))} />
-            </fieldset>
-          </div>
+          {(c.grau || c.categoria) && !mudarGrau ? (
+            <div className="grau-resumo">
+              <span><strong>{[c.grau ? `Grau ${c.grau}` : null, c.categoria].filter(Boolean).join(' · ')}</strong>
+                {novo && cao && <span className="detalhe"> (do perfil de {cao.nome})</span>}</span>
+              <button type="button" className="link" onClick={() => setMudarGrau(true)}>Alterar</button>
+            </div>
+          ) : (
+            <div className="duas-colunas">
+              <fieldset>
+                <legend>Grau</legend>
+                <Escolha rotulo="Grau" valor={c.grau} aoMudar={(v) => mudar('grau', v)} opcoes={GRAUS.map((g) => ({ v: g, n: `Grau ${g}` }))} />
+              </fieldset>
+              <fieldset>
+                <legend>Categoria</legend>
+                <Escolha rotulo="Categoria" valor={c.categoria} aoMudar={(v) => mudar('categoria', v)} opcoes={CATEGORIAS.map((g) => ({ v: g, n: g }))} />
+              </fieldset>
+              {cao && !cao.grau_competicao && !cao.categoria_competicao && <p className="detalhe">Dica: ponha o grau e a categoria no perfil de {cao.nome} para virem já preenchidos.</p>}
+            </div>
+          )}
           {c.estado !== 'cancelada' && (
             <label>Notas
               <textarea rows={2} value={c.notas ?? ''} onChange={(e) => mudar('notas', e.target.value)} placeholder={c.estado === 'inscrita' ? 'Ex.: horário, inscrição paga, o que levar…' : ''} />

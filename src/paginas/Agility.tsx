@@ -42,6 +42,7 @@ export default function Agility() {
                 <h2 style={{ color: c.cor_calendario }}>{c.nome}</h2>
                 <p className="detalhe">{[c.raca, idade(c.data_nascimento)].filter(Boolean).join(' · ') || 'Sem detalhes ainda'}</p>
                 {c.grau_competicao && <span className="etiqueta">{c.grau_competicao}</span>}
+                {c.categoria_competicao && <span className="etiqueta">{c.categoria_competicao}</span>}
                 {!c.ativo && <span className="etiqueta cinza">Inativo</span>}
               </div>
             </Link>
