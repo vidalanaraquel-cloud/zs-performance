@@ -145,6 +145,7 @@ export type Competicao = {
   local: string | null
   organizador: string | null
   tipo_prova: string | null
+  juizes: string[] | null
   grau: string | null
   categoria: string | null
   estrelas: number | null

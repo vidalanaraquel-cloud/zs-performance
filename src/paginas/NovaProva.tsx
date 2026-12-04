@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { grauDoCao, texto } from '../componentes/Mangas'
+import { Escolha, ListaJuizes, grauDoCao, limparJuizes, texto } from '../componentes/Mangas'
+import { TIPOS_PROVA } from '../lib/tipos'
 import { IcVoltar } from '../componentes/Icones'
 
 /** Nova prova: só o essencial. O grau e a categoria vêm do perfil do cão. */
@@ -15,6 +16,8 @@ export default function NovaProva() {
   const [caoId, setCaoId] = useState(params.get('cao') ?? '')
   const [nome, setNome] = useState('')
   const [organizador, setOrganizador] = useState('')
+  const [tipoProva, setTipoProva] = useState<string | null>(null)
+  const [juizes, setJuizes] = useState<string[]>([])
   const [datas, setDatas] = useState<string[]>([params.get('data') ?? ''])
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
@@ -37,7 +40,7 @@ export default function NovaProva() {
     const evento_id = crypto.randomUUID()
     const { error } = await supabase.from('competicoes').insert(dias.map((data) => ({
       evento_id, cao_id: cao.id, data, estado: 'planeada',
-      nome: texto(nome), organizador: texto(organizador),
+      nome: texto(nome), organizador: texto(organizador), tipo_prova: tipoProva, juizes: limparJuizes(juizes),
       grau: grauDoCao(cao.grau_competicao), categoria: cao.categoria_competicao,
     })))
     if (error) { setErro(traduzirErro(error)); setAGuardar(false); return }
@@ -66,6 +69,11 @@ export default function NovaProva() {
           <label>Clube organizador
             <input value={organizador} onChange={(e) => setOrganizador(e.target.value)} />
           </label>
+          <fieldset>
+            <legend>Tipo de prova</legend>
+            <Escolha rotulo="Tipo de prova" valor={tipoProva} aoMudar={setTipoProva} opcoes={TIPOS_PROVA.map((t) => ({ v: t, n: t }))} />
+          </fieldset>
+          <ListaJuizes valor={juizes} aoMudar={setJuizes} />
           {datas.map((d, k) => (
             <div key={k} className="linha-data">
               <label>Data {datas.length > 1 ? k + 1 : ''}{k === 0 ? ' *' : ''}
