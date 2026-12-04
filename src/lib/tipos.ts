@@ -18,6 +18,7 @@ export type Competencia = {
   ordem: number
   ativa: boolean
   pai_id: string | null
+  com_texto: boolean
 }
 
 export type Area = 'agility' | 'fitness' | 'global'
@@ -47,11 +48,17 @@ export type TreinoCompetencia = {
   nota: string | null
 }
 
+export type CategoriaSessao = 'treino' | 'descanso' | 'trilho'
+export const NOMES_CATEGORIA: Record<CategoriaSessao, string> = { treino: 'Treino', descanso: 'Descanso', trilho: 'Trilho' }
+
 export type Treino = {
   id: string
   cao_id: string
   data: string
   estado: EstadoTreino
+  categoria: CategoriaSessao
+  km: number | null
+  nadou: boolean | null
   tipo: string | null
   objetivo_sessao: string | null
   exercicios_planeados: string | null
@@ -83,4 +90,3 @@ export type SemanaAgility = {
   notas: string | null
 }
 
-export const TIPOS_TREINO = ['Grids', 'Técnica', 'Mini sequências', 'Pista completa', 'Motivação']

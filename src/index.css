@@ -232,7 +232,25 @@ textarea { resize: vertical; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid #d6dae0; background: #fff; padding: 8px 14px; border-radius: 99px; font-size: 14px; font-weight: 500; color: #334155; }
 .chip.ativo { background: var(--agility); border-color: var(--agility); color: #fff; }
-.sub-escolhas { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--agility-claro); }
+.sub-escolhas { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--agility-claro); border-left: 3px solid var(--agility); }
+.sub-escolhas.nivel-1 { background: #e6fbf6; }
+.sub-escolhas.nivel-2, .sub-escolhas.nivel-3 { background: #fff; }
+.sub-escolhas input { padding: 8px 10px; font-size: 15px; background: #fff; }
+.sub-titulo { font-size: 13px; font-weight: 700; color: var(--agility-escuro); }
+.segmentos .cat-treino.ativo { color: var(--agility); }
+.segmentos .cat-descanso.ativo { color: #6d28d9; }
+.segmentos .cat-trilho.ativo { color: #b45309; }
+.etiqueta-descanso { background: #ede9fe; color: #6d28d9; }
+.etiqueta-trilho { background: #fef3c7; color: #92400e; }
+.resumo-treino.descanso { border-left-style: dashed; }
+.caixa.nadou { flex-direction: row !important; align-items: center; gap: 10px; align-self: end; padding-bottom: 12px; }
+.caixa.nadou input { width: 22px; height: 22px; accent-color: var(--agility); }
+.lista-competencias.sub { margin-top: 6px; padding-left: 18px; border-left: 2px solid var(--linha); }
+.antigas { width: 100%; }
+.antigas summary { cursor: pointer; color: var(--suave); font-weight: 600; font-size: 14px; padding: 6px 0; }
+.ramo { display: flex; flex-direction: column; gap: 4px; }
+.ramo-opcoes { display: flex; gap: 14px; flex-wrap: wrap; padding: 0 0 4px 46px; }
+.ramo-opcoes .interruptor { min-width: 0; }
 .chip-sub { font-size: 13px; padding: 6px 12px; }
 .chip-sub.ativo { background: var(--agility-escuro); border-color: var(--agility-escuro); }
 .lista-avaliacao li.sub { margin-left: 22px; background: #f0fdfa; }
@@ -268,10 +286,10 @@ textarea { resize: vertical; }
 .atalho:hover { transform: translateY(-2px); }
 .atalho > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .atalho-icone { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--agility-claro); color: var(--agility); flex: none; }
-.filtros { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; align-items: end; padding: 16px; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 16px; }
 .filtros label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; color: var(--suave); }
 .filtros input, .filtros select { padding: 9px 10px; font-size: 15px; }
-.filtros .filtro-texto { grid-column: span 5; }
+.filtros .filtro-texto { grid-column: 1 / -1; }
 .filtros .limpar { justify-self: start; padding-bottom: 10px; }
 .dia-pontos { display: flex; gap: 3px; min-height: 8px; margin-top: 2px; }
 .dia-ponto { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--agility); background: transparent; }
@@ -286,7 +304,6 @@ textarea { resize: vertical; }
   .grelha-reservada { grid-template-columns: repeat(2, 1fr); }
   .grelha-atalhos { grid-template-columns: 1fr; }
   .filtros { grid-template-columns: repeat(2, 1fr); }
-  .filtros .filtro-texto { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   .barra-lateral { display: none; }

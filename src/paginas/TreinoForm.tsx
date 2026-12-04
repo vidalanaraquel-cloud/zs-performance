@@ -3,14 +3,14 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
-import { useCaes, useCompetencias } from '../lib/dados'
+import { descendentes, nomeCaminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO, segundaDe } from '../lib/datas'
-import { NOMES_ESTADO_TREINO, TIPOS_TREINO, type Anexo, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
+import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type Competencia, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas } from '../componentes/Treinos'
 import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
 
-type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino }
+type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaSessao }
 type FotoNova = { chave: string; ficheiro: File; previa: string }
 
 function Miniatura({ caminho, aoRemover }: { caminho: string; aoRemover: () => void }) {
@@ -25,6 +25,41 @@ function Miniatura({ caminho, aoRemover }: { caminho: string; aoRemover: () => v
 
 const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 
+type PropsNivel = {
+  pai: string | null
+  competencias: Competencia[]
+  escolhida: (id: string) => boolean
+  alternar: (id: string) => void
+  nota: (id: string) => string
+  mudarNota: (id: string, v: string) => void
+  nivel: number
+}
+
+/** Balões de um nível. Ao escolher um balão que tem mais opções, elas aparecem logo por baixo. */
+function NivelEscolhas({ pai, competencias, escolhida, alternar, nota, mudarNota, nivel }: PropsNivel) {
+  const opcoes = competencias.filter((c) => (pai ? c.pai_id === pai : !c.pai_id) && (c.ativa || escolhida(c.id)))
+  if (opcoes.length === 0) return null
+  const abertas = opcoes.filter((c) => escolhida(c.id) && (c.com_texto || competencias.some((x) => x.pai_id === c.id && x.ativa)))
+  return (
+    <>
+      <div className="chips">
+        {opcoes.map((c) => (
+          <button type="button" key={c.id} aria-pressed={escolhida(c.id)} className={`chip ${nivel > 0 ? 'chip-sub' : ''} ${escolhida(c.id) ? 'ativo' : ''}`} onClick={() => alternar(c.id)}>{c.nome}</button>
+        ))}
+      </div>
+      {abertas.map((c) => (
+        <div key={c.id} className={`sub-escolhas nivel-${Math.min(nivel, 3)}`}>
+          <span className="sub-titulo">{c.nome}</span>
+          <NivelEscolhas pai={c.id} competencias={competencias} escolhida={escolhida} alternar={alternar} nota={nota} mudarNota={mudarNota} nivel={nivel + 1} />
+          {c.com_texto && (
+            <input value={nota(c.id)} onChange={(e) => mudarNota(c.id, e.target.value)} placeholder="Escreva uma linha" aria-label={`Nota de ${c.nome}`} />
+          )}
+        </div>
+      ))}
+    </>
+  )
+}
+
 export default function TreinoForm() {
   const { tid } = useParams()
   const [params] = useSearchParams()
@@ -38,6 +73,7 @@ export default function TreinoForm() {
     cao_id: params.get('cao') ?? '',
     data: params.get('data') ?? hojeISO(),
     estado: (params.get('estado') as EstadoTreino) || 'planeado',
+    categoria: 'treino',
   })
   const [comps, setComps] = useState<TreinoCompetencia[]>([])
   const [anexos, setAnexos] = useState<Anexo[]>([])
@@ -76,23 +112,16 @@ export default function TreinoForm() {
   const cao = caes.find((c) => c.id === t.cao_id)
   const voltarPara = t.cao_id ? `/agility/${t.cao_id}/semana?s=${segundaDe(t.data)}` : '/agility'
   const escolhida = (id: string) => comps.some((c) => c.competencia_id === id)
-  const visivel = (c: { id: string; ativa: boolean }) => c.ativa || escolhida(c.id)
-  const principais = competencias.filter((c) => !c.pai_id && visivel(c))
-  const subsDe = (id: string) => competencias.filter((c) => c.pai_id === id && visivel(c))
-  // Avaliação pela ordem das competências (cada sub-escolha logo depois da principal)
-  const compsOrdenadas = [...comps].sort((a, b) => competencias.findIndex((c) => c.id === a.competencia_id) - competencias.findIndex((c) => c.id === b.competencia_id))
-  const ehSub = (id: string) => Boolean(competencias.find((c) => c.id === id)?.pai_id)
+  const ids = comps.map((c) => c.competencia_id)
+  const aAvaliar = pontas(competencias, ids)
 
   function alternarComp(id: string) {
     if (escolhida(id)) {
-      // Tirar uma competência principal tira também as suas sub-escolhas
-      const filhos = competencias.filter((c) => c.pai_id === id).map((c) => c.id)
-      setComps(comps.filter((c) => c.competencia_id !== id && !filhos.includes(c.competencia_id)))
+      // Tirar um balão tira também tudo o que está dentro dele
+      const fora = new Set([id, ...descendentes(competencias, id)])
+      setComps(comps.filter((c) => !fora.has(c.competencia_id)))
     } else {
-      const pai = competencias.find((c) => c.id === id)?.pai_id
-      const novas = [{ competencia_id: id, estrelas: null, nota: null }]
-      if (pai && !escolhida(pai)) novas.unshift({ competencia_id: pai, estrelas: null, nota: null })
-      setComps([...comps, ...novas])
+      setComps([...comps, { competencia_id: id, estrelas: null, nota: null }])
     }
   }
   function mudarComp(id: string, dados: Partial<TreinoCompetencia>) {
@@ -112,16 +141,22 @@ export default function TreinoForm() {
     if (!t.cao_id) return setErro('Escolha o cão.')
     setAGuardar(true); setErro(null)
     try {
-      const realizado = t.estado === 'realizado'
+      const cat = t.categoria
+      // O descanso é sempre um dia "feito": conta no planeamento e nos balanços
+      const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : t.estado
+      const realizado = estado === 'realizado' && cat === 'treino'
+      const escolhas = cat === 'treino' ? comps : []
       const dados = {
         cao_id: t.cao_id,
         data: t.data,
-        estado: t.estado,
-        tipo: texto(t.tipo),
+        estado,
+        categoria: cat,
+        km: cat === 'trilho' && t.km != null && String(t.km) !== '' ? Number(t.km) : null,
+        nadou: cat === 'trilho' ? Boolean(t.nadou) : null,
+        tipo: cat === 'treino' ? competencias.filter((c) => !c.pai_id && escolhas.some((x) => x.competencia_id === c.id)).map((c) => c.nome).join(', ') || null : null,
         objetivo_sessao: texto(t.objetivo_sessao),
-        exercicios_planeados: texto(t.exercicios_planeados),
-        exercicios_realizados: texto(t.exercicios_realizados),
-        duracao_min: t.duracao_min ? Math.round(Number(t.duracao_min)) : null,
+        exercicios_realizados: cat === 'treino' ? texto(t.exercicios_realizados) : null,
+        duracao_min: cat !== 'descanso' && t.duracao_min ? Math.round(Number(t.duracao_min)) : null,
         estrelas: realizado ? t.estrelas ?? null : null,
         correu_bem: texto(t.correu_bem),
         correu_menos_bem: texto(t.correu_menos_bem),
@@ -140,14 +175,15 @@ export default function TreinoForm() {
       }
 
       // Competências: apaga as que saíram e grava as escolhidas
-      const ids = comps.map((c) => c.competencia_id)
+      const ids = escolhas.map((c) => c.competencia_id)
+      const avaliar = new Set(pontas(competencias, ids))
       let apagar = supabase.from('treino_competencias').delete().eq('treino_id', id)
       if (ids.length) apagar = apagar.not('competencia_id', 'in', `(${ids.join(',')})`)
       const { error: e1 } = await apagar
       if (e1) throw e1
       if (ids.length) {
         const { error: e2 } = await supabase.from('treino_competencias').upsert(
-          comps.map((c) => ({ treino_id: id, competencia_id: c.competencia_id, estrelas: realizado ? c.estrelas : null, nota: texto(c.nota) })),
+          escolhas.map((c) => ({ treino_id: id, competencia_id: c.competencia_id, estrelas: realizado && avaliar.has(c.competencia_id) ? c.estrelas : null, nota: texto(c.nota) })),
           { onConflict: 'treino_id,competencia_id' },
         )
         if (e2) throw e2
@@ -187,7 +223,7 @@ export default function TreinoForm() {
   return (
     <div className="pagina estreita">
       <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? `Semana de ${cao.nome}` : 'Agility'}</Link>
-      <h1 className="titulo-pagina cor-texto-agility">{t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? 'Treino realizado' : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : 'Planear treino'}</h1>
+      <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? 'Treino realizado' : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : 'Planear treino'}</h1>
 
       <form className="formulario" onSubmit={guardar}>
         <section className="cartao formulario">
@@ -203,6 +239,17 @@ export default function TreinoForm() {
             </label>
           </div>
           <fieldset>
+            <legend>O que é?</legend>
+            <div className="segmentos" role="radiogroup">
+              {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => (
+                <button type="button" key={c} role="radio" aria-checked={t.categoria === c} className={`cat-${c} ${t.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>
+                  {NOMES_CATEGORIA[c]}
+                </button>
+              ))}
+            </div>
+            {t.categoria === 'descanso' && <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
+          </fieldset>
+          {t.categoria !== 'descanso' && <fieldset>
             <legend>Estado</legend>
             <div className="segmentos" role="radiogroup">
               {(Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).map((s) => (
@@ -214,42 +261,36 @@ export default function TreinoForm() {
             {t.estado === 'planeado' && t.id && t.data <= hojeISO() && (
               <p className="detalhe">Já treinou? Toque em <strong>Realizado</strong> para preencher o diário deste treino.</p>
             )}
-          </fieldset>
+          </fieldset>}
         </section>
 
-        <section className="cartao formulario">
+        {t.categoria === 'trilho' && t.estado !== 'cancelado' && (
+          <section className="cartao formulario">
+            <h2>Trilho</h2>
+            <div className="duas-colunas">
+              <label>Quilómetros
+                <input type="number" inputMode="decimal" min={0} max={200} step={0.1} value={t.km ?? ''} onChange={(e) => mudar('km', e.target.value === '' ? null : Number(e.target.value))} placeholder="Ex.: 6,5" />
+              </label>
+              <label className="caixa nadou">
+                <input type="checkbox" checked={Boolean(t.nadou)} onChange={(e) => mudar('nadou', e.target.checked)} /> Nadou
+              </label>
+            </div>
+          </section>
+        )}
+
+        {t.categoria === 'treino' && <section className="cartao formulario">
           <h2>Plano da sessão</h2>
-          <label>Tipo de treino
-            <input list="tipos-treino" value={t.tipo ?? ''} onChange={(e) => mudar('tipo', e.target.value)} placeholder="Escolha da lista ou escreva" />
-            <datalist id="tipos-treino">{TIPOS_TREINO.map((x) => <option key={x} value={x} />)}</datalist>
-          </label>
           <label>Objetivo da sessão
             <input value={t.objetivo_sessao ?? ''} onChange={(e) => mudar('objetivo_sessao', e.target.value)} placeholder="Ex.: entradas no slalom pela esquerda" />
           </label>
           <fieldset>
-            <legend>Competências trabalhadas</legend>
-            <div className="chips">
-              {principais.map((c) => (
-                <button type="button" key={c.id} aria-pressed={escolhida(c.id)} className={`chip ${escolhida(c.id) ? 'ativo' : ''}`} onClick={() => alternarComp(c.id)}>{c.nome}</button>
-              ))}
-            </div>
-            {principais.filter((p) => escolhida(p.id) && subsDe(p.id).length > 0).map((p) => (
-              <div key={p.id} className="sub-escolhas">
-                <span className="detalhe">{p.nome}: o que trabalhou?</span>
-                <div className="chips">
-                  {subsDe(p.id).map((c) => (
-                    <button type="button" key={c.id} aria-pressed={escolhida(c.id)} className={`chip chip-sub ${escolhida(c.id) ? 'ativo' : ''}`} onClick={() => alternarComp(c.id)}>{c.nome}</button>
-                  ))}
-                </div>
-              </div>
-            ))}
+            <legend>O que vai treinar?</legend>
+            <NivelEscolhas pai={null} competencias={competencias} escolhida={escolhida} alternar={alternarComp} nivel={0}
+              nota={(id) => comps.find((c) => c.competencia_id === id)?.nota ?? ''} mudarNota={(id, v) => mudarComp(id, { nota: v })} />
           </fieldset>
-          <label>Exercícios planeados
-            <textarea rows={3} value={t.exercicios_planeados ?? ''} onChange={(e) => mudar('exercicios_planeados', e.target.value)} placeholder="Um exercício por linha" />
-          </label>
-        </section>
+        </section>}
 
-        {t.estado === 'realizado' && (
+        {t.categoria === 'treino' && t.estado === 'realizado' && (
           <section className="cartao formulario borda-realizado">
             <h2>Diário do treino</h2>
             <div className="duas-colunas">
@@ -261,24 +302,23 @@ export default function TreinoForm() {
                 <Estrelas valor={t.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação global" />
               </div>
             </div>
-            {comps.length > 0 && (
+            {aAvaliar.length > 0 && (
               <fieldset>
-                <legend>Avaliação por competência</legend>
+                <legend>Avaliação de cada parte</legend>
                 <ul className="lista-avaliacao">
-                  {compsOrdenadas.map((c) => (
-                    <li key={c.competencia_id} className={ehSub(c.competencia_id) ? 'sub' : ''}>
+                  {aAvaliar.map((id) => (
+                    <li key={id}>
                       <div className="avaliacao-linha">
-                        <strong>{competencias.find((x) => x.id === c.competencia_id)?.nome ?? 'Competência'}</strong>
-                        <Estrelas valor={c.estrelas} tamanho={22} aoMudar={(v) => mudarComp(c.competencia_id, { estrelas: v })} rotulo="Estrelas da competência" />
+                        <strong>{nomeCaminho(competencias, id)}</strong>
+                        <Estrelas valor={comps.find((c) => c.competencia_id === id)?.estrelas ?? null} tamanho={22} aoMudar={(v) => mudarComp(id, { estrelas: v })} rotulo="Estrelas" />
                       </div>
-                      <input value={c.nota ?? ''} onChange={(e) => mudarComp(c.competencia_id, { nota: e.target.value })} placeholder="Nota curta (opcional)" aria-label="Nota da competência" />
                     </li>
                   ))}
                 </ul>
               </fieldset>
             )}
             <label>Exercícios realizados
-              <textarea rows={3} value={t.exercicios_realizados ?? ''} onChange={(e) => mudar('exercicios_realizados', e.target.value)} placeholder={t.exercicios_planeados ? 'Deixe vazio se fez exatamente o planeado' : ''} />
+              <textarea rows={3} value={t.exercicios_realizados ?? ''} onChange={(e) => mudar('exercicios_realizados', e.target.value)} />
             </label>
             <label>O que correu bem
               <textarea rows={2} value={t.correu_bem ?? ''} onChange={(e) => mudar('correu_bem', e.target.value)} />
@@ -298,7 +338,7 @@ export default function TreinoForm() {
           </section>
         )}
 
-        {t.estado === 'cancelado' && (
+        {t.categoria !== 'descanso' && t.estado === 'cancelado' && (
           <section className="cartao formulario">
             <label>Porque foi cancelado? (opcional)
               <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
@@ -306,7 +346,7 @@ export default function TreinoForm() {
           </section>
         )}
 
-        <section className="cartao formulario">
+        {t.categoria === 'treino' && <section className="cartao formulario">
           <h2>Fotografias</h2>
           <div className="galeria">
             {fotos.map((a) => <Miniatura key={a.id} caminho={a.caminho} aoRemover={() => { setAnexos(anexos.filter((x) => x.id !== a.id)); setRemovidos([...removidos, a]) }} />)}
@@ -322,7 +362,7 @@ export default function TreinoForm() {
             <input ref={inputFoto} type="file" accept="image/*" multiple hidden onChange={(e) => { juntarFotos(e.target.files); e.target.value = '' }} />
           </div>
           <p className="detalhe">As fotografias ficam guardadas quando carregar em Guardar.</p>
-        </section>
+        </section>}
 
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">

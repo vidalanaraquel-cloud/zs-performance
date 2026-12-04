@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
+import { SELECAO_TREINO, descendentes, nomeCaminho, pontas, profundidade, useCaes, useCompetencias } from '../lib/dados'
 import { formatarData, hojeISO } from '../lib/datas'
 import { descarregarCSV } from '../lib/exportar'
-import { NOMES_ESTADO_TREINO, type EstadoTreino, type Treino } from '../lib/tipos'
+import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type CategoriaSessao, type EstadoTreino, type Treino } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
 import { IcMais, IcTransferir, IcVoltar } from '../componentes/Icones'
@@ -19,6 +19,7 @@ export default function Diario() {
   const f = {
     cao: params.get('cao') ?? '',
     estado: params.get('estado') ?? '',
+    cat: params.get('cat') ?? '',
     comp: params.get('comp') ?? '',
     estrelas: Number(params.get('estrelas') ?? 0),
     de: params.get('de') ?? '',
@@ -44,12 +45,18 @@ export default function Diario() {
     return (treinos ?? []).filter((t) => {
       if (f.cao && t.cao_id !== f.cao) return false
       if (f.estado && t.estado !== f.estado) return false
+      if (f.cat && (t.categoria ?? 'treino') !== f.cat) return false
       if (f.de && t.data < f.de) return false
       if (f.ate && t.data > f.ate) return false
       if (f.comp && !(t.treino_competencias ?? []).some((c) => c.competencia_id === f.comp)) return false
       if (f.estrelas) {
-        // Com uma competência escolhida, conta a estrela dessa competência; senão, a global.
-        const e = f.comp ? t.treino_competencias?.find((c) => c.competencia_id === f.comp)?.estrelas : t.estrelas
+        // Com uma escolha filtrada, conta a média das estrelas dessa parte do treino; senão, a global.
+        let e = t.estrelas
+        if (f.comp) {
+          const dentro = new Set([f.comp, ...descendentes(competencias, f.comp)])
+          const v = (t.treino_competencias ?? []).filter((c) => dentro.has(c.competencia_id) && c.estrelas).map((c) => c.estrelas!)
+          e = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+        }
         if (!e || e < f.estrelas) return false
       }
       if (q) {
@@ -58,25 +65,32 @@ export default function Diario() {
       }
       return true
     })
-  }, [treinos, f.cao, f.estado, f.comp, f.estrelas, f.de, f.ate, f.texto])
+  }, [treinos, competencias, f.cao, f.estado, f.cat, f.comp, f.estrelas, f.de, f.ate, f.texto])
 
-  const temFiltros = Boolean(f.cao || f.estado || f.comp || f.estrelas || f.de || f.ate || f.texto)
+  const temFiltros = Boolean(f.cao || f.estado || f.cat || f.comp || f.estrelas || f.de || f.ate || f.texto)
   const nomeComp = (id: string) => competencias.find((c) => c.id === id)?.nome ?? ''
   const cao = caes?.find((c) => c.id === f.cao)
-  const realizados = lista.filter((t) => t.estado === 'realizado')
+  const realizados = lista.filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso')
+  const km = realizados.reduce((s, t) => s + Number(t.km ?? 0), 0)
+  const descansos = lista.filter((t) => t.categoria === 'descanso').length
   const comEstrelas = realizados.filter((t) => t.estrelas)
   const media = comEstrelas.length ? comEstrelas.reduce((s, t) => s + (t.estrelas ?? 0), 0) / comEstrelas.length : null
   const minutos = realizados.reduce((s, t) => s + (t.duracao_min ?? 0), 0)
 
   function exportar() {
     descarregarCSV(`treinos-agility-${hojeISO()}.csv`,
-      ['Data', 'Cão', 'Estado', 'Tipo', 'Objetivo da sessão', 'Competências', 'Estrelas por competência', 'Exercícios planeados', 'Exercícios realizados', 'Duração (min)', 'Estrelas', 'Correu bem', 'Correu menos bem', 'Dificuldades', 'Observações', 'A trabalhar a seguir'],
-      lista.map((t) => [
-        formatarData(t.data), caes?.find((c) => c.id === t.cao_id)?.nome, NOMES_ESTADO_TREINO[t.estado], t.tipo, t.objetivo_sessao,
-        (t.treino_competencias ?? []).map((c) => nomeComp(c.competencia_id)).join(', '),
-        (t.treino_competencias ?? []).filter((c) => c.estrelas).map((c) => `${nomeComp(c.competencia_id)}: ${c.estrelas}`).join(', '),
-        t.exercicios_planeados, t.exercicios_realizados, t.duracao_min, t.estrelas, t.correu_bem, t.correu_menos_bem, t.dificuldades, t.observacoes, t.proxima_sessao,
-      ]))
+      ['Data', 'Cão', 'O que é', 'Estado', 'Tipo', 'Objetivo da sessão', 'Escolhas', 'Notas das escolhas', 'Estrelas por escolha', 'Km', 'Nadou', 'Exercícios realizados', 'Duração (min)', 'Estrelas', 'Correu bem', 'Correu menos bem', 'Dificuldades', 'Observações', 'A trabalhar a seguir'],
+      lista.map((t) => {
+        const tcs = t.treino_competencias ?? []
+        return [
+          formatarData(t.data), caes?.find((c) => c.id === t.cao_id)?.nome, NOMES_CATEGORIA[t.categoria ?? 'treino'], t.categoria === 'descanso' ? '' : NOMES_ESTADO_TREINO[t.estado], t.tipo, t.objetivo_sessao,
+          pontas(competencias, tcs.map((c) => c.competencia_id)).map((id) => nomeCaminho(competencias, id)).join(' | '),
+          tcs.filter((c) => c.nota).map((c) => `${nomeComp(c.competencia_id)}: ${c.nota}`).join(' | '),
+          tcs.filter((c) => c.estrelas).map((c) => `${nomeCaminho(competencias, c.competencia_id)}: ${c.estrelas}`).join(' | '),
+          t.km != null ? String(t.km).replace('.', ',') : '', t.categoria === 'trilho' ? (t.nadou ? 'Sim' : 'Não') : '',
+          t.exercicios_realizados, t.duracao_min, t.estrelas, t.correu_bem, t.correu_menos_bem, t.dificuldades, t.observacoes, t.proxima_sessao,
+        ]
+      }))
   }
 
   return (
@@ -97,16 +111,22 @@ export default function Diario() {
             {(caes ?? []).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </label>
+        <label>O que é
+          <select value={f.cat} onChange={(e) => filtrar('cat', e.target.value)}>
+            <option value="">Tudo</option>
+            {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => <option key={c} value={c}>{NOMES_CATEGORIA[c]}</option>)}
+          </select>
+        </label>
         <label>Estado
           <select value={f.estado} onChange={(e) => filtrar('estado', e.target.value)}>
             <option value="">Todos</option>
             {(Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).map((s) => <option key={s} value={s}>{NOMES_ESTADO_TREINO[s]}</option>)}
           </select>
         </label>
-        <label>Competência
+        <label>Trabalho
           <select value={f.comp} onChange={(e) => filtrar('comp', e.target.value)}>
-            <option value="">Todas</option>
-            {competencias.map((c) => <option key={c.id} value={c.id}>{c.pai_id ? `\u00a0\u00a0\u00a0– ${c.nome}` : c.nome}</option>)}
+            <option value="">Todo</option>
+            {competencias.filter((c) => c.ativa || c.id === f.comp).map((c) => <option key={c.id} value={c.id}>{'\u00a0\u00a0\u00a0'.repeat(profundidade(competencias, c.id))}{c.nome}</option>)}
           </select>
         </label>
         <label>Estrelas
@@ -138,6 +158,8 @@ export default function Diario() {
             <span><strong>{realizados.length}</strong> realizados</span>
             {media !== null && <span>média <strong>{media.toFixed(1).replace('.', ',')}</strong> ★</span>}
             {minutos > 0 && <span><strong>{minutos}</strong> min de treino</span>}
+            {km > 0 && <span><strong>{String(Math.round(km * 10) / 10).replace('.', ',')}</strong> km de trilho</span>}
+            {descansos > 0 && <span><strong>{descansos}</strong> {descansos === 1 ? 'dia' : 'dias'} de descanso</span>}
           </div>
           {lista.length === 0 ? <Vazio titulo="Nenhum treino com estes filtros" /> : (
             <div className="lista-treinos">
