@@ -72,7 +72,13 @@ export default function TreinoForm() {
   const [t, setT] = useState<Rascunho | null>(tid ? null : {
     cao_id: params.get('cao') ?? '',
     data: params.get('data') ?? hojeISO(),
-    estado: (params.get('estado') as EstadoTreino) || 'planeado',
+    estado: (() => {
+      const pedido = (params.get('estado') as EstadoTreino) || 'planeado'
+      const data = params.get('data') ?? hojeISO()
+      if (data < hojeISO() && pedido === 'planeado') return 'realizado'
+      if (data > hojeISO() && pedido === 'realizado') return 'planeado'
+      return pedido
+    })(),
     categoria: 'treino',
   })
   const [comps, setComps] = useState<TreinoCompetencia[]>([])
@@ -110,6 +116,18 @@ export default function TreinoForm() {
 
   const mudar = <K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) => setT({ ...t, [campo]: valor })
   const cao = caes.find((c) => c.id === t.cao_id)
+  // Datas futuras: planeado ou cancelado. Hoje ou antes: realizado ou cancelado
+  // (o "planeado" só aparece hoje se o treino ainda estiver por fazer).
+  const hoje = hojeISO()
+  const estadosPossiveis = (Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).filter((s) =>
+    s === 'cancelado' || (s === 'planeado' ? t.data > hoje || (t.data === hoje && t.estado === 'planeado') : t.data <= hoje))
+  function mudarData(data: string) {
+    if (!t) return
+    let estado = t.estado
+    if (data > hoje && estado === 'realizado') estado = 'planeado'
+    if (data < hoje && estado === 'planeado') estado = 'realizado'
+    setT({ ...t, data, estado })
+  }
   const voltarPara = t.cao_id ? `/agility/${t.cao_id}/semana?s=${segundaDe(t.data)}` : '/agility'
   const escolhida = (id: string) => comps.some((c) => c.competencia_id === id)
   const ids = comps.map((c) => c.competencia_id)
@@ -235,7 +253,7 @@ export default function TreinoForm() {
               </select>
             </label>
             <label>Data *
-              <input type="date" required value={t.data} onChange={(e) => mudar('data', e.target.value)} />
+              <input type="date" required value={t.data} onChange={(e) => mudarData(e.target.value)} />
             </label>
           </div>
           <fieldset>
@@ -252,7 +270,7 @@ export default function TreinoForm() {
           {t.categoria !== 'descanso' && <fieldset>
             <legend>Estado</legend>
             <div className="segmentos" role="radiogroup">
-              {(Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).map((s) => (
+              {estadosPossiveis.map((s) => (
                 <button type="button" key={s} role="radio" aria-checked={t.estado === s} className={`seg-${s} ${t.estado === s ? 'ativo' : ''}`} onClick={() => mudar('estado', s)}>
                   {NOMES_ESTADO_TREINO[s]}
                 </button>
@@ -278,7 +296,7 @@ export default function TreinoForm() {
           </section>
         )}
 
-        {t.categoria === 'treino' && <section className="cartao formulario">
+        {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
           <h2>Plano da sessão</h2>
           <label>Objetivo da sessão
             <input value={t.objetivo_sessao ?? ''} onChange={(e) => mudar('objetivo_sessao', e.target.value)} placeholder="Ex.: entradas no slalom pela esquerda" />
@@ -332,21 +350,18 @@ export default function TreinoForm() {
             <label>Observações
               <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} />
             </label>
-            <label>O que trabalhar a seguir
-              <textarea rows={2} value={t.proxima_sessao ?? ''} onChange={(e) => mudar('proxima_sessao', e.target.value)} />
-            </label>
           </section>
         )}
 
         {t.categoria !== 'descanso' && t.estado === 'cancelado' && (
           <section className="cartao formulario">
-            <label>Porque foi cancelado? (opcional)
-              <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
+            <label>Motivo
+              <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
             </label>
           </section>
         )}
 
-        {t.categoria === 'treino' && <section className="cartao formulario">
+        {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
           <h2>Fotografias</h2>
           <div className="galeria">
             {fotos.map((a) => <Miniatura key={a.id} caminho={a.caminho} aoRemover={() => { setAnexos(anexos.filter((x) => x.id !== a.id)); setRemovidos([...removidos, a]) }} />)}
