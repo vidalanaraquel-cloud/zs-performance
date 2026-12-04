@@ -278,7 +278,7 @@ export default function TreinoForm() {
           </section>
         )}
 
-        {t.categoria === 'treino' && <section className="cartao formulario">
+        {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
           <h2>Plano da sessão</h2>
           <label>Objetivo da sessão
             <input value={t.objetivo_sessao ?? ''} onChange={(e) => mudar('objetivo_sessao', e.target.value)} placeholder="Ex.: entradas no slalom pela esquerda" />
@@ -332,21 +332,18 @@ export default function TreinoForm() {
             <label>Observações
               <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} />
             </label>
-            <label>O que trabalhar a seguir
-              <textarea rows={2} value={t.proxima_sessao ?? ''} onChange={(e) => mudar('proxima_sessao', e.target.value)} />
-            </label>
           </section>
         )}
 
         {t.categoria !== 'descanso' && t.estado === 'cancelado' && (
           <section className="cartao formulario">
-            <label>Porque foi cancelado? (opcional)
-              <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
+            <label>Motivo
+              <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
             </label>
           </section>
         )}
 
-        {t.categoria === 'treino' && <section className="cartao formulario">
+        {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
           <h2>Fotografias</h2>
           <div className="galeria">
             {fotos.map((a) => <Miniatura key={a.id} caminho={a.caminho} aoRemover={() => { setAnexos(anexos.filter((x) => x.id !== a.id)); setRemovidos([...removidos, a]) }} />)}
