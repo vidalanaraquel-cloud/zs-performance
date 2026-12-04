@@ -39,7 +39,7 @@ export default function NovaProva() {
     setAGuardar(true); setErro(null)
     const evento_id = crypto.randomUUID()
     const { error } = await supabase.from('competicoes').insert(dias.map((data) => ({
-      evento_id, cao_id: cao.id, data, estado: 'planeada',
+      evento_id, cao_id: cao.id, data, estado: data <= hojeISO() ? 'inscrita' : 'planeada',
       nome: texto(nome), organizador: texto(organizador), tipo_prova: tipoProva, juizes: limparJuizes(juizes),
       grau: grauDoCao(cao.grau_competicao), categoria: cao.categoria_competicao,
     })))
