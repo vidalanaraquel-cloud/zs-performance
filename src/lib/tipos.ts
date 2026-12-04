@@ -105,7 +105,7 @@ export const naoAconteceu = (e: EstadoCompeticao) => e === 'cancelada' || e === 
 export const TIPOS_PROVA = ['Campeonato Nacional', 'Seletiva', 'Joker', 'Open', 'Espanha', 'Outra']
 export const GRAUS = ['1', '2', '3']
 /** Obstáculos onde pode haver falta (para a análise: o que dá faltas em prova). */
-export const OBSTACULOS_FALTA = ['Vara', 'Muro', 'Comprimento', 'Pneu', 'Passarela', 'Balancé', 'Paliçada']
+export const OBSTACULOS_FALTA = ['Vara', 'Muro', 'Comprimento', 'Pneu', 'Passarela', 'Balancé', 'Paliçada', 'Duplo']
 export const CATEGORIAS = ['XS', 'S', 'M', 'I', 'L']
 
 export type TipoManga = 'agility' | 'jumping' | 'outra'
