@@ -6,7 +6,7 @@ import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
 import {
-  CATEGORIAS, GRAUS, NOMES_ESTADO_COMPETICAO, OBSTACULOS_FALTA, naoAconteceu, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, TIPOS_PROVA,
+  CATEGORIAS, GRAUS, NOMES_ESTADO_COMPETICAO, OBSTACULOS_FALTA, naoAconteceu, porAcontecer, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, TIPOS_PROVA,
   type Anexo, type Competicao, type EstadoCompeticao, type Manga, type Qualificacao, type TipoManga,
 } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -165,7 +165,7 @@ export default function CompeticaoForm() {
 
   const [c, setC] = useState<Rascunho | null>(cid ? null : (() => {
     const data = params.get('data') ?? hoje
-    return { cao_id: params.get('cao') ?? '', data, estado: data < hoje ? 'realizada' : 'inscrita' }
+    return { cao_id: params.get('cao') ?? '', data, estado: data < hoje ? 'realizada' : 'planeada' }
   })())
   const [mangas, setMangas] = useState<MangaRascunho[]>(cid ? [] : [novaManga('agility', 0), novaManga('jumping', 1)])
   const [anexos, setAnexos] = useState<Anexo[]>([])
@@ -216,12 +216,12 @@ export default function CompeticaoForm() {
   // Datas futuras: inscrita ou cancelada. Hoje ou antes: realizada ou cancelada
   // (a "inscrita" só aparece hoje se a prova já estava marcada).
   const estados = (Object.keys(NOMES_ESTADO_COMPETICAO) as EstadoCompeticao[]).filter((s) =>
-    naoAconteceu(s) || (s === 'inscrita' ? c.data > hoje || (c.data === hoje && (c.estado === 'inscrita' || !c.id)) : c.data <= hoje))
+    naoAconteceu(s) || (porAcontecer(s) ? c.data > hoje || (c.data === hoje && (porAcontecer(c.estado) || !c.id)) || c.estado === s : c.data <= hoje))
   function mudarData(data: string) {
     if (!c) return
     let estado = c.estado
-    if (data > hoje && estado === 'realizada') estado = 'inscrita'
-    if (data < hoje && estado === 'inscrita') estado = 'realizada'
+    if (data > hoje && estado === 'realizada') estado = 'planeada'
+    if (data < hoje && porAcontecer(estado)) estado = 'realizada'
     setC({ ...c, data, estado })
   }
   const voltarPara = c.cao_id ? `/agility/competicoes?cao=${c.cao_id}` : '/agility/competicoes'
@@ -314,7 +314,7 @@ export default function CompeticaoForm() {
     navegar(voltarPara)
   }
 
-  const titulo = !c.id ? (c.estado === 'realizada' ? 'Registar prova' : 'Marcar prova') : c.estado === 'inscrita' ? 'Prova marcada' : c.estado === 'realizada' ? 'Prova realizada' : c.estado === 'nao_foi' ? 'Não fui a esta prova' : 'Prova cancelada'
+  const titulo = !c.id ? (c.estado === 'realizada' ? 'Registar prova' : 'Marcar prova') : c.estado === 'planeada' ? 'Prova planeada' : c.estado === 'inscrita' ? 'Prova inscrita' : c.estado === 'realizada' ? 'Prova realizada' : c.estado === 'nao_foi' ? 'Não fui a esta prova' : 'Prova cancelada'
 
   return (
     <div className="pagina estreita">
@@ -343,12 +343,16 @@ export default function CompeticaoForm() {
                 </button>
               ))}
             </div>
-            {c.estado === 'inscrita' && c.id && c.data <= hoje && (
+            {c.estado === 'planeada' && c.data > hoje && (
+              <p className="detalhe">Já se inscreveu? Toque em <strong>Inscrita ✓</strong>.</p>
+            )}
+            {porAcontecer(c.estado) && c.id && c.data <= hoje && (
               <p className="detalhe">Já competiu? Toque em <strong>Realizada</strong> para registar os resultados.</p>
             )}
           </fieldset>
         </section>
 
+        {!naoAconteceu(c.estado) && (
         <section className="cartao formulario">
           <h2>A prova</h2>
           <label>Nome da prova
@@ -387,10 +391,11 @@ export default function CompeticaoForm() {
           )}
           {!naoAconteceu(c.estado) && (
             <label>Notas
-              <textarea rows={2} value={c.notas ?? ''} onChange={(e) => mudar('notas', e.target.value)} placeholder={c.estado === 'inscrita' ? 'Ex.: horário, inscrição paga, o que levar…' : ''} />
+              <textarea rows={2} value={c.notas ?? ''} onChange={(e) => mudar('notas', e.target.value)} placeholder={porAcontecer(c.estado) ? 'Ex.: horário, inscrição paga, o que levar…' : ''} />
             </label>
           )}
         </section>
+        )}
 
         {naoAconteceu(c.estado) && (
           <section className="cartao formulario">

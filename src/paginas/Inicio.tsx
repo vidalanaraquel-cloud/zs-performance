@@ -33,9 +33,9 @@ export default function Inicio() {
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
     supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').neq('categoria', 'descanso').order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(5)
       .then(({ data }) => setRecentes((data as Treino[]) ?? []))
-    supabase.from('competicoes').select('*').gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['inscrita', 'realizada'])
+    supabase.from('competicoes').select('*').gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['planeada', 'inscrita', 'realizada'])
       .then(({ data }) => setProvasSemana((data as Competicao[]) ?? []))
-    supabase.from('competicoes').select(SELECAO_COMPETICAO).eq('estado', 'inscrita').gte('data', hojeISO()).order('data').limit(5)
+    supabase.from('competicoes').select(SELECAO_COMPETICAO).in('estado', ['planeada', 'inscrita']).gte('data', hojeISO()).order('data').limit(5)
       .then(({ data }) => setProximas((data as Competicao[]) ?? []))
   }, [inicioSemana, fimSemana])
 
@@ -63,7 +63,7 @@ export default function Inicio() {
                   <span key={t.id} className={`dia-ponto ${t.estado}`} style={{ background: t.estado === 'realizado' ? caoDe(t.cao_id)?.cor_calendario : undefined, borderColor: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: ${t.estado}`} />
                 ))}
                 {provasSemana.filter((p) => p.data === d.iso).map((p) => (
-                  <span key={p.id} className="dia-prova" style={{ color: caoDe(p.cao_id)?.cor_calendario }} title={`${nomeCao(p.cao_id)}: ${tituloProva(p)}`}><IcTrofeu tamanho={12} /></span>
+                  <span key={p.id} className={`dia-prova ${p.estado}`} style={{ color: caoDe(p.cao_id)?.cor_calendario }} title={`${nomeCao(p.cao_id)}: ${tituloProva(p)}${p.estado === 'planeada' ? ' (planeada)' : ''}`}><IcTrofeu tamanho={12} /></span>
                 ))}
               </span>
             </div>

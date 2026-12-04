@@ -368,3 +368,9 @@ textarea { resize: vertical; }
 .estado-nao_foi.etiqueta { background: #f1f5f9; color: var(--suave); }
 .resumo-treino.estado-nao_foi { opacity: .6; }
 .segmentos .seg-nao_foi.ativo { color: var(--texto); }
+.estado-planeada.etiqueta { background: #e0f2fe; color: #075985; }
+.segmentos .seg-planeada.ativo { color: #075985; }
+.resumo-competicao.estado-planeada { background: #f8fafc; border-left-style: dashed; }
+.dia-prova.planeada { opacity: .45; }
+.linha-prova { display: flex; flex-direction: column; gap: 6px; }
+.linha-prova .visto { align-self: flex-start; }
