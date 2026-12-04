@@ -5,7 +5,7 @@ import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
 import { porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { ResumoCompeticao, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
+import { ResumoProva, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
 import { IcMais, IcVoltar } from '../componentes/Icones'
 
 export default function Competicoes() {
@@ -24,10 +24,11 @@ export default function Competicoes() {
   }, [])
 
   const lista = useMemo(() => (provas ?? []).filter((p) => !filtroCao || p.cao_id === filtroCao), [provas, filtroCao])
-  const proximas = lista.filter((p) => porAcontecer(p.estado) && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
-  // Provas que estavam marcadas e já passaram: falta dizer como correu
-  const porRegistar = lista.filter((p) => porAcontecer(p.estado) && p.data < hoje).sort((a, b) => a.data.localeCompare(b.data))
-  const anteriores = lista.filter((p) => !proximas.includes(p) && !porRegistar.includes(p))
+  // Cada prova (com todas as suas datas) fica numa só secção
+  const eventos = agrupar(lista).map((g) => [...g].sort((a, b) => a.data.localeCompare(b.data)))
+  const porRegistar = eventos.filter((g) => g.some((d) => porAcontecer(d.estado) && d.data < hoje))
+  const proximas = eventos.filter((g) => !porRegistar.includes(g) && g.some((d) => porAcontecer(d.estado))).sort((a, b) => a[0].data.localeCompare(b[0].data))
+  const anteriores = eventos.filter((g) => !porRegistar.includes(g) && !proximas.includes(g)).sort((a, b) => b[b.length - 1].data.localeCompare(a[a.length - 1].data))
 
   // Pequeno balanço do ano (base para a etapa Evolução)
   const ano = hoje.slice(0, 4)
@@ -63,9 +64,7 @@ export default function Competicoes() {
           <span className="visto-caixa">{inscrita ? '✓' : ''}</span>
           <span className="visto-texto">{inscrita ? 'Inscrita' : 'Inscrever'}</span>
         </button>
-        <div className="lista-treinos grupo-dias">
-          {dias.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />)}
-        </div>
+        <div className="grupo-dias"><ResumoProva dias={dias} cao={caoDe(dias[0].cao_id)} mostrarCao={!filtroCao} /></div>
       </div>
     )
   }
@@ -110,22 +109,22 @@ export default function Competicoes() {
           {porRegistar.length > 0 && (
             <section className="secao">
               <h2>Por registar</h2>
-              <p className="detalhe">Toque na prova para dizer se foi Realizada, Cancelada ou se não foi.</p>
-              <div className="lista-treinos">{porRegistar.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />)}</div>
+              <p className="detalhe">Toque na prova para pôr os resultados de cada data, ou dizer que foi cancelada ou que não foi.</p>
+              <div className="lista-treinos">{porRegistar.map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao={!filtroCao} />)}</div>
             </section>
           )}
 
           <section className="secao">
             <h2>Próximas provas</h2>
             {proximas.length === 0 ? <Vazio titulo="Sem provas marcadas" texto="Ponha aqui todas as provas que pretende fazer (por exemplo, o calendário do ano). Quando se inscrever, toque no visto ao lado da prova." acao={<LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Marcar prova</LinkBotao>} /> : (
-              <div className="lista-treinos">{agrupar(proximas).map((g) => <Grupo key={g[0].id} dias={g} />)}</div>
+              <div className="lista-treinos">{proximas.map((g) => <Grupo key={g[0].id} dias={g} />)}</div>
             )}
           </section>
 
           <section className="secao">
             <h2>Provas anteriores</h2>
             {anteriores.length === 0 ? <Vazio titulo="Ainda sem provas registadas" /> : (
-              <div className="lista-treinos">{anteriores.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />)}</div>
+              <div className="lista-treinos">{anteriores.map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao={!filtroCao} />)}</div>
             )}
           </section>
         </>

@@ -1,0 +1,145 @@
+import { useFotoUrl } from '../lib/fotos'
+import { NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, OBSTACULOS_FALTA, type Manga, type Qualificacao, type TipoManga } from '../lib/tipos'
+import { Estrelas } from './Treinos'
+import { penalizacao } from './Competicoes'
+import { IcLixo } from './Icones'
+
+export type MangaRascunho = Manga & { chave: string }
+export type FotoNova = { chave: string; ficheiro: File; previa: string }
+
+export const texto = (v: string | null | undefined) => (v ?? '').trim() || null
+export const numero = (v: string) => (v === '' ? null : Number(v))
+
+export function novaManga(tipo: TipoManga, ordem: number): MangaRascunho {
+  return { chave: crypto.randomUUID(), ordem, tipo, nome: null, outra_de: null, juiz: null, faltas: null, faltas_obstaculos: [], recusas: null, eliminado: false, tempo: null, tsp: null, lugar: null, participantes: null, qualificacao: null, estrelas: null, nota: null }
+}
+/** Uma manga sem nada preenchido além do tipo não é guardada. */
+export const mangaVazia = (m: Manga) => !m.nome && !m.outra_de && !m.juiz && m.faltas == null && !m.faltas_obstaculos.length && m.recusas == null && !m.eliminado && m.tempo == null && m.tsp == null && !m.lugar && !m.participantes && !m.qualificacao && !m.estrelas && !m.nota
+
+/** Extrai "1", "2" ou "3" do grau escrito no perfil do cão (ex.: "Grau 2"). */
+export function grauDoCao(g: string | null | undefined): string | null {
+  const m = (g ?? '').match(/[123]/)
+  return m ? m[0] : null
+}
+
+export function Miniatura({ caminho, aoRemover }: { caminho: string; aoRemover: () => void }) {
+  const url = useFotoUrl(caminho)
+  return (
+    <div className="miniatura">
+      {url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Fotografia da prova" /></a> : <span className="carregando"><span /></span>}
+      <button type="button" className="remover" aria-label="Remover fotografia" onClick={aoRemover}><IcLixo tamanho={16} /></button>
+    </div>
+  )
+}
+
+/** Balões de escolha única; tocar no escolhido outra vez limpa. */
+export function Escolha({ opcoes, valor, aoMudar, rotulo }: { opcoes: { v: string; n: string }[]; valor: string | null | undefined; aoMudar: (v: string | null) => void; rotulo: string }) {
+  return (
+    <div className="chips" role="radiogroup" aria-label={rotulo}>
+      {opcoes.map((o) => (
+        <button type="button" key={o.v} role="radio" aria-checked={valor === o.v} className={`chip chip-sub ${valor === o.v ? 'ativo' : ''}`} onClick={() => aoMudar(valor === o.v ? null : o.v)}>{o.n}</button>
+      ))}
+    </div>
+  )
+}
+
+export function CartaoManga({ m, i, mudar, remover }: { m: MangaRascunho; i: number; mudar: (d: Partial<Manga>) => void; remover: () => void }) {
+  const p = penalizacao(m)
+  const obst = m.faltas_obstaculos ?? []
+  // As faltas contam-se sozinhas a partir dos obstáculos (mas podem ser escritas à mão)
+  const mudarObst = (lista: string[]) => mudar({ faltas_obstaculos: lista, faltas: lista.length || (m.faltas && m.faltas > obst.length ? m.faltas : null) })
+  return (
+    <div className="cartao-manga">
+      <div className="cabecalho-secao sem-margem">
+        <h3>Manga {i + 1}</h3>
+        <button type="button" className="link perigo" onClick={remover}>Remover</button>
+      </div>
+      <div className="segmentos" role="radiogroup" aria-label="Tipo de manga">
+        {(Object.keys(NOMES_TIPO_MANGA) as TipoManga[]).map((t) => (
+          <button type="button" key={t} role="radio" aria-checked={m.tipo === t} className={m.tipo === t ? 'ativo' : ''} onClick={() => mudar({ tipo: t })}>{NOMES_TIPO_MANGA[t]}</button>
+        ))}
+      </div>
+      {m.tipo === 'outra' && (
+        <fieldset>
+          <legend>Outra de…</legend>
+          <Escolha rotulo="Outra de" valor={m.outra_de} aoMudar={(v) => mudar({ outra_de: v as Manga['outra_de'] })}
+            opcoes={[{ v: 'agility', n: 'Agility' }, { v: 'jumping', n: 'Jumping' }]} />
+        </fieldset>
+      )}
+      <div className="duas-colunas">
+        {m.tipo === 'outra' && (
+          <label>Nome da manga
+            <input value={m.nome ?? ''} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Ex.: Final, Equipas…" />
+          </label>
+        )}
+        <label>Juiz
+          <input value={m.juiz ?? ''} onChange={(e) => mudar({ juiz: e.target.value })} />
+        </label>
+      </div>
+      <label className="caixa">
+        <input type="checkbox" checked={m.eliminado} onChange={(e) => mudar({ eliminado: e.target.checked })} /> Eliminado
+      </label>
+      {!m.eliminado && <>
+      <fieldset>
+        <legend>Faltas: onde foram?</legend>
+        <div className="chips">
+          {OBSTACULOS_FALTA.map((o) => {
+            const n = obst.filter((x) => x === o).length
+            return (
+              <button type="button" key={o} className={`chip chip-sub ${n ? 'ativo' : ''}`} onClick={() => mudarObst([...obst, o])} aria-label={`Acrescentar falta em ${o}`}>
+                {o}{n > 1 ? ` ×${n}` : ''}
+              </button>
+            )
+          })}
+        </div>
+        {obst.length > 0 && (
+          <div className="faltas-escolhidas">
+            {Array.from(new Set(obst)).map((o) => (
+              <button type="button" key={o} className="chip-mini remover-falta" onClick={() => { const i = obst.lastIndexOf(o); mudarObst(obst.filter((_, j) => j !== i)) }} aria-label={`Tirar uma falta em ${o}`}>
+                − {o}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="detalhe">Toque no obstáculo uma vez por cada falta. Para corrigir, use o "−".</span>
+      </fieldset>
+      <div className="quatro-colunas">
+        <label>Faltas
+          <input type="number" inputMode="numeric" min={0} max={99} value={m.faltas ?? ''} onChange={(e) => mudar({ faltas: numero(e.target.value) })} />
+        </label>
+        <label>Recusas
+          <input type="number" inputMode="numeric" min={0} max={99} value={m.recusas ?? ''} onChange={(e) => mudar({ recusas: numero(e.target.value) })} />
+        </label>
+        <label>Tempo (s)
+          <input type="number" inputMode="decimal" min={0} max={999} step={0.01} value={m.tempo ?? ''} onChange={(e) => mudar({ tempo: numero(e.target.value) })} />
+        </label>
+        <label>TSP (s)
+          <input type="number" inputMode="decimal" min={0} max={999} step={0.01} value={m.tsp ?? ''} onChange={(e) => mudar({ tsp: numero(e.target.value) })} title="Tempo standard da pista" />
+        </label>
+      </div>
+      {p != null && <p className="detalhe">Penalização total: <strong>{String(Math.round(p * 100) / 100).replace('.', ',')}</strong>{p === 0 ? ' (percurso limpo!)' : ''}</p>}
+      <div className="duas-colunas">
+        <label>Lugar
+          <input type="number" inputMode="numeric" min={1} max={999} value={m.lugar ?? ''} onChange={(e) => mudar({ lugar: numero(e.target.value) })} placeholder="Ex.: 3" />
+        </label>
+        <label>Número de participantes
+          <input type="number" inputMode="numeric" min={1} max={999} value={m.participantes ?? ''} onChange={(e) => mudar({ participantes: numero(e.target.value) })} placeholder="Ex.: 25" />
+        </label>
+      </div>
+      <fieldset>
+        <legend>Qualificação</legend>
+        <Escolha rotulo="Qualificação" valor={m.qualificacao} aoMudar={(v) => mudar({ qualificacao: v as Qualificacao | null })}
+          opcoes={(Object.keys(NOMES_QUALIFICACAO) as Qualificacao[]).map((q) => ({ v: q, n: NOMES_QUALIFICACAO[q] }))} />
+      </fieldset>
+      </>}
+      <div className="campo">
+        <span>Como se sentiu nesta manga</span>
+        <Estrelas valor={m.estrelas} tamanho={24} aoMudar={(v) => mudar({ estrelas: v })} rotulo="Estrelas da manga" />
+      </div>
+      <label>Nota
+        <input value={m.nota ?? ''} onChange={(e) => mudar({ nota: e.target.value })} placeholder="Ex.: recusa no túnel depois do balancé" />
+      </label>
+    </div>
+  )
+}
+
