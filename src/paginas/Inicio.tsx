@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { NOMES_AREA, type Cao, type Competicao, type Objetivo, type Treino } from '../lib/tipos'
+import { NOMES_AREA, type Cao, type Competicao, type Objetivo, type SessaoFitness, type Treino } from '../lib/tipos'
+import { proximoModelo, SELECAO_FITNESS, useProgramas } from '../lib/fitness'
+import { ResumoFitness } from '../componentes/Fitness'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
 import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
@@ -25,6 +27,9 @@ export default function Inicio() {
   const competencias = useCompetencias()
   const [provasSemana, setProvasSemana] = useState<Competicao[]>([])
   const [proximas, setProximas] = useState<Competicao[] | null>(null)
+  const [fitnessSemana, setFitnessSemana] = useState<SessaoFitness[]>([])
+  const [fitnessFeito, setFitnessFeito] = useState<Pick<SessaoFitness, 'cao_id' | 'modelo_id' | 'estado'>[]>([])
+  const { modelos } = useProgramas()
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('ativo', true).order('criado_em').then(({ data }) => setCaes(data ?? []))
@@ -37,12 +42,17 @@ export default function Inicio() {
       .then(({ data }) => setProvasSemana((data as Competicao[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).in('estado', ['planeada', 'inscrita']).gte('data', hojeISO()).order('data').limit(5)
       .then(({ data }) => setProximas((data as Competicao[]) ?? []))
+    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
+      .then(({ data }) => setFitnessSemana((data as SessaoFitness[]) ?? []))
+    supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('estado', 'realizado').eq('categoria', 'treino')
+      .then(({ data }) => setFitnessFeito(data ?? []))
   }, [inicioSemana, fimSemana])
 
   const nomeCao = (id: string | null) => caes?.find((c) => c.id === id)?.nome
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
   const planeados = (treinosSemana ?? []).filter((t) => t.estado === 'planeado' && t.categoria !== 'descanso')
   const realizados = (treinosSemana ?? []).filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso')
+  const fitnessPlaneado = fitnessSemana.filter((f) => f.estado === 'planeado' && f.categoria !== 'descanso')
 
   return (
     <div className="pagina">
@@ -61,6 +71,9 @@ export default function Inicio() {
               <span className="dia-pontos">
                 {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso').map((t) => (
                   <span key={t.id} className={`dia-ponto ${t.estado}`} style={{ background: t.estado === 'realizado' ? caoDe(t.cao_id)?.cor_calendario : undefined, borderColor: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: ${t.estado}`} />
+                ))}
+                {fitnessSemana.filter((f) => f.data === d.iso && f.estado !== 'cancelado' && f.categoria !== 'descanso').map((f) => (
+                  <span key={f.id} className={`dia-ponto fitness ${f.estado}`} style={{ background: f.estado === 'realizado' ? caoDe(f.cao_id)?.cor_calendario : undefined, borderColor: caoDe(f.cao_id)?.cor_calendario }} title={`${nomeCao(f.cao_id)}: fitness ${f.estado}`} />
                 ))}
                 {provasSemana.filter((p) => p.data === d.iso).map((p) => (
                   <span key={p.id} className={`dia-prova ${p.estado}`} style={{ color: caoDe(p.cao_id)?.cor_calendario }} title={`${nomeCao(p.cao_id)}: ${tituloProva(p)}${p.estado === 'planeada' ? ' (planeada)' : ''}`}><IcTrofeu tamanho={12} /></span>
@@ -87,7 +100,13 @@ export default function Inicio() {
         </Link>
         <Link to="/fitness" className="cartao area area-fitness">
           <div className="area-icone"><IcFitness /></div>
-          <div className="area-corpo"><h2>Fitness</h2><p className="detalhe">Planos e diário: em breve</p></div>
+          <div className="area-corpo">
+            <h2>Fitness</h2>
+            {!caes || !modelos ? <p className="detalhe">…</p> : modelos.length === 0 ? <p className="detalhe">Preparação física dos cães</p> : caes.map((c) => {
+              const prox = proximoModelo(modelos, fitnessFeito, c.id)
+              return <p key={c.id} className="detalhe"><strong style={{ color: c.cor_calendario }}>{c.nome}</strong>: {prox ? `próximo treino ${prox.semana}.${prox.numero}${prox.tipo ? ` · ${prox.tipo}` : ''}` : 'programa completo'}</p>
+            })}
+          </div>
         </Link>
         <Link to="/evolucao" className="cartao area area-evolucao">
           <div className="area-icone"><IcEvolucao /></div>
@@ -121,11 +140,14 @@ export default function Inicio() {
             <h2>Treinos planeados</h2>
             <span className="detalhe">por fazer esta semana</span>
           </div>
-          {treinosSemana === null ? null : planeados.length === 0 ? (
+          {treinosSemana === null ? null : planeados.length + fitnessPlaneado.length === 0 ? (
             <Vazio titulo="Sem treinos por fazer esta semana" texto="Planeie a semana na página de cada cão."
               acao={caes && caes.length > 0 ? <div className="acoes centro">{caes.map((c) => <Link key={c.id} to={`/agility/${c.id}/semana`} className="botao botao-secundario pequeno">Semana de {c.nome}</Link>)}</div> : undefined} />
           ) : (
-            <div className="lista-treinos">{planeados.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao />)}</div>
+            <div className="lista-treinos">
+              {planeados.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao />)}
+              {fitnessPlaneado.map((f) => <ResumoFitness key={f.id} s={f} cao={caoDe(f.cao_id)} mostrarCao />)}
+            </div>
           )}
         </section>
         <section className="cartao painel">

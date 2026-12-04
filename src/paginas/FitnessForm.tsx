@@ -1,0 +1,329 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { useCaes } from '../lib/dados'
+import { proximoModelo, SELECAO_FITNESS, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
+import { hojeISO, segundaDe } from '../lib/datas'
+import { NOMES_CATEGORIA_FITNESS, NOMES_ESTADO_TREINO, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
+import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { Estrelas } from '../componentes/Treinos'
+import { DetalhesFicha } from '../componentes/Fitness'
+import { IcLixo, IcVoltar } from '../componentes/Icones'
+
+type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaFitness }
+type Linha = LinhaSessao & { chave: string }
+
+const texto = (v: string | null | undefined) => (v ?? '').trim() || null
+const chave = () => crypto.randomUUID()
+
+function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
+  return (m?.fitness_modelo_linhas ?? []).map((l) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: l.ordem, repeticoes: null }))
+}
+
+export default function FitnessForm() {
+  const { sid } = useParams()
+  const [params] = useSearchParams()
+  const navegar = useNavigate()
+  const caes = useCaes()
+  const { programas, modelos } = useProgramas()
+  const exercicios = useExercicios()
+  const hoje = hojeISO()
+
+  const [s, setS] = useState<Rascunho | null>(sid ? null : {
+    cao_id: params.get('cao') ?? '',
+    data: params.get('data') ?? hoje,
+    estado: (() => {
+      const pedido = (params.get('estado') as EstadoTreino) || 'planeado'
+      const data = params.get('data') ?? hoje
+      if (data < hoje && pedido === 'planeado') return 'realizado'
+      if (data > hoje && pedido === 'realizado') return 'planeado'
+      return pedido
+    })(),
+    categoria: 'treino',
+    modelo_id: null,
+  })
+  const [linhas, setLinhas] = useState<Linha[]>([])
+  const [fichaAberta, setFichaAberta] = useState<string | null>(null)
+  const [escolheuTreino, setEscolheuTreino] = useState(Boolean(sid))
+  const [novoExercicio, setNovoExercicio] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [aGuardar, setAGuardar] = useState(false)
+  const sugerido = useRef<string>('')
+
+  useEffect(() => {
+    if (!sid) return
+    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('id', sid).single().then(({ data, error }) => {
+      if (error) { setErro(traduzirErro(error)); return }
+      const { sessao_fitness_linhas, ...resto } = data as SessaoFitness
+      setS(resto)
+      setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, chave: chave() })))
+    })
+  }, [sid])
+
+  // Se só há um cão ativo, escolhe-o logo.
+  useEffect(() => {
+    if (s && !s.cao_id && caes) {
+      const ativos = caes.filter((c) => c.ativo)
+      if (ativos.length === 1) setS({ ...s, cao_id: ativos[0].id })
+    }
+  }, [caes, s])
+
+  // Sessão nova: sugere o próximo treino do programa deste cão (cada cão ao seu ritmo).
+  const caoId = s?.cao_id
+  useEffect(() => {
+    if (sid || escolheuTreino || !caoId || !modelos || modelos.length === 0 || sugerido.current === caoId) return
+    sugerido.current = caoId
+    supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('cao_id', caoId).eq('estado', 'realizado').then(({ data }) => {
+      const m = proximoModelo(modelos, data ?? [], caoId)
+      setS((atual) => (atual ? { ...atual, modelo_id: m?.id ?? null } : atual))
+      setLinhas(linhasDoModelo(m ?? undefined))
+    })
+  }, [sid, escolheuTreino, caoId, modelos])
+
+  if (erro && !s) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
+  if (!s || !caes || !modelos || !programas || !exercicios) return <div className="pagina"><Carregando /></div>
+
+  const mudar = <K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) => setS({ ...s, [campo]: valor })
+  const cao = caes.find((c) => c.id === s.cao_id)
+  const estadosPossiveis = (Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).filter((e) =>
+    e === 'cancelado' || (e === 'planeado' ? s.data > hoje || (s.data === hoje && s.estado === 'planeado') : s.data <= hoje))
+  function mudarData(data: string) {
+    if (!s) return
+    let estado = s.estado
+    if (data > hoje && estado === 'realizado') estado = 'planeado'
+    if (data < hoje && estado === 'planeado') estado = 'realizado'
+    setS({ ...s, data, estado })
+  }
+  function escolherModelo(id: string) {
+    if (!s) return
+    setEscolheuTreino(true)
+    setS({ ...s, modelo_id: id || null })
+    setLinhas(linhasDoModelo(modelos?.find((m) => m.id === id)))
+    setFichaAberta(null)
+  }
+  function acrescentarExercicio(id: string) {
+    const e = exercicios?.find((x) => x.id === id)
+    if (!e) return
+    setLinhas([...linhas, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: linhas.length + 1, repeticoes: null }])
+    setNovoExercicio('')
+  }
+  const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
+
+  const voltarPara = s.cao_id ? `/agility/${s.cao_id}/semana?s=${segundaDe(s.data)}` : '/fitness'
+  const realizado = s.estado === 'realizado'
+  const cancelado = s.estado === 'cancelado'
+  const modelo = modelos.find((m) => m.id === s.modelo_id)
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault()
+    if (!s) return
+    if (!s.cao_id) return setErro('Escolha o cão.')
+    setAGuardar(true); setErro(null)
+    try {
+      const cat = s.categoria
+      const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : s.estado
+      const feito = estado === 'realizado'
+      const ehTreino = cat === 'treino'
+      const dados = {
+        cao_id: s.cao_id,
+        data: s.data,
+        estado,
+        categoria: cat,
+        modelo_id: ehTreino ? s.modelo_id ?? null : null,
+        titulo: ehTreino ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null,
+        material: ehTreino && feito ? texto(s.material) : null,
+        series: ehTreino && feito ? s.series ?? null : null,
+        estrelas: cat !== 'descanso' && feito ? s.estrelas ?? null : null,
+        como_correu: cat !== 'descanso' && feito ? texto(s.como_correu) : null,
+        nota: cat === 'tecnica' && estado !== 'cancelado' ? texto(s.nota) : null,
+        motivo: estado === 'cancelado' ? texto(s.motivo) : null,
+      }
+      let id = s.id
+      if (id) {
+        const { error } = await supabase.from('sessoes_fitness').update(dados).eq('id', id)
+        if (error) throw error
+      } else {
+        const { data, error } = await supabase.from('sessoes_fitness').insert(dados).select('id').single()
+        if (error) throw error
+        id = data.id as string
+      }
+      // Exercícios: substitui os antigos pelos que estão no ecrã
+      const { error: e1 } = await supabase.from('sessao_fitness_linhas').delete().eq('sessao_id', id)
+      if (e1) throw e1
+      if (ehTreino && linhas.length) {
+        const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(linhas.map((l, i) => ({
+          sessao_id: id, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
+          repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
+        })))
+        if (e2) throw e2
+      }
+      navegar(`/agility/${s.cao_id}/semana?s=${segundaDe(s.data)}`)
+    } catch (err) {
+      setErro(traduzirErro(err))
+      setAGuardar(false)
+    }
+  }
+
+  async function apagar() {
+    if (!s?.id || !window.confirm('Apagar esta sessão de fitness? Esta ação não pode ser desfeita.')) return
+    const { error } = await supabase.from('sessoes_fitness').delete().eq('id', s.id)
+    if (error) return setErro(traduzirErro(error))
+    navegar(voltarPara)
+  }
+
+  const titulo = s.categoria === 'descanso' ? 'Fitness: descanso' : s.categoria === 'tecnica' ? 'Fitness: técnica (5 min)'
+    : s.id ? (s.estado === 'planeado' ? 'Fitness planeado' : realizado ? 'Fitness realizado' : 'Fitness cancelado') : realizado ? 'Registar fitness' : 'Planear fitness'
+
+  const blocoLinhas = (aquecimento: boolean) => {
+    const lista = linhas.filter((l) => l.aquecimento === aquecimento)
+    if (lista.length === 0) return null
+    return (
+      <div className="linhas-fitness">
+        <span className="sub-titulo">{aquecimento ? 'Aquecimento' : 'Exercícios'}</span>
+        {lista.map((l) => {
+          const ficha = exercicios.find((x) => x.id === l.exercicio_id)
+          return (
+            <div key={l.chave} className="linha-fitness">
+              <div className="linha-fitness-topo">
+                {ficha ? (
+                  <button type="button" className="nome-exercicio" aria-expanded={fichaAberta === l.chave} onClick={() => setFichaAberta(fichaAberta === l.chave ? null : l.chave)}>
+                    {l.nome} <span className="ver-ficha">{fichaAberta === l.chave ? 'fechar ficha' : 'ver ficha'}</span>
+                  </button>
+                ) : <strong>{l.nome}</strong>}
+                {realizado && (
+                  <label className="repeticoes">Repetições
+                    <input type="number" inputMode="numeric" min={0} max={999} value={l.repeticoes ?? ''} onChange={(e) => mudarLinha(l.chave, { repeticoes: e.target.value === '' ? null : Number(e.target.value) })} aria-label={`Repetições de ${l.nome}`} />
+                  </label>
+                )}
+                <button type="button" className="botao-icone" aria-label={`Tirar ${l.nome}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><IcLixo tamanho={16} /></button>
+              </div>
+              {ficha && fichaAberta === l.chave && <DetalhesFicha e={ficha} />}
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
+  return (
+    <div className="pagina estreita">
+      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? `Semana de ${cao.nome}` : 'Fitness'}</Link>
+      <h1 className="titulo-pagina cor-texto-fitness">{titulo}</h1>
+
+      <form className="formulario" onSubmit={guardar}>
+        <section className="cartao formulario">
+          <div className="duas-colunas">
+            <label>Cão *
+              <select required value={s.cao_id} onChange={(e) => mudar('cao_id', e.target.value)}>
+                <option value="" disabled>Escolher…</option>
+                {caes.filter((c) => c.ativo || c.id === s.cao_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+            </label>
+            <label>Data *
+              <input type="date" required value={s.data} onChange={(e) => mudarData(e.target.value)} />
+            </label>
+          </div>
+          <fieldset>
+            <legend>O que é?</legend>
+            <div className="segmentos" role="radiogroup">
+              {(Object.keys(NOMES_CATEGORIA_FITNESS) as CategoriaFitness[]).map((c) => (
+                <button type="button" key={c} role="radio" aria-checked={s.categoria === c} className={`catf-${c} ${s.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>
+                  {NOMES_CATEGORIA_FITNESS[c]}
+                </button>
+              ))}
+            </div>
+            {s.categoria === 'descanso' && <p className="detalhe">Dia de descanso do fitness. Conta nos balanços; não há mais nada a preencher.</p>}
+          </fieldset>
+          {s.categoria !== 'descanso' && <fieldset>
+            <legend>Estado</legend>
+            <div className="segmentos" role="radiogroup">
+              {estadosPossiveis.map((e) => (
+                <button type="button" key={e} role="radio" aria-checked={s.estado === e} className={`seg-${e} ${s.estado === e ? 'ativo' : ''}`} onClick={() => mudar('estado', e)}>
+                  {NOMES_ESTADO_TREINO[e]}
+                </button>
+              ))}
+            </div>
+            {s.estado === 'planeado' && s.id && s.data <= hoje && (
+              <p className="detalhe">Já fez? Toque em <strong>Realizado</strong> para pôr as repetições e as estrelas.</p>
+            )}
+          </fieldset>}
+        </section>
+
+        {s.categoria === 'treino' && !cancelado && (
+          <section className={`cartao formulario ${realizado ? 'borda-realizado' : ''}`}>
+            <label>Qual treino?
+              <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>
+                <option value="">Treino livre (escolho os exercícios)</option>
+                {programas.map((p) => (
+                  <optgroup key={p.id} label={p.nome}>
+                    {modelos.filter((m) => m.programa_id === p.id).map((m) => <option key={m.id} value={m.id}>{tituloModelo(m)}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            {blocoLinhas(true)}
+            {blocoLinhas(false)}
+            {exercicios.length > 0 && (
+              <label>Acrescentar exercício
+                <select value={novoExercicio} onChange={(e) => acrescentarExercicio(e.target.value)}>
+                  <option value="">Escolher…</option>
+                  {exercicios.filter((x) => x.ativo).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+                </select>
+              </label>
+            )}
+            {realizado && (
+              <>
+                <fieldset>
+                  <legend>Séries feitas</legend>
+                  <div className="segmentos" role="radiogroup">
+                    {[1, 2, 3].map((n) => (
+                      <button type="button" key={n} role="radio" aria-checked={s.series === n} className={s.series === n ? 'ativo' : ''} onClick={() => mudar('series', s.series === n ? null : n)}>{n}</button>
+                    ))}
+                  </div>
+                </fieldset>
+                <label>Material usado
+                  <input value={s.material ?? ''} onChange={(e) => mudar('material', e.target.value)} placeholder="Ex.: plataforma fixa, almofada, 2 pinos" />
+                </label>
+              </>
+            )}
+          </section>
+        )}
+
+        {s.categoria === 'tecnica' && !cancelado && (
+          <section className="cartao formulario">
+            <label>O que treinou?
+              <input value={s.nota ?? ''} onChange={(e) => mudar('nota', e.target.value)} placeholder="Ex.: Cookie Shifts no Stand" />
+            </label>
+          </section>
+        )}
+
+        {s.categoria !== 'descanso' && realizado && (
+          <section className="cartao formulario borda-realizado">
+            <div className="campo">
+              <span>Avaliação</span>
+              <Estrelas valor={s.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação" />
+            </div>
+            <label>Como correu
+              <textarea rows={2} value={s.como_correu ?? ''} onChange={(e) => mudar('como_correu', e.target.value)} />
+            </label>
+          </section>
+        )}
+
+        {s.categoria !== 'descanso' && cancelado && (
+          <section className="cartao formulario">
+            <label>Motivo
+              <input value={s.motivo ?? ''} onChange={(e) => mudar('motivo', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
+            </label>
+          </section>
+        )}
+
+        <Erro mensagem={erro} />
+        <div className="acoes barra-acoes">
+          <button className="botao botao-fitness" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
+          <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
+          {s.id && <button type="button" className="botao botao-perigo" onClick={apagar}>Apagar</button>}
+        </div>
+      </form>
+    </div>
+  )
+}
