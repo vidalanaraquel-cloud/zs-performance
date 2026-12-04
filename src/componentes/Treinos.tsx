@@ -52,6 +52,7 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
         {mostrarData && <strong>{dataCurta(t.data)}</strong>}
         {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
         {t.categoria === 'trilho' && <span className="etiqueta etiqueta-trilho">Trilho</span>}
+        {t.treinador && <span className="etiqueta etiqueta-treinador">Com {t.treinador}</span>}
         <EtiquetaEstado estado={t.estado} />
         {t.estado === 'realizado' && <Estrelas valor={t.estrelas} tamanho={15} />}
       </div>

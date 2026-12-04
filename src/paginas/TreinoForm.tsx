@@ -92,6 +92,14 @@ export default function TreinoForm() {
   const [fotosNovas, setFotosNovas] = useState<FotoNova[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
+  // Seminário / treino com treinador: um interruptor e o nome (com os nomes já usados como sugestão)
+  const [comTreinador, setComTreinador] = useState<boolean | null>(null)
+  const [treinadores, setTreinadores] = useState<string[]>([])
+  useEffect(() => {
+    supabase.from('treinos_agility').select('treinador').not('treinador', 'is', null).limit(1000).then(({ data }) => {
+      setTreinadores([...new Set((data ?? []).map((x) => (x.treinador as string | null)?.trim()).filter((n): n is string => Boolean(n)))].sort((a, b) => a.localeCompare(b, 'pt')))
+    })
+  }, [])
 
   useEffect(() => {
     if (!tid) return
@@ -187,6 +195,7 @@ export default function TreinoForm() {
         categoria: cat,
         km: cat === 'trilho' && t.km != null && String(t.km) !== '' ? Number(t.km) : null,
         nadou: cat === 'trilho' ? Boolean(t.nadou) : null,
+        treinador: cat === 'treino' && (comTreinador ?? Boolean(t.treinador)) ? texto(t.treinador) : null,
         tipo: cat === 'treino' ? competencias.filter((c) => !c.pai_id && escolhas.some((x) => x.competencia_id === c.id)).map((c) => c.nome).join(', ') || null : null,
         objetivo_sessao: texto(t.objetivo_sessao),
         exercicios_realizados: cat === 'treino' ? texto(t.exercicios_realizados) : null,
@@ -333,6 +342,16 @@ export default function TreinoForm() {
 
         {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
           <h2>Plano da sessão</h2>
+          <div className="com-treinador">
+            <button type="button" aria-pressed={comTreinador ?? Boolean(t.treinador)} className={`chip ${(comTreinador ?? Boolean(t.treinador)) ? 'ativo' : ''}`}
+              onClick={() => setComTreinador(!(comTreinador ?? Boolean(t.treinador)))}>Seminário / com treinador</button>
+            {(comTreinador ?? Boolean(t.treinador)) && (
+              <>
+                <input list="lista-treinadores" value={t.treinador ?? ''} onChange={(e) => mudar('treinador', e.target.value)} placeholder="Com quem?" aria-label="Nome do treinador" autoFocus={comTreinador === true} />
+                <datalist id="lista-treinadores">{treinadores.map((n) => <option key={n} value={n} />)}</datalist>
+              </>
+            )}
+          </div>
           <fieldset>
             <legend>O que vai treinar?</legend>
             <NivelEscolhas pai={null} competencias={competencias} escolhida={escolhida} alternar={alternarComp} nivel={0}
