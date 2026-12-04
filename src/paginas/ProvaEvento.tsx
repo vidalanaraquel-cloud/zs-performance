@@ -58,6 +58,8 @@ export default function ProvaEvento() {
   const mudarMangas = (k: string, f: (ms: MangaRascunho[]) => MangaRascunho[]) => setDias(dias.map((x) => (x.chave === k ? { ...x, mangas: f(x.mangas) } : x)))
   // A inscrição faz-se pelo visto na lista; aqui só se diz como correu cada data.
   const resultado: EstadoCompeticao[] = ['realizada', 'cancelada', 'nao_foi']
+  // Resultados só depois de inscrita e a partir do dia da prova
+  const podeResultados = (d: Dia) => d.linha.estado === 'realizada' || (d.linha.estado === 'inscrita' && d.linha.data <= hoje)
   const nomeBotao = (s: EstadoCompeticao) => (s === 'realizada' ? 'Resultados' : NOMES_ESTADO_COMPETICAO[s])
   function acrescentarDia() {
     const ultima = dias[dias.length - 1]?.linha.data ?? hoje
@@ -191,16 +193,18 @@ export default function ProvaEvento() {
               </label>
             )}
             <div className="segmentos" role="radiogroup" aria-label={`Estado de ${dataCurta(d.linha.data)}`}>
-              {resultado.filter((s) => s !== 'realizada' || d.linha.data <= hoje).map((s) => (
+              {resultado.filter((s) => s !== 'realizada' || podeResultados(d)).map((s) => (
                 <button type="button" key={s} role="radio" aria-checked={d.linha.estado === s} className={`seg-${s} ${d.linha.estado === s ? 'ativo' : ''}`}
                   onClick={() => mudarDia(d.chave, { estado: d.linha.estado === s ? (d.linha.data > hoje ? 'planeada' : 'inscrita') : s })}>
                   {nomeBotao(s)}
                 </button>
               ))}
             </div>
-            {porAcontecer(d.linha.estado) && (d.linha.data > hoje
-              ? <p className="detalhe">{d.linha.estado === 'inscrita' ? 'Inscrita. ' : 'Ainda não está inscrita. '}Os resultados ficam disponíveis no dia da prova.</p>
-              : <p className="detalhe">Para pôr os resultados, toque em <strong>Resultados</strong>.</p>)}
+            {porAcontecer(d.linha.estado) && (d.linha.estado !== 'inscrita'
+              ? <p className="detalhe">Ainda não está inscrita. Marque o visto <strong>Inscrever</strong> na lista de competições para poder pôr os resultados.</p>
+              : d.linha.data > hoje
+                ? <p className="detalhe">Inscrita. Os resultados ficam disponíveis no dia da prova.</p>
+                : <p className="detalhe">Para pôr os resultados, toque em <strong>Resultados</strong>.</p>)}
             {naoAconteceu(d.linha.estado) && (
               <label>Motivo
                 <input value={d.linha.notas ?? ''} onChange={(e) => mudarDia(d.chave, { notas: e.target.value })} placeholder={d.linha.estado === 'nao_foi' ? 'Ex.: preferi descansar o cão…' : 'Ex.: prova cancelada pela organização…'} />
