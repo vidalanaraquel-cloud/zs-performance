@@ -43,7 +43,7 @@ export function Escolha({ opcoes, valor, aoMudar, rotulo }: { opcoes: { v: strin
   )
 }
 
-export function CartaoManga({ m, i, mudar, remover }: { m: MangaRascunho; i: number; mudar: (d: Partial<Manga>) => void; remover: () => void }) {
+export function CartaoManga({ m, i, mudar, remover, juizes = [] }: { m: MangaRascunho; i: number; mudar: (d: Partial<Manga>) => void; remover: () => void; juizes?: string[] }) {
   const p = penalizacao(m)
   const obst = m.faltas_obstaculos ?? []
   // As faltas contam-se sozinhas a partir dos obstáculos (mas podem ser escritas à mão)
@@ -72,10 +72,20 @@ export function CartaoManga({ m, i, mudar, remover }: { m: MangaRascunho; i: num
             <input value={m.nome ?? ''} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Ex.: Final, Equipas…" />
           </label>
         )}
-        <label>Juiz
-          <input value={m.juiz ?? ''} onChange={(e) => mudar({ juiz: e.target.value })} />
-        </label>
+        {juizes.length === 0 && (
+          <label>Juiz
+            <input value={m.juiz ?? ''} onChange={(e) => mudar({ juiz: e.target.value })} />
+          </label>
+        )}
       </div>
+      {juizes.length > 0 && (
+        <fieldset>
+          <legend>Juiz</legend>
+          {/* Os juízes da prova aparecem como balões; um juiz antigo que já não esteja na lista continua visível */}
+          <Escolha rotulo="Juiz" valor={m.juiz} aoMudar={(v) => mudar({ juiz: v })}
+            opcoes={[...juizes, ...(m.juiz && !juizes.includes(m.juiz) ? [m.juiz] : [])].map((j) => ({ v: j, n: j }))} />
+        </fieldset>
+      )}
       <label className="caixa">
         <input type="checkbox" checked={m.eliminado} onChange={(e) => mudar({ eliminado: e.target.checked })} /> Eliminado
       </label>
@@ -143,3 +153,24 @@ export function CartaoManga({ m, i, mudar, remover }: { m: MangaRascunho; i: num
   )
 }
 
+
+/** Um ou mais juízes: uma linha por juiz, com "+ Acrescentar juiz". */
+export function ListaJuizes({ valor, aoMudar }: { valor: string[]; aoMudar: (v: string[]) => void }) {
+  const linhas = valor.length ? valor : ['']
+  return (
+    <div className="campo">
+      {linhas.map((j, k) => (
+        <div key={k} className="linha-data">
+          <label>{linhas.length > 1 ? `Juiz ${k + 1}` : 'Juiz'}
+            <input value={j} onChange={(e) => aoMudar(linhas.map((x, y) => (y === k ? e.target.value : x)))} placeholder="Nome do juiz" />
+          </label>
+          {k > 0 && <button type="button" className="link perigo" onClick={() => aoMudar(linhas.filter((_, y) => y !== k))}>Tirar</button>}
+        </div>
+      ))}
+      <button type="button" className="link alinhar-esquerda" onClick={() => aoMudar([...linhas, ''])}>+ Acrescentar juiz</button>
+    </div>
+  )
+}
+
+/** Limpa a lista de juízes (sem linhas vazias nem repetidos). */
+export const limparJuizes = (l: string[]) => Array.from(new Set(l.map((j) => j.trim()).filter(Boolean)))

@@ -7,7 +7,7 @@ import { useCaes } from '../lib/dados'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { NOMES_ESTADO_COMPETICAO, TIPOS_PROVA, naoAconteceu, porAcontecer, type Anexo, type Competicao, type EstadoCompeticao, type Manga } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { CartaoManga, Escolha, Miniatura, grauDoCao, mangaVazia, novaManga, texto, type FotoNova, type MangaRascunho } from '../componentes/Mangas'
+import { CartaoManga, Escolha, ListaJuizes, Miniatura, grauDoCao, limparJuizes, mangaVazia, novaManga, texto, type FotoNova, type MangaRascunho } from '../componentes/Mangas'
 import { IcCamara, IcLixo, IcMais, IcVoltar } from '../componentes/Icones'
 
 type Dia = { chave: string; linha: Partial<Competicao> & { data: string; estado: EstadoCompeticao }; mangas: MangaRascunho[] }
@@ -23,7 +23,7 @@ export default function ProvaEvento() {
   const inputFoto = useRef<HTMLInputElement>(null)
   const hoje = hojeISO()
 
-  const [comum, setComum] = useState<{ cao_id: string; nome: string; organizador: string; local: string; tipo_prova: string | null; evento_id: string | null } | null>(null)
+  const [comum, setComum] = useState<{ cao_id: string; nome: string; organizador: string; local: string; tipo_prova: string | null; juizes: string[]; evento_id: string | null } | null>(null)
   const [dias, setDias] = useState<Dia[]>([])
   const [apagados, setApagados] = useState<string[]>([])
   const [anexos, setAnexos] = useState<Anexo[]>([])
@@ -37,7 +37,7 @@ export default function ProvaEvento() {
       if (error || !data?.length) { setErro(error ? traduzirErro(error) : 'Prova não encontrada.'); return }
       const linhas = data as Competicao[]
       const p = linhas[0]
-      setComum({ cao_id: p.cao_id, nome: p.nome ?? '', organizador: p.organizador ?? '', local: p.local ?? '', tipo_prova: p.tipo_prova, evento_id: p.evento_id })
+      setComum({ cao_id: p.cao_id, nome: p.nome ?? '', organizador: p.organizador ?? '', local: p.local ?? '', tipo_prova: p.tipo_prova, juizes: p.juizes ?? [], evento_id: p.evento_id })
       setDias(linhas.map(({ competicao_mangas, ...linha }) => {
         const ms = [...(competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem).map((m) => ({ ...m, chave: m.id ?? crypto.randomUUID() }))
         return { chave: linha.id, linha, mangas: ms.length ? ms : mangasIniciais() }
@@ -56,12 +56,9 @@ export default function ProvaEvento() {
 
   const mudarDia = (k: string, d: Partial<Dia['linha']>) => setDias(dias.map((x) => (x.chave === k ? { ...x, linha: { ...x.linha, ...d } } : x)))
   const mudarMangas = (k: string, f: (ms: MangaRascunho[]) => MangaRascunho[]) => setDias(dias.map((x) => (x.chave === k ? { ...x, mangas: f(x.mangas) } : x)))
-  function estadosDe(d: Dia): EstadoCompeticao[] {
-    const futuro = d.linha.data > hoje
-    const lista: EstadoCompeticao[] = futuro ? ['planeada', 'inscrita'] : ['realizada']
-    if (!futuro && porAcontecer(d.linha.estado)) lista.unshift(d.linha.estado)
-    return [...lista, 'cancelada', 'nao_foi']
-  }
+  // Antes da prova: Planeada ou Inscrita. Para registar: Realizada, Cancelada ou Não fui (sempre disponíveis).
+  const antesDaProva = (d: Dia): EstadoCompeticao[] => (d.linha.data > hoje ? ['planeada', 'inscrita'] : porAcontecer(d.linha.estado) ? [d.linha.estado] : [])
+  const resultado: EstadoCompeticao[] = ['realizada', 'cancelada', 'nao_foi']
   function acrescentarDia() {
     const ultima = dias[dias.length - 1]?.linha.data ?? hoje
     const data = somarDias(ultima, 1)
@@ -86,7 +83,7 @@ export default function ProvaEvento() {
     setAGuardar(true); setErro(null)
     try {
       const evento_id = comum.evento_id ?? chave!
-      const partilhado = { evento_id, cao_id: comum.cao_id, nome: texto(comum.nome), organizador: texto(comum.organizador), local: texto(comum.local), tipo_prova: comum.tipo_prova }
+      const partilhado = { evento_id, cao_id: comum.cao_id, nome: texto(comum.nome), organizador: texto(comum.organizador), local: texto(comum.local), tipo_prova: comum.tipo_prova, juizes: limparJuizes(comum.juizes) }
       const ids: string[] = []
       for (const d of dias) {
         const realizada = d.linha.estado === 'realizada'
@@ -169,15 +166,16 @@ export default function ProvaEvento() {
           <label>Clube organizador
             <input value={comum.organizador} onChange={(e) => setComum({ ...comum, organizador: e.target.value })} />
           </label>
+          <fieldset>
+            <legend>Tipo de prova</legend>
+            <Escolha rotulo="Tipo de prova" valor={comum.tipo_prova} aoMudar={(v) => setComum({ ...comum, tipo_prova: v })} opcoes={TIPOS_PROVA.map((t) => ({ v: t, n: t }))} />
+          </fieldset>
+          <ListaJuizes valor={comum.juizes} aoMudar={(v) => setComum({ ...comum, juizes: v })} />
           <details className="mais-detalhes">
-            <summary>Mais detalhes (local e tipo de prova)</summary>
+            <summary>Mais detalhes (local)</summary>
             <label>Local
               <input value={comum.local} onChange={(e) => setComum({ ...comum, local: e.target.value })} placeholder="Ex.: Leiria" />
             </label>
-            <fieldset>
-              <legend>Tipo de prova</legend>
-              <Escolha rotulo="Tipo de prova" valor={comum.tipo_prova} aoMudar={(v) => setComum({ ...comum, tipo_prova: v })} opcoes={TIPOS_PROVA.map((t) => ({ v: t, n: t }))} />
-            </fieldset>
           </details>
         </section>
 
@@ -192,13 +190,16 @@ export default function ProvaEvento() {
                 <input type="date" value={d.linha.data} onChange={(e) => mudarDia(d.chave, { data: e.target.value, estado: e.target.value > hoje ? 'planeada' : 'realizada' })} />
               </label>
             )}
-            <div className="segmentos" role="radiogroup" aria-label={`Estado de ${dataCurta(d.linha.data)}`}>
-              {estadosDe(d).map((s) => (
-                <button type="button" key={s} role="radio" aria-checked={d.linha.estado === s} className={`seg-${s} ${d.linha.estado === s ? 'ativo' : ''}`} onClick={() => mudarDia(d.chave, { estado: s })}>
-                  {NOMES_ESTADO_COMPETICAO[s]}
-                </button>
-              ))}
-            </div>
+            {[antesDaProva(d), resultado].filter((g) => g.length).map((grupo, gi) => (
+              <div key={gi} className="segmentos" role="radiogroup" aria-label={`Estado de ${dataCurta(d.linha.data)}`}>
+                {grupo.map((s) => (
+                  <button type="button" key={s} role="radio" aria-checked={d.linha.estado === s} className={`seg-${s} ${d.linha.estado === s ? 'ativo' : ''}`} onClick={() => mudarDia(d.chave, { estado: s })}>
+                    {NOMES_ESTADO_COMPETICAO[s]}
+                  </button>
+                ))}
+              </div>
+            ))}
+            {porAcontecer(d.linha.estado) && <p className="detalhe">Para pôr os resultados, toque em <strong>Realizada</strong>.</p>}
             {naoAconteceu(d.linha.estado) && (
               <label>Motivo
                 <input value={d.linha.notas ?? ''} onChange={(e) => mudarDia(d.chave, { notas: e.target.value })} placeholder={d.linha.estado === 'nao_foi' ? 'Ex.: preferi descansar o cão…' : 'Ex.: prova cancelada pela organização…'} />
@@ -207,7 +208,7 @@ export default function ProvaEvento() {
             {d.linha.estado === 'realizada' && (
               <>
                 {d.mangas.map((m, i) => (
-                  <CartaoManga key={m.chave} m={m} i={i}
+                  <CartaoManga key={m.chave} m={m} i={i} juizes={limparJuizes(comum.juizes)}
                     mudar={(dados: Partial<Manga>) => mudarMangas(d.chave, (ms) => ms.map((x) => (x.chave === m.chave ? { ...x, ...dados } : x)))}
                     remover={() => mudarMangas(d.chave, (ms) => ms.filter((x) => x.chave !== m.chave))} />
                 ))}
