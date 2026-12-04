@@ -137,6 +137,8 @@ export type Manga = {
 export type Competicao = {
   id: string
   cao_id: string
+  /** Junta os dias do mesmo fim de semana de provas (mesmo nome, organização e local). */
+  evento_id: string | null
   data: string
   estado: EstadoCompeticao
   nome: string | null
