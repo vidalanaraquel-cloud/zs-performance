@@ -95,10 +95,12 @@ export type SemanaAgility = {
 
 
 // ===================== COMPETIÇÕES (etapa 3) =====================
-export type EstadoCompeticao = 'inscrita' | 'realizada' | 'cancelada'
-export const NOMES_ESTADO_COMPETICAO: Record<EstadoCompeticao, string> = { inscrita: 'Inscrita', realizada: 'Realizada', cancelada: 'Cancelada' }
+export type EstadoCompeticao = 'inscrita' | 'realizada' | 'cancelada' | 'nao_foi'
+export const NOMES_ESTADO_COMPETICAO: Record<EstadoCompeticao, string> = { inscrita: 'Inscrita', realizada: 'Realizada', cancelada: 'Cancelada', nao_foi: 'Não fui' }
+/** Estados de uma prova que não aconteceu (pede só o motivo). */
+export const naoAconteceu = (e: EstadoCompeticao) => e === 'cancelada' || e === 'nao_foi'
 
-export const TIPOS_PROVA = ['Oficial', 'Campeonato', 'Seleção', 'Open / Treino de competição']
+export const TIPOS_PROVA = ['Campeonato Nacional', 'Seletiva', 'Joker', 'Open', 'Espanha', 'Outra']
 export const GRAUS = ['1', '2', '3']
 /** Obstáculos onde pode haver falta (para a análise: o que dá faltas em prova). */
 export const OBSTACULOS_FALTA = ['Vara', 'Muro', 'Comprimento', 'Pneu', 'Passarela', 'Balancé', 'Paliçada']
@@ -115,6 +117,7 @@ export type Manga = {
   ordem: number
   tipo: TipoManga
   nome: string | null
+  outra_de: 'agility' | 'jumping' | null
   juiz: string | null
   faltas: number | null
   faltas_obstaculos: string[]

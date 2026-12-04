@@ -25,7 +25,9 @@ export default function Competicoes() {
 
   const lista = useMemo(() => (provas ?? []).filter((p) => !filtroCao || p.cao_id === filtroCao), [provas, filtroCao])
   const proximas = lista.filter((p) => p.estado === 'inscrita' && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
-  const anteriores = lista.filter((p) => !proximas.includes(p))
+  // Provas que estavam marcadas e já passaram: falta dizer como correu
+  const porRegistar = lista.filter((p) => p.estado === 'inscrita' && p.data < hoje).sort((a, b) => a.data.localeCompare(b.data))
+  const anteriores = lista.filter((p) => !proximas.includes(p) && !porRegistar.includes(p))
 
   // Pequeno balanço do ano (base para a etapa Evolução)
   const ano = hoje.slice(0, 4)
@@ -69,6 +71,14 @@ export default function Competicoes() {
                 <span><strong>{excelentes}</strong> {excelentes === 1 ? 'Excelente' : 'Excelentes'}</span>
                 <span><strong>{eliminados}</strong> {eliminados === 1 ? 'eliminação' : 'eliminações'}</span>
               </div>
+            </section>
+          )}
+
+          {porRegistar.length > 0 && (
+            <section className="secao">
+              <h2>Por registar</h2>
+              <p className="detalhe">Toque na prova para dizer se foi Realizada, Cancelada ou se não foi.</p>
+              <div className="lista-treinos">{porRegistar.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />)}</div>
             </section>
           )}
 
