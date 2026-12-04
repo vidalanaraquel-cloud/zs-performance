@@ -6,7 +6,10 @@ import { hojeISO } from '../lib/datas'
 import { porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
-import { IcMais, IcVoltar } from '../componentes/Icones'
+import { IcMais } from '../componentes/Icones'
+import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
+import { formatarData } from '../lib/datas'
+import type { Epoca } from '../lib/tipos'
 
 export default function Competicoes() {
   const [params, setParams] = useSearchParams()
@@ -14,7 +17,12 @@ export default function Competicoes() {
   const caes = useCaes()
   const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [epocas, setEpocas] = useState<Epoca[] | null>(null)
   const hoje = hojeISO()
+
+  useEffect(() => {
+    supabase.from('epocas').select('*').order('inicio', { ascending: false }).then(({ data }) => setEpocas((data as Epoca[]) ?? []))
+  }, [])
 
   useEffect(() => {
     supabase.from('competicoes').select(SELECAO_COMPETICAO).order('data', { ascending: false }).limit(2000).then(({ data, error }) => {
@@ -73,13 +81,14 @@ export default function Competicoes() {
 
   return (
     <div className="pagina">
-      <Link to={filtroCao ? `/agility/${filtroCao}` : '/agility'} className="voltar"><IcVoltar tamanho={18} /> {filtroCao ? caoDe(filtroCao)?.nome ?? 'Agility' : 'Agility'}</Link>
       <div className="cabecalho-pagina">
-        <h1 className="titulo-pagina cor-texto-agility">Competições</h1>
+        <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
         <div className="acoes">
           <LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Nova prova</LinkBotao>
         </div>
       </div>
+
+      <SeparadoresAgility atual="competicoes" cao={filtroCao} />
 
       {caes && caes.length > 1 && (
         <div className="chips filtros-caes">
@@ -114,7 +123,7 @@ export default function Competicoes() {
                   <QuadroPontos key={c.id} provas={lista.filter((p) => p.cao_id === c.id)} titulo={c.nome} />
                 ))}
               </div>
-              <p className="detalhe">Para ver só os pontos de uma época, abra a época na página Agility.</p>
+              <p className="detalhe">Para ver só os pontos de uma época, abra a época no fim desta página.</p>
             </section>
           )}
 
@@ -139,6 +148,25 @@ export default function Competicoes() {
               <div className="lista-treinos">{anteriores.map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao={!filtroCao} />)}</div>
             )}
           </section>
+
+          {epocas && (
+            <section className="secao">
+              <h2>Épocas</h2>
+              <p className="detalhe">Cada época junta todas as provas e treinos desse período, com os pontos de cada cão.</p>
+              <div className="separadores-epocas">
+                {epocas.map((e) => {
+                  const atual = e.inicio <= hoje && hoje <= e.fim
+                  return (
+                    <Link key={e.id} to={`/agility/epoca/${e.id}${filtroCao ? `?cao=${filtroCao}` : ''}`} className={`separador-epoca ${atual ? 'atual' : ''}`}>
+                      <strong>{e.nome}</strong>
+                      <span className="detalhe">{formatarData(e.inicio)} a {formatarData(e.fim)}{atual ? ' · atual' : ''}</span>
+                    </Link>
+                  )
+                })}
+                <Link to="/agility/epoca/nova" className="separador-epoca nova"><IcMais tamanho={18} /> Nova época</Link>
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>
