@@ -241,6 +241,9 @@ textarea { resize: vertical; }
 .segmentos .cat-descanso.ativo { color: #6d28d9; }
 .segmentos .cat-trilho.ativo { color: #b45309; }
 .etiqueta-descanso { background: #ede9fe; color: #6d28d9; }
+.etiqueta-treinador { background: #e0e7ff; color: #3730a3; }
+.com-treinador { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.com-treinador input { flex: 1 1 200px; }
 .etiqueta-trilho { background: #fef3c7; color: #92400e; }
 .resumo-treino.descanso { border-left-style: dashed; }
 .caixa.nadou { flex-direction: row !important; align-items: center; gap: 10px; align-self: end; padding-bottom: 12px; }

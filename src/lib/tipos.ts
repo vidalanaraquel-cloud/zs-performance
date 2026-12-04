@@ -60,6 +60,7 @@ export type Treino = {
   estado: EstadoTreino
   categoria: CategoriaSessao
   km: number | null
+  treinador: string | null
   nadou: boolean | null
   tipo: string | null
   objetivo_sessao: string | null

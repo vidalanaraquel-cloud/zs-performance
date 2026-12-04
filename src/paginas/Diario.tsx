@@ -19,6 +19,7 @@ export default function Diario() {
   const f = {
     cao: params.get('cao') ?? '',
     cat: params.get('cat') ?? '',
+    treinador: params.get('treinador') ?? '',
     de: params.get('de') ?? '',
     ate: params.get('ate') ?? '',
     texto: params.get('q') ?? '',
@@ -42,19 +43,22 @@ export default function Diario() {
     return (treinos ?? []).filter((t) => {
       if (f.cao && t.cao_id !== f.cao) return false
       if (f.cat && (t.categoria ?? 'treino') !== f.cat) return false
+      if (f.treinador === '*' && !t.treinador) return false
+      if (f.treinador && f.treinador !== '*' && (t.treinador ?? '').trim().toLowerCase() !== f.treinador.toLowerCase()) return false
       if (f.de && t.data < f.de) return false
       if (f.ate && t.data > f.ate) return false
       if (q) {
-        const tudo = [t.tipo, t.objetivo_sessao, t.exercicios_planeados, t.exercicios_realizados, t.correu_bem, t.correu_menos_bem, t.dificuldades, t.observacoes, t.proxima_sessao, ...(t.treino_competencias ?? []).map((c) => c.nota)].join(' ').toLowerCase()
+        const tudo = [t.treinador, t.tipo, t.objetivo_sessao, t.exercicios_planeados, t.exercicios_realizados, t.correu_bem, t.correu_menos_bem, t.dificuldades, t.observacoes, t.proxima_sessao, ...(t.treino_competencias ?? []).map((c) => c.nota)].join(' ').toLowerCase()
         if (!tudo.includes(q)) return false
       }
       return true
     })
-  }, [treinos, f.cao, f.cat, f.de, f.ate, f.texto])
+  }, [treinos, f.cao, f.cat, f.treinador, f.de, f.ate, f.texto])
 
-  const temFiltros = Boolean(f.cao || f.cat || f.de || f.ate || f.texto)
+  const temFiltros = Boolean(f.cao || f.cat || f.treinador || f.de || f.ate || f.texto)
   const nomeComp = (id: string) => competencias.find((c) => c.id === id)?.nome ?? ''
   const cao = caes?.find((c) => c.id === f.cao)
+  const treinadores = [...new Set((treinos ?? []).map((t) => t.treinador?.trim()).filter((n): n is string => Boolean(n)))].sort((a, b) => a.localeCompare(b, 'pt'))
   const realizados = lista.filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso')
   const km = realizados.reduce((s, t) => s + Number(t.km ?? 0), 0)
   const descansos = lista.filter((t) => t.categoria === 'descanso').length
@@ -64,11 +68,11 @@ export default function Diario() {
 
   function exportar() {
     descarregarCSV(`treinos-agility-${hojeISO()}.csv`,
-      ['Data', 'Cão', 'O que é', 'Estado', 'Tipo', 'Objetivo da sessão', 'Escolhas', 'Notas das escolhas', 'Estrelas por escolha', 'Km', 'Nadou', 'Exercícios realizados', 'Duração (min)', 'Estrelas', 'Correu bem', 'Correu menos bem', 'Dificuldades', 'Observações', 'A trabalhar a seguir'],
+      ['Data', 'Cão', 'O que é', 'Com treinador', 'Estado', 'Tipo', 'Objetivo da sessão', 'Escolhas', 'Notas das escolhas', 'Estrelas por escolha', 'Km', 'Nadou', 'Exercícios realizados', 'Duração (min)', 'Estrelas', 'Correu bem', 'Correu menos bem', 'Dificuldades', 'Observações', 'A trabalhar a seguir'],
       lista.map((t) => {
         const tcs = t.treino_competencias ?? []
         return [
-          formatarData(t.data), caes?.find((c) => c.id === t.cao_id)?.nome, NOMES_CATEGORIA[t.categoria ?? 'treino'], t.categoria === 'descanso' ? '' : NOMES_ESTADO_TREINO[t.estado], t.tipo, t.objetivo_sessao,
+          formatarData(t.data), caes?.find((c) => c.id === t.cao_id)?.nome, NOMES_CATEGORIA[t.categoria ?? 'treino'], t.treinador ?? '', t.categoria === 'descanso' ? '' : NOMES_ESTADO_TREINO[t.estado], t.tipo, t.objetivo_sessao,
           pontas(competencias, tcs.map((c) => c.competencia_id)).map((id) => nomeCaminho(competencias, id)).join(' | '),
           tcs.filter((c) => c.nota).map((c) => `${nomeComp(c.competencia_id)}: ${c.nota}`).join(' | '),
           tcs.filter((c) => c.estrelas).map((c) => `${nomeCaminho(competencias, c.competencia_id)}: ${c.estrelas}`).join(' | '),
@@ -102,6 +106,15 @@ export default function Diario() {
             {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => <option key={c} value={c}>{NOMES_CATEGORIA[c]}</option>)}
           </select>
         </label>
+        {(treinadores.length > 0 || f.treinador) && (
+          <label>Com treinador
+            <select value={f.treinador} onChange={(e) => filtrar('treinador', e.target.value)}>
+              <option value="">Todos os treinos</option>
+              <option value="*">Só com treinador</option>
+              {treinadores.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
         <label>De
           <input type="date" value={f.de} onChange={(e) => filtrar('de', e.target.value)} />
         </label>
