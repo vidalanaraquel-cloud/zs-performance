@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import type { ExercicioFitness, ModeloFitness, ProgramaFitness, SessaoFitness } from './tipos'
+
+/** Colunas de uma sessão de fitness com os seus exercícios. */
+export const SELECAO_FITNESS = '*, sessao_fitness_linhas(id, exercicio_id, nome, aquecimento, ordem, repeticoes)'
+
+const porOrdem = <T extends { ordem: number }>(a: T, b: T) => a.ordem - b.ordem
+
+/** Os treinos de todos os programas, por ordem (programa, semana, número), com os exercícios ordenados. */
+export function useProgramas() {
+  const [programas, setProgramas] = useState<ProgramaFitness[] | null>(null)
+  const [modelos, setModelos] = useState<ModeloFitness[] | null>(null)
+  useEffect(() => {
+    supabase.from('fitness_programas').select('*').order('ordem').order('criado_em').then(({ data }) => {
+      const progs = (data as ProgramaFitness[]) ?? []
+      setProgramas(progs)
+      supabase.from('fitness_modelos').select('*, fitness_modelo_linhas(id, exercicio_id, nome, aquecimento, ordem)').order('semana').order('numero').then(({ data: ms }) => {
+        const lista = ((ms as ModeloFitness[]) ?? []).map((m) => ({ ...m, fitness_modelo_linhas: [...(m.fitness_modelo_linhas ?? [])].sort(porOrdem) }))
+        const pos = (id: string) => progs.findIndex((p) => p.id === id)
+        lista.sort((a, b) => pos(a.programa_id) - pos(b.programa_id) || a.semana - b.semana || a.numero - b.numero)
+        setModelos(lista)
+      })
+    })
+  }, [])
+  return { programas, modelos }
+}
+
+export function useExercicios() {
+  const [lista, setLista] = useState<ExercicioFitness[] | null>(null)
+  useEffect(() => {
+    supabase.from('fitness_exercicios').select('*').order('ordem').order('nome').then(({ data }) => setLista((data as ExercicioFitness[]) ?? []))
+  }, [])
+  return lista
+}
+
+/** "Semana 2 · Treino 2.3 · Cardio" */
+export function tituloModelo(m: ModeloFitness): string {
+  return [`Semana ${m.semana}`, `Treino ${m.semana}.${m.numero}`, m.tipo].filter(Boolean).join(' · ')
+}
+
+/** O próximo treino do programa para este cão: o primeiro que ainda não fez (cada cão vai ao seu ritmo). */
+export function proximoModelo(modelos: ModeloFitness[], sessoes: Pick<SessaoFitness, 'modelo_id' | 'estado' | 'cao_id'>[], caoId: string): ModeloFitness | null {
+  const feitos = new Set(sessoes.filter((s) => s.cao_id === caoId && s.estado === 'realizado' && s.modelo_id).map((s) => s.modelo_id))
+  return modelos.find((m) => !feitos.has(m.id)) ?? null
+}
+
+/** Quantos treinos do programa este cão já fez. */
+export function treinosFeitos(modelos: ModeloFitness[], sessoes: Pick<SessaoFitness, 'modelo_id' | 'estado' | 'cao_id'>[], caoId: string): number {
+  const ids = new Set(modelos.map((m) => m.id))
+  return new Set(sessoes.filter((s) => s.cao_id === caoId && s.estado === 'realizado' && s.modelo_id && ids.has(s.modelo_id)).map((s) => s.modelo_id)).size
+}

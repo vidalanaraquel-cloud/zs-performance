@@ -164,3 +164,54 @@ export type Epoca = {
   fim: string
   criado_em: string
 }
+
+// ===================== FITNESS DOS CÃES (etapa 4) =====================
+export type CategoriaFitness = 'treino' | 'tecnica' | 'descanso'
+export const NOMES_CATEGORIA_FITNESS: Record<CategoriaFitness, string> = { treino: 'Treino', tecnica: 'Técnica (5 min)', descanso: 'Descanso' }
+
+/** Ficha de um exercício de fitness. */
+export type ExercicioFitness = {
+  id: string
+  nome: string
+  descricao: string | null
+  equipamento: string | null
+  duracao: string | null
+  o_que_procurar: string | null
+  o_que_trabalha: string | null
+  ordem: number
+  ativo: boolean
+}
+
+export type LinhaModelo = { id: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number }
+
+/** Um treino de um programa (ex.: Semana 2 · Treino 2.3 · Cardio). */
+export type ModeloFitness = {
+  id: string
+  programa_id: string
+  semana: number
+  numero: number
+  tipo: string | null
+  fitness_modelo_linhas?: LinhaModelo[]
+}
+
+export type ProgramaFitness = { id: string; nome: string; ordem: number; ativo: boolean }
+
+export type LinhaSessao = { id?: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number; repeticoes: number | null }
+
+export type SessaoFitness = {
+  id: string
+  cao_id: string
+  data: string
+  estado: EstadoTreino
+  categoria: CategoriaFitness
+  modelo_id: string | null
+  titulo: string | null
+  material: string | null
+  series: number | null
+  estrelas: number | null
+  como_correu: string | null
+  nota: string | null
+  motivo: string | null
+  criado_em: string
+  sessao_fitness_linhas?: LinhaSessao[]
+}

@@ -1,0 +1,63 @@
+import { Link } from 'react-router-dom'
+import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
+import { dataCurta } from '../lib/datas'
+import { Estrelas, EtiquetaEstado } from './Treinos'
+
+/** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
+export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean }) {
+  const borda = cao ? { borderLeftColor: cao.cor_calendario } : undefined
+  const topo = (
+    <>
+      {mostrarData && <strong>{dataCurta(s.data)}</strong>}
+      {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
+      <span className="etiqueta etiqueta-fitness">Fitness</span>
+    </>
+  )
+  if (s.categoria === 'descanso') {
+    return (
+      <Link to={`/fitness/sessao/${s.id}`} className="resumo-treino fitness descanso" style={borda}>
+        <div className="resumo-topo">{topo}<span className="etiqueta etiqueta-descanso">Descanso</span></div>
+      </Link>
+    )
+  }
+  const linhas = (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem)
+  return (
+    <Link to={`/fitness/sessao/${s.id}`} className={`resumo-treino fitness estado-${s.estado}`} style={borda}>
+      <div className="resumo-topo">
+        {topo}
+        <EtiquetaEstado estado={s.estado} />
+        {s.estado === 'realizado' && <Estrelas valor={s.estrelas} tamanho={15} />}
+      </div>
+      <div className="resumo-texto">
+        <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : s.titulo ?? 'Treino de fitness'}</span>
+        {s.categoria === 'tecnica' && s.nota && <span className="detalhe">{s.nota}</span>}
+        {s.estado === 'cancelado' && s.motivo && <span className="detalhe">{s.motivo}</span>}
+      </div>
+      {s.categoria === 'treino' && linhas.length > 0 && (
+        <div className="resumo-rodape">
+          {linhas.map((l, i) => <span key={l.id ?? i} className="chip-mini">{l.nome}{s.estado === 'realizado' && l.repeticoes != null ? ` · ${l.repeticoes}` : ''}</span>)}
+          {s.estado === 'realizado' && s.series ? <span className="detalhe">{s.series} {s.series === 1 ? 'série' : 'séries'}</span> : null}
+        </div>
+      )}
+    </Link>
+  )
+}
+
+export const CAMPOS_FICHA: [keyof ExercicioFitness, string][] = [
+  ['descricao', 'Descrição'],
+  ['equipamento', 'Equipamento'],
+  ['duracao', 'Duração / repetições'],
+  ['o_que_procurar', 'O que procurar'],
+  ['o_que_trabalha', 'O que trabalha'],
+]
+
+/** Os dados de uma ficha (só leitura). */
+export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
+  const campos = CAMPOS_FICHA.filter(([k]) => e[k])
+  if (campos.length === 0) return <p className="detalhe">Esta ficha ainda não tem detalhes.</p>
+  return (
+    <dl className="ficha">
+      {campos.map(([k, nome]) => (<div key={k}><dt>{nome}</dt><dd>{String(e[k])}</dd></div>))}
+    </dl>
+  )
+}

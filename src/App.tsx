@@ -19,11 +19,20 @@ import NovaProva from './paginas/NovaProva'
 import ProvaEvento from './paginas/ProvaEvento'
 import Epoca from './paginas/Epoca'
 import EpocaForm from './paginas/EpocaForm'
+import Fitness from './paginas/Fitness'
+import FitnessForm from './paginas/FitnessForm'
+import FitnessPrograma from './paginas/FitnessPrograma'
+import FitnessExercicios from './paginas/FitnessExercicios'
+import FitnessExercicio from './paginas/FitnessExercicio'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
   const { search } = useLocation()
   return <TreinoForm key={search} />
+}
+function NovaSessaoFitness() {
+  const { search } = useLocation()
+  return <FitnessForm key={search} />
 }
 function NovaCompeticao() {
   const { search } = useLocation()
@@ -54,7 +63,12 @@ function Rotas() {
         <Route path="agility/:id/semana" element={<SemanaCao />} />
         <Route path="agility/:id" element={<CaoPerfil />} />
         <Route path="agility/:id/editar" element={<CaoForm />} />
-        <Route path="fitness" element={<EmConstrucao area="Fitness" cor="fitness" etapa="etapa 4" texto="Aqui vai introduzir os seus planos semanais de Fitness e registar cada sessão no diário." />} />
+        <Route path="fitness" element={<Fitness />} />
+        <Route path="fitness/sessao/nova" element={<NovaSessaoFitness />} />
+        <Route path="fitness/sessao/:sid" element={<FitnessForm />} />
+        <Route path="fitness/programa" element={<FitnessPrograma />} />
+        <Route path="fitness/exercicios" element={<FitnessExercicios />} />
+        <Route path="fitness/exercicio/:id" element={<FitnessExercicio />} />
         <Route path="calendario" element={<EmConstrucao area="Calendário" cor="calendario" etapa="etapa 5" texto="Um calendário semanal com os treinos do Zybú, do Otto, o Fitness, as competições e os dias de descanso." />} />
         <Route path="evolucao" element={<EmConstrucao area="Evolução" cor="evolucao" etapa="etapa 6" texto="Balanços mensais, trimestrais e anuais, gráficos de evolução e sugestões de prioridades." />} />
         <Route path="objetivos" element={<Objetivos />} />

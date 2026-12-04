@@ -403,3 +403,37 @@ textarea { resize: vertical; }
 .separador-epoca { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie); color: var(--texto); text-decoration: none; min-width: 180px; }
 .separador-epoca.atual { border-color: var(--agility); background: var(--agility-claro); }
 .separador-epoca.nova { flex-direction: row; align-items: center; gap: 6px; border-style: dashed; color: var(--agility-escuro); font-weight: 600; }
+
+/* ===================== FITNESS (etapa 4) ===================== */
+.botao-fitness { background: var(--fitness); color: #fff; }
+.botao-fitness:hover:not(:disabled) { background: var(--fitness-escuro); }
+.etiqueta-fitness { background: var(--fitness-claro); color: var(--fitness-escuro); }
+.resumo-treino.fitness { background: #fff7f4; }
+.resumo-treino.fitness:hover { background: var(--fitness-claro); }
+.resumo-treino.fitness.descanso { border-left-style: dashed; }
+.segmentos .catf-treino.ativo { color: var(--fitness-escuro); }
+.segmentos .catf-tecnica.ativo { color: #0369a1; }
+.segmentos .catf-descanso.ativo { color: #6d28d9; }
+.link-fitness { color: var(--fitness-escuro); }
+.dia-ponto.fitness { border-radius: 2px; }
+.linhas-fitness { display: flex; flex-direction: column; gap: 8px; }
+.linha-fitness { padding: 10px 12px; border-radius: 10px; background: #fff7f4; border: 1px solid var(--fitness-claro); }
+.linha-fitness-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.nome-exercicio { flex: 1; min-width: 160px; text-align: left; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--texto); cursor: pointer; }
+.ver-ficha { font-weight: 400; font-size: .82em; color: var(--fitness-escuro); text-decoration: underline; margin-left: 4px; }
+.linha-fitness-topo > strong { flex: 1; min-width: 160px; }
+.linha-fitness .repeticoes { display: flex; align-items: center; gap: 6px; font-size: .85em; margin: 0; }
+.linha-fitness .repeticoes input { width: 76px; }
+.ficha { display: grid; gap: 10px; margin: 10px 0 0; }
+.ficha dt { font-size: .78em; text-transform: uppercase; letter-spacing: .04em; color: var(--fitness-escuro); font-weight: 700; }
+.ficha dd { margin: 2px 0 0; white-space: pre-line; }
+.cartao-fitness .acoes { margin-top: 10px; }
+.semana-programa { margin-bottom: 14px; border-top: 4px solid var(--fitness); }
+.semana-programa h3 { margin: 0 0 10px; color: var(--fitness-escuro); }
+.grelha-treinos-programa { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.treino-programa { background: #fff7f4; border-radius: 10px; padding: 10px 12px; }
+.treino-programa ul { margin: 6px 0 0; padding-left: 18px; }
+.treino-programa li { margin: 3px 0; }
+.lista-fichas { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.ficha-resumo { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-left: 4px solid var(--fitness); }
+.ficha-resumo.inativo { opacity: .55; }
