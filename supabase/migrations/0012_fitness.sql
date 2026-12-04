@@ -94,7 +94,6 @@ create index if not exists sessao_fitness_linhas_sessao_idx on public.sessao_fit
 create index if not exists sessao_fitness_linhas_exercicio_idx on public.sessao_fitness_linhas(exercicio_id);
 create index if not exists sessao_fitness_linhas_dono_idx on public.sessao_fitness_linhas(dono);
 
-drop trigger if exists sessoes_fitness_tocar on public.sessoes_fitness;
 create trigger sessoes_fitness_tocar before update on public.sessoes_fitness for each row execute function public.tocar_atualizado_em();
 
 -- ===================== LIGAÇÕES SÓ ENTRE DADOS DO MESMO DONO =====================
@@ -134,7 +133,6 @@ do $$
 declare t text;
 begin
   foreach t in array array['fitness_modelos','fitness_modelo_linhas','sessoes_fitness','sessao_fitness_linhas'] loop
-    execute format('drop trigger if exists validar_ligacoes on public.%I', t);
     execute format('create trigger validar_ligacoes before insert or update on public.%I for each row execute function public.validar_ligacoes_fitness()', t);
   end loop;
 end $$;
@@ -145,10 +143,6 @@ declare t text;
 begin
   foreach t in array array['fitness_exercicios','fitness_programas','fitness_modelos','fitness_modelo_linhas','sessoes_fitness','sessao_fitness_linhas'] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('drop policy if exists "dono_ver" on public.%I', t);
-    execute format('drop policy if exists "dono_criar" on public.%I', t);
-    execute format('drop policy if exists "dono_editar" on public.%I', t);
-    execute format('drop policy if exists "dono_apagar" on public.%I', t);
     execute format('create policy "dono_ver" on public.%I for select to authenticated using (dono = (select auth.uid()))', t);
     execute format('create policy "dono_criar" on public.%I for insert to authenticated with check (dono = (select auth.uid()))', t);
     execute format('create policy "dono_editar" on public.%I for update to authenticated using (dono = (select auth.uid())) with check (dono = (select auth.uid()))', t);
