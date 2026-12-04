@@ -47,7 +47,7 @@ export default function CaoPerfil() {
   const porFazer = semana.filter((t) => t.estado === 'planeado').length
   const feitos = semana.filter((t) => t.estado === 'realizado').length
   const hoje = hojeISO()
-  const proximas = (provas ?? []).filter((p) => p.estado === 'inscrita' && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
+  const proximas = (provas ?? []).filter((p) => (p.estado === 'planeada' || p.estado === 'inscrita') && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
   const ultimasProvas = (provas ?? []).filter((p) => p.estado === 'realizada').slice(0, 3)
 
   return (

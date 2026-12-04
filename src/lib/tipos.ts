@@ -95,9 +95,11 @@ export type SemanaAgility = {
 
 
 // ===================== COMPETIÇÕES (etapa 3) =====================
-export type EstadoCompeticao = 'inscrita' | 'realizada' | 'cancelada' | 'nao_foi'
-export const NOMES_ESTADO_COMPETICAO: Record<EstadoCompeticao, string> = { inscrita: 'Inscrita', realizada: 'Realizada', cancelada: 'Cancelada', nao_foi: 'Não fui' }
+export type EstadoCompeticao = 'planeada' | 'inscrita' | 'realizada' | 'cancelada' | 'nao_foi'
+export const NOMES_ESTADO_COMPETICAO: Record<EstadoCompeticao, string> = { planeada: 'Planeada', inscrita: 'Inscrita ✓', realizada: 'Realizada', cancelada: 'Cancelada', nao_foi: 'Não fui' }
 /** Estados de uma prova que não aconteceu (pede só o motivo). */
+/** Provas ainda por acontecer (planeada ou já inscrita). */
+export const porAcontecer = (e: EstadoCompeticao) => e === 'planeada' || e === 'inscrita'
 export const naoAconteceu = (e: EstadoCompeticao) => e === 'cancelada' || e === 'nao_foi'
 
 export const TIPOS_PROVA = ['Campeonato Nacional', 'Seletiva', 'Joker', 'Open', 'Espanha', 'Outra']
@@ -109,8 +111,8 @@ export const CATEGORIAS = ['XS', 'S', 'M', 'I', 'L']
 export type TipoManga = 'agility' | 'jumping' | 'outra'
 export const NOMES_TIPO_MANGA: Record<TipoManga, string> = { agility: 'Agility', jumping: 'Jumping', outra: 'Outra' }
 
-export type Qualificacao = 'excelente' | 'muito_bom' | 'bom' | 'nao_classificado'
-export const NOMES_QUALIFICACAO: Record<Qualificacao, string> = { excelente: 'Excelente', muito_bom: 'Muito Bom', bom: 'Bom', nao_classificado: 'Não classificado' }
+export type Qualificacao = 'excelente_zerado' | 'excelente' | 'muito_bom' | 'bom' | 'nao_classificado'
+export const NOMES_QUALIFICACAO: Record<Qualificacao, string> = { excelente_zerado: 'Excelente Zerado', excelente: 'Excelente', muito_bom: 'Muito Bom', bom: 'Bom', nao_classificado: 'Não classificado' }
 
 export type Manga = {
   id?: string

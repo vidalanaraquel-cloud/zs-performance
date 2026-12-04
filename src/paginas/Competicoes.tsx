@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
-import type { Competicao } from '../lib/tipos'
+import { porAcontecer, type Competicao } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { ResumoCompeticao, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
 import { IcMais, IcVoltar } from '../componentes/Icones'
@@ -24,9 +24,9 @@ export default function Competicoes() {
   }, [])
 
   const lista = useMemo(() => (provas ?? []).filter((p) => !filtroCao || p.cao_id === filtroCao), [provas, filtroCao])
-  const proximas = lista.filter((p) => p.estado === 'inscrita' && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
+  const proximas = lista.filter((p) => porAcontecer(p.estado) && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
   // Provas que estavam marcadas e já passaram: falta dizer como correu
-  const porRegistar = lista.filter((p) => p.estado === 'inscrita' && p.data < hoje).sort((a, b) => a.data.localeCompare(b.data))
+  const porRegistar = lista.filter((p) => porAcontecer(p.estado) && p.data < hoje).sort((a, b) => a.data.localeCompare(b.data))
   const anteriores = lista.filter((p) => !proximas.includes(p) && !porRegistar.includes(p))
 
   // Pequeno balanço do ano (base para a etapa Evolução)
@@ -34,8 +34,14 @@ export default function Competicoes() {
   const doAno = lista.filter((p) => p.estado === 'realizada' && p.data.startsWith(ano))
   const mangas = doAno.flatMap((p) => p.competicao_mangas ?? [])
   const limpas = mangas.filter((m) => !m.eliminado && penalizacao(m) === 0).length
-  const excelentes = mangas.filter((m) => m.qualificacao === 'excelente').length
+  const excelentes = mangas.filter((m) => m.qualificacao?.startsWith('excelente')).length
   const eliminados = mangas.filter((m) => m.eliminado).length
+  // Um toque para marcar que já se inscreveu
+  async function marcarInscrita(c: Competicao) {
+    const { error } = await supabase.from('competicoes').update({ estado: 'inscrita' }).eq('id', c.id)
+    if (error) return setErro(traduzirErro(error))
+    setProvas((ps) => (ps ?? []).map((x) => (x.id === c.id ? { ...x, estado: 'inscrita' } : x)))
+  }
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
   const novaLigacao = `/agility/competicao/nova${filtroCao ? `?cao=${filtroCao}` : ''}`
 
@@ -84,8 +90,13 @@ export default function Competicoes() {
 
           <section className="secao">
             <h2>Próximas provas</h2>
-            {proximas.length === 0 ? <Vazio titulo="Sem provas marcadas" texto="Marque as próximas provas para as ver no Início e na semana do cão." acao={<LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Marcar prova</LinkBotao>} /> : (
-              <div className="lista-treinos">{proximas.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />)}</div>
+            {proximas.length === 0 ? <Vazio titulo="Sem provas marcadas" texto="Ponha aqui todas as provas que pretende fazer (por exemplo, o calendário do ano). Quando se inscrever, toque em ✓ Inscrevi-me." acao={<LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Marcar prova</LinkBotao>} /> : (
+              <div className="lista-treinos">{proximas.map((p) => (
+                <div key={p.id} className="linha-prova">
+                  <ResumoCompeticao c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />
+                  {p.estado === 'planeada' && <button type="button" className="botao botao-secundario pequeno visto" onClick={() => marcarInscrita(p)}>✓ Inscrevi-me</button>}
+                </div>
+              ))}</div>
             )}
           </section>
 
