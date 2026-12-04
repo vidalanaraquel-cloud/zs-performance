@@ -18,7 +18,7 @@ export function penalizacao(m: Manga): number | null {
   return (m.faltas ?? 0) * 5 + (m.recusas ?? 0) * 5 + tempo
 }
 
-export const nomeManga = (m: Manga) => (m.tipo === 'outra' ? m.nome || 'Manga' : NOMES_TIPO_MANGA[m.tipo])
+export const nomeManga = (m: Manga) => (m.tipo === 'outra' ? m.nome || `Outra${m.outra_de ? ` de ${NOMES_TIPO_MANGA[m.outra_de]}` : ''}` : NOMES_TIPO_MANGA[m.tipo])
 
 /** Resumo de uma manga numa linha: "Agility: 0 faltas · 32,4 s · 3.º de 25 · Excelente". */
 export function textoManga(m: Manga): string {

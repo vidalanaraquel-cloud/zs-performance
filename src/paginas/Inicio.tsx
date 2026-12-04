@@ -33,7 +33,7 @@ export default function Inicio() {
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
     supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').neq('categoria', 'descanso').order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(5)
       .then(({ data }) => setRecentes((data as Treino[]) ?? []))
-    supabase.from('competicoes').select('*').gte('data', inicioSemana).lte('data', fimSemana).neq('estado', 'cancelada')
+    supabase.from('competicoes').select('*').gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['inscrita', 'realizada'])
       .then(({ data }) => setProvasSemana((data as Competicao[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).eq('estado', 'inscrita').gte('data', hojeISO()).order('data').limit(5)
       .then(({ data }) => setProximas((data as Competicao[]) ?? []))
