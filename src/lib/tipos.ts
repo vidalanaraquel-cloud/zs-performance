@@ -155,3 +155,12 @@ export type Competicao = {
   criado_em: string
   competicao_mangas?: Manga[]
 }
+
+/** Uma época desportiva (ex.: "Época 2026/2027"): junta as provas e os treinos entre o início e o fim. */
+export type Epoca = {
+  id: string
+  nome: string
+  inicio: string
+  fim: string
+  criado_em: string
+}

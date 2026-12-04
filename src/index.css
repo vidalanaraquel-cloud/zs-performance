@@ -386,3 +386,20 @@ textarea { resize: vertical; }
 .mais-detalhes[open] { display: flex; flex-direction: column; gap: 14px; }
 .linha-data label { flex: 1; }
 .linha-data { align-items: flex-end; }
+
+/* Pontos (PA, PE + PV) */
+.etiqueta-pontos { background: #fde68a; color: #78350f; font-weight: 700; margin-left: 4px; white-space: nowrap; }
+.destaque-pontos { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.destaque-pontos .etiqueta-pontos { font-size: 14px; padding: 5px 12px; margin-left: 0; }
+.grelha-pontos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
+.quadro-pontos h3 { font-size: 15px; margin: 0 0 6px; }
+.quadro-pontos table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.quadro-pontos th, .quadro-pontos td { padding: 5px 8px; text-align: center; border-bottom: 1px solid var(--linha); }
+.quadro-pontos tbody th { text-align: left; font-weight: 600; }
+.quadro-pontos thead th { color: var(--suave); font-weight: 600; font-size: 13px; }
+
+/* Épocas */
+.separadores-epocas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.separador-epoca { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie); color: var(--texto); text-decoration: none; min-width: 180px; }
+.separador-epoca.atual { border-color: var(--agility); background: var(--agility-claro); }
+.separador-epoca.nova { flex-direction: row; align-items: center; gap: 6px; border-style: dashed; color: var(--agility-escuro); font-weight: 600; }
