@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
+import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
 import { proximoModelo, SELECAO_FITNESS, tituloModelo, useExercicios, usePlataformas, useProgramas } from '../lib/fitness'
 import { hojeISO, segundaDe } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
@@ -52,6 +53,8 @@ export default function FitnessForm() {
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
   const sugerido = useRef<string>('')
+  // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
+  const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
 
   useEffect(() => {
     if (!sid) return
@@ -64,13 +67,16 @@ export default function FitnessForm() {
     })
   }, [sid])
 
-  // Se só há um cão ativo, escolhe-o logo.
   useEffect(() => {
-    if (s && !s.cao_id && caes) {
-      const ativos = caes.filter((c) => c.ativo)
-      if (ativos.length === 1) setS({ ...s, cao_id: ativos[0].id })
-    }
-  }, [caes, s])
+    if (sid || !caes || escolhidos) return
+    const ids = caesIniciais(caes, params.get('cao'))
+    setEscolhidos(ids)
+    setS((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
+  }, [sid, caes, escolhidos, params])
+  const mudarEscolhidos = (ids: string[]) => {
+    setEscolhidos(ids)
+    setS((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
+  }
 
   // Sessão nova: sugere o próximo treino do programa deste cão (cada cão ao seu ritmo).
   const caoId = s?.cao_id
@@ -124,7 +130,8 @@ export default function FitnessForm() {
   async function guardar(e: FormEvent) {
     e.preventDefault()
     if (!s) return
-    if (!s.cao_id) return setErro('Escolha o cão.')
+    const paraCaes = s.id ? [s.cao_id] : escolhidos ?? []
+    if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
     setAGuardar(true); setErro(null)
     try {
       const cat = s.categoria
@@ -132,7 +139,6 @@ export default function FitnessForm() {
       const feito = estado === 'realizado'
       const ehTreino = cat === 'treino'
       const dados = {
-        cao_id: s.cao_id,
         data: s.data,
         estado,
         categoria: cat,
@@ -145,12 +151,14 @@ export default function FitnessForm() {
         nota: cat === 'tecnica' && estado !== 'cancelado' ? texto(s.nota) : null,
         motivo: estado === 'cancelado' ? texto(s.motivo) : null,
       }
+      // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
+      for (const caoDoRegisto of paraCaes) {
       let id = s.id
       if (id) {
-        const { error } = await supabase.from('sessoes_fitness').update(dados).eq('id', id)
+        const { error } = await supabase.from('sessoes_fitness').update({ ...dados, cao_id: caoDoRegisto }).eq('id', id)
         if (error) throw error
       } else {
-        const { data, error } = await supabase.from('sessoes_fitness').insert(dados).select('id').single()
+        const { data, error } = await supabase.from('sessoes_fitness').insert({ ...dados, cao_id: caoDoRegisto }).select('id').single()
         if (error) throw error
         id = data.id as string
       }
@@ -165,7 +173,8 @@ export default function FitnessForm() {
         })))
         if (e2) throw e2
       }
-      navegar(`/agility/${s.cao_id}/semana?s=${segundaDe(s.data)}`)
+      }
+      navegar(paraCaes.length > 1 ? (s.data === hoje ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(s.data)}`) : `/agility/${paraCaes[0]}/semana?s=${segundaDe(s.data)}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -249,12 +258,13 @@ export default function FitnessForm() {
       <form className="formulario" onSubmit={guardar}>
         <section className="cartao formulario">
           <div className="duas-colunas">
-            <label>Cão *
-              <select required value={s.cao_id} onChange={(e) => mudar('cao_id', e.target.value)}>
-                <option value="" disabled>Escolher…</option>
-                {caes.filter((c) => c.ativo || c.id === s.cao_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-              </select>
-            </label>
+            {s.id ? (
+              <label>Cão *
+                <select required value={s.cao_id} onChange={(e) => mudar('cao_id', e.target.value)}>
+                  {caes.filter((c) => c.ativo || c.id === s.cao_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </select>
+              </label>
+            ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} cor="fitness" />}
             <label>Data *
               <input type="date" required value={s.data} onChange={(e) => mudarData(e.target.value)} />
             </label>

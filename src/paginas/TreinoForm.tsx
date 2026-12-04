@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
+import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
+import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
 import { descendentes, nomeCaminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO, segundaDe } from '../lib/datas'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type Competencia, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
@@ -104,13 +105,18 @@ export default function TreinoForm() {
     supabase.from('anexos').select('*').eq('treino_agility_id', tid).order('criado_em').then(({ data }) => setAnexos(data ?? []))
   }, [tid])
 
-  // Se só há um cão ativo, escolhe-o logo.
+  // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
+  const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
   useEffect(() => {
-    if (t && !t.cao_id && caes) {
-      const ativos = caes.filter((c) => c.ativo)
-      if (ativos.length === 1) setT({ ...t, cao_id: ativos[0].id })
-    }
-  }, [caes, t])
+    if (tid || !caes || escolhidos) return
+    const ids = caesIniciais(caes, params.get('cao'))
+    setEscolhidos(ids)
+    setT((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
+  }, [tid, caes, escolhidos, params])
+  const mudarEscolhidos = (ids: string[]) => {
+    setEscolhidos(ids)
+    setT((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
+  }
 
   // Liberta as pré-visualizações das fotografias quando se sai da página
   const previas = useRef<string[]>([])
@@ -166,7 +172,8 @@ export default function TreinoForm() {
   async function guardar(e: FormEvent) {
     e.preventDefault()
     if (!utilizador || !t) return
-    if (!t.cao_id) return setErro('Escolha o cão.')
+    const paraCaes = t.id ? [t.cao_id] : escolhidos ?? []
+    if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
     setAGuardar(true); setErro(null)
     try {
       const cat = t.categoria
@@ -175,7 +182,6 @@ export default function TreinoForm() {
       const realizado = estado === 'realizado' && cat === 'treino'
       const escolhas = cat === 'treino' ? comps : []
       const dados = {
-        cao_id: t.cao_id,
         data: t.data,
         estado,
         categoria: cat,
@@ -192,12 +198,18 @@ export default function TreinoForm() {
         observacoes: texto(t.observacoes),
         proxima_sessao: texto(t.proxima_sessao),
       }
+      // Fotografias novas: enviadas uma vez e ligadas a cada cão escolhido
+      const caminhosNovos: string[] = []
+      for (const f of fotosNovas) caminhosNovos.push(await enviarFoto(utilizador.id, 'treinos', f.ficheiro))
+
+      // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
+      for (const caoDoRegisto of paraCaes) {
       let id = t.id
       if (id) {
-        const { error } = await supabase.from('treinos_agility').update(dados).eq('id', id)
+        const { error } = await supabase.from('treinos_agility').update({ ...dados, cao_id: caoDoRegisto }).eq('id', id)
         if (error) throw error
       } else {
-        const { data, error } = await supabase.from('treinos_agility').insert(dados).select('id').single()
+        const { data, error } = await supabase.from('treinos_agility').insert({ ...dados, cao_id: caoDoRegisto }).select('id').single()
         if (error) throw error
         id = data.id as string
       }
@@ -231,20 +243,18 @@ export default function TreinoForm() {
         if (e4) throw e4
       }
 
-      // Anexos removidos
+      if (caminhosNovos.length) {
+        const { error } = await supabase.from('anexos').insert(caminhosNovos.map((caminho) => ({ tipo: 'foto' as const, caminho, treino_agility_id: id })))
+        if (error) throw error
+      }
+      }
+      // Anexos removidos (o ficheiro só sai se mais nenhum treino o usar)
       for (const a of removidos) {
         const { error } = await supabase.from('anexos').delete().eq('id', a.id)
         if (error) throw error
-        await apagarFoto(a.caminho)
+        await apagarFotoSeLivre(a.caminho)
       }
-      // Fotografias novas
-      const novos: { tipo: 'foto'; caminho: string; treino_agility_id: string }[] = []
-      for (const f of fotosNovas) novos.push({ tipo: 'foto', caminho: await enviarFoto(utilizador.id, 'treinos', f.ficheiro), treino_agility_id: id })
-      if (novos.length) {
-        const { error } = await supabase.from('anexos').insert(novos)
-        if (error) throw error
-      }
-      navegar(`/agility/${t.cao_id}/semana?s=${segundaDe(t.data)}`)
+      navegar(paraCaes.length > 1 && t.data === hoje ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(t.data)}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -256,7 +266,7 @@ export default function TreinoForm() {
     const fotos = anexos.map((a) => a.caminho)
     const { error } = await supabase.from('treinos_agility').delete().eq('id', t.id)
     if (error) return setErro(traduzirErro(error))
-    for (const c of fotos) await apagarFoto(c)
+    for (const c of fotos) await apagarFotoSeLivre(c)
     navegar(voltarPara)
   }
 
@@ -270,12 +280,13 @@ export default function TreinoForm() {
       <form className="formulario" onSubmit={guardar}>
         <section className="cartao formulario">
           <div className="duas-colunas">
-            <label>Cão *
-              <select required value={t.cao_id} onChange={(e) => mudar('cao_id', e.target.value)}>
-                <option value="" disabled>Escolher…</option>
-                {caes.filter((c) => c.ativo || c.id === t.cao_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-              </select>
-            </label>
+            {t.id ? (
+              <label>Cão *
+                <select required value={t.cao_id} onChange={(e) => mudar('cao_id', e.target.value)}>
+                  {caes.filter((c) => c.ativo || c.id === t.cao_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </select>
+              </label>
+            ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} />}
             <label>Data *
               <input type="date" required value={t.data} onChange={(e) => mudarData(e.target.value)} />
             </label>
