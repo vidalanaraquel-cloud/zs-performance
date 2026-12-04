@@ -447,3 +447,7 @@ textarea { resize: vertical; }
 .lista-plataformas .caixa { display: flex; align-items: center; gap: 6px; font-weight: 400; white-space: nowrap; }
 .acrescentar-plataforma { display: flex; gap: 10px; margin-top: 14px; }
 .acrescentar-plataforma input { flex: 1; }
+.escolher-plataformas { margin-top: 8px; }
+.barra-plataformas { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9px; border: 1px dashed var(--fitness); background: #fff; color: var(--suave); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.barra-plataformas.com-escolha { border-style: solid; color: var(--fitness-escuro); font-weight: 600; }
+.chips.plataformas .link, .chips.plataformas .mudar-lista { font-size: 13px; align-self: center; margin-left: 6px; }
