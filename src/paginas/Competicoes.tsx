@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
-import { porAcontecer, type Competicao } from '../lib/tipos'
+import { porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { ResumoCompeticao, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
 import { IcMais, IcVoltar } from '../componentes/Icones'
@@ -36,11 +36,38 @@ export default function Competicoes() {
   const limpas = mangas.filter((m) => !m.eliminado && penalizacao(m) === 0).length
   const excelentes = mangas.filter((m) => m.qualificacao?.startsWith('excelente')).length
   const eliminados = mangas.filter((m) => m.eliminado).length
-  // Um toque para marcar que já se inscreveu
-  async function marcarInscrita(c: Competicao) {
-    const { error } = await supabase.from('competicoes').update({ estado: 'inscrita' }).eq('id', c.id)
+  // Um toque no visto: inscrita (ou volta a planeada), em todos os dias do evento ainda por acontecer
+  async function alternarInscrita(dias: Competicao[]) {
+    const alvo = dias.filter((d) => porAcontecer(d.estado))
+    const novo: EstadoCompeticao = alvo.every((d) => d.estado === 'inscrita') ? 'planeada' : 'inscrita'
+    const ids = alvo.map((d) => d.id)
+    const { error } = await supabase.from('competicoes').update({ estado: novo }).in('id', ids)
     if (error) return setErro(traduzirErro(error))
-    setProvas((ps) => (ps ?? []).map((x) => (x.id === c.id ? { ...x, estado: 'inscrita' } : x)))
+    setProvas((ps) => (ps ?? []).map((x) => (ids.includes(x.id) ? { ...x, estado: novo } : x)))
+  }
+  /** Junta os dias do mesmo evento (o mesmo fim de semana de provas) e o mesmo cão. */
+  function agrupar(l: Competicao[]): Competicao[][] {
+    const grupos = new Map<string, Competicao[]>()
+    for (const p of l) {
+      const chave = p.evento_id ? `${p.evento_id}-${p.cao_id}` : p.id
+      grupos.set(chave, [...(grupos.get(chave) ?? []), p])
+    }
+    return [...grupos.values()]
+  }
+  function Grupo({ dias }: { dias: Competicao[] }) {
+    const inscrita = dias.every((d) => d.estado === 'inscrita')
+    return (
+      <div className="grupo-prova">
+        <button type="button" className={`visto ${inscrita ? 'feito' : ''}`} aria-pressed={inscrita} onClick={() => alternarInscrita(dias)}
+          title={inscrita ? 'Inscrita (toque para desfazer)' : 'Toque quando se inscrever'}>
+          <span className="visto-caixa">{inscrita ? '✓' : ''}</span>
+          <span className="visto-texto">{inscrita ? 'Inscrita' : 'Inscrever'}</span>
+        </button>
+        <div className="lista-treinos grupo-dias">
+          {dias.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />)}
+        </div>
+      </div>
+    )
   }
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
   const novaLigacao = `/agility/competicao/nova${filtroCao ? `?cao=${filtroCao}` : ''}`
@@ -90,13 +117,8 @@ export default function Competicoes() {
 
           <section className="secao">
             <h2>Próximas provas</h2>
-            {proximas.length === 0 ? <Vazio titulo="Sem provas marcadas" texto="Ponha aqui todas as provas que pretende fazer (por exemplo, o calendário do ano). Quando se inscrever, toque em ✓ Inscrevi-me." acao={<LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Marcar prova</LinkBotao>} /> : (
-              <div className="lista-treinos">{proximas.map((p) => (
-                <div key={p.id} className="linha-prova">
-                  <ResumoCompeticao c={p} cao={caoDe(p.cao_id)} mostrarCao={!filtroCao} />
-                  {p.estado === 'planeada' && <button type="button" className="botao botao-secundario pequeno visto" onClick={() => marcarInscrita(p)}>✓ Inscrevi-me</button>}
-                </div>
-              ))}</div>
+            {proximas.length === 0 ? <Vazio titulo="Sem provas marcadas" texto="Ponha aqui todas as provas que pretende fazer (por exemplo, o calendário do ano). Quando se inscrever, toque no visto ao lado da prova." acao={<LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Marcar prova</LinkBotao>} /> : (
+              <div className="lista-treinos">{agrupar(proximas).map((g) => <Grupo key={g[0].id} dias={g} />)}</div>
             )}
           </section>
 

@@ -374,3 +374,10 @@ textarea { resize: vertical; }
 .dia-prova.planeada { opacity: .45; }
 .linha-prova { display: flex; flex-direction: column; gap: 6px; }
 .linha-prova .visto { align-self: flex-start; }
+.grupo-prova { display: flex; gap: 10px; align-items: stretch; }
+.grupo-dias { flex: 1; min-width: 0; }
+.visto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 64px; flex-shrink: 0; border: 1.5px dashed #cbd5e1; background: #fff; border-radius: 12px; padding: 8px 4px; color: var(--suave); font-size: 12px; font-weight: 600; }
+.visto-caixa { width: 26px; height: 26px; border-radius: 8px; border: 2px solid #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff; }
+.visto.feito { border-style: solid; border-color: #f59e0b; color: #92400e; background: #fffbeb; }
+.visto.feito .visto-caixa { background: #f59e0b; border-color: #f59e0b; }
+.linha-data { display: flex; gap: 10px; align-items: center; }

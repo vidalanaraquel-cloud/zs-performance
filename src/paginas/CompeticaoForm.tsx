@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { useCaes } from '../lib/dados'
-import { hojeISO } from '../lib/datas'
+import { hojeISO, somarDias } from '../lib/datas'
 import {
   CATEGORIAS, GRAUS, NOMES_ESTADO_COMPETICAO, OBSTACULOS_FALTA, naoAconteceu, porAcontecer, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, TIPOS_PROVA,
   type Anexo, type Competicao, type EstadoCompeticao, type Manga, type Qualificacao, type TipoManga,
@@ -167,6 +167,8 @@ export default function CompeticaoForm() {
     const data = params.get('data') ?? hoje
     return { cao_id: params.get('cao') ?? '', data, estado: data < hoje ? 'realizada' : 'planeada' }
   })())
+  // Numa prova nova, pode ter vários dias (ex.: sexta, sábado e domingo)
+  const [datasExtra, setDatasExtra] = useState<string[]>([])
   const [mangas, setMangas] = useState<MangaRascunho[]>(cid ? [] : [novaManga('agility', 0), novaManga('jumping', 1)])
   const [anexos, setAnexos] = useState<Anexo[]>([])
   const [removidos, setRemovidos] = useState<Anexo[]>([])
@@ -224,6 +226,8 @@ export default function CompeticaoForm() {
     if (data < hoje && porAcontecer(estado)) estado = 'realizada'
     setC({ ...c, data, estado })
   }
+  // Prova nova para hoje ou para o futuro: fica Planeada e pode ter vários dias
+  const futura = !c.id && c.data >= hoje
   const voltarPara = c.cao_id ? `/agility/competicoes?cao=${c.cao_id}` : '/agility/competicoes'
   const mudarManga = (chave: string, d: Partial<Manga>) => setMangas(mangas.map((m) => (m.chave === chave ? { ...m, ...d } : m)))
 
@@ -244,7 +248,7 @@ export default function CompeticaoForm() {
       const dados = {
         cao_id: c.cao_id,
         data: c.data,
-        estado: c.estado,
+        estado: futura ? 'planeada' as const : c.estado,
         nome: texto(c.nome),
         local: texto(c.local),
         organizador: texto(c.organizador),
@@ -260,10 +264,23 @@ export default function CompeticaoForm() {
       if (id) {
         const { error } = await supabase.from('competicoes').update(dados).eq('id', id)
         if (error) throw error
+        // Os outros dias do mesmo evento ficam com o mesmo nome, organização, local e tipo
+        if (c.evento_id) {
+          const { error: e0 } = await supabase.from('competicoes')
+            .update({ nome: dados.nome, local: dados.local, organizador: dados.organizador, tipo_prova: dados.tipo_prova })
+            .eq('evento_id', c.evento_id).neq('id', id)
+          if (e0) throw e0
+        }
       } else {
-        const { data, error } = await supabase.from('competicoes').insert(dados).select('id').single()
+        const evento_id = crypto.randomUUID()
+        const { data, error } = await supabase.from('competicoes').insert({ ...dados, evento_id }).select('id').single()
         if (error) throw error
         id = data.id as string
+        const outros = futura ? Array.from(new Set(datasExtra.filter((d) => d && d !== c.data))) : []
+        if (outros.length) {
+          const { error: e0 } = await supabase.from('competicoes').insert(outros.map((d) => ({ ...dados, data: d, estado: d < hoje ? 'realizada' : 'planeada', evento_id })))
+          if (e0) throw e0
+        }
       }
 
       // Mangas: só se guardam numa prova realizada (as vazias ficam de fora)
@@ -314,7 +331,7 @@ export default function CompeticaoForm() {
     navegar(voltarPara)
   }
 
-  const titulo = !c.id ? (c.estado === 'realizada' ? 'Registar prova' : 'Marcar prova') : c.estado === 'planeada' ? 'Prova planeada' : c.estado === 'inscrita' ? 'Prova inscrita' : c.estado === 'realizada' ? 'Prova realizada' : c.estado === 'nao_foi' ? 'Não fui a esta prova' : 'Prova cancelada'
+  const titulo = !c.id ? (futura ? 'Nova prova' : 'Registar prova') : c.estado === 'planeada' ? 'Prova planeada' : c.estado === 'inscrita' ? 'Prova inscrita' : c.estado === 'realizada' ? 'Prova realizada' : c.estado === 'nao_foi' ? 'Não fui a esta prova' : 'Prova cancelada'
 
   return (
     <div className="pagina estreita">
@@ -330,10 +347,22 @@ export default function CompeticaoForm() {
                 {caes.filter((x) => x.ativo || x.id === c.cao_id).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
               </select>
             </label>
-            <label>Data *
+            <label>{futura ? (datasExtra.length ? '1.º dia *' : 'Data *') : 'Data *'}
               <input type="date" required value={c.data} onChange={(e) => mudarData(e.target.value)} />
             </label>
           </div>
+          {futura ? (
+            <div className="campo">
+              {datasExtra.map((d, k) => (
+                <div key={k} className="linha-data">
+                  <input type="date" value={d} min={hoje} onChange={(e) => setDatasExtra(datasExtra.map((x, y) => (y === k ? e.target.value : x)))} aria-label={`Dia ${k + 2}`} />
+                  <button type="button" className="link perigo" onClick={() => setDatasExtra(datasExtra.filter((_, y) => y !== k))}>Tirar</button>
+                </div>
+              ))}
+              <button type="button" className="link" onClick={() => setDatasExtra([...datasExtra, somarDias(datasExtra[datasExtra.length - 1] || c.data, 1)])}>+ Acrescentar outro dia</button>
+              <p className="detalhe">Fica como <strong>Planeada</strong>. Quando se inscrever, toque no visto ao lado da prova, na lista.</p>
+            </div>
+          ) : (
           <fieldset>
             <legend>Estado</legend>
             <div className="segmentos" role="radiogroup">
@@ -350,6 +379,7 @@ export default function CompeticaoForm() {
               <p className="detalhe">Já competiu? Toque em <strong>Realizada</strong> para registar os resultados.</p>
             )}
           </fieldset>
+          )}
         </section>
 
         {!naoAconteceu(c.estado) && (
