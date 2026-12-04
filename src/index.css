@@ -337,3 +337,28 @@ textarea { resize: vertical; }
   .cabecalho-pagina .acoes { width: 100%; }
   .cabecalho-pagina .acoes .botao { flex: 1; }
 }
+
+/* ===================== Competições (etapa 3) ===================== */
+.estado-inscrita.etiqueta { background: #fef3c7; color: #92400e; }
+.estado-realizada.etiqueta { background: #dcfce7; color: #166534; }
+.estado-cancelada.etiqueta { background: #f1f5f9; color: var(--suave); text-decoration: line-through; }
+.resumo-treino.estado-cancelada { opacity: .6; }
+.segmentos .seg-inscrita.ativo { color: #92400e; }
+.segmentos .seg-realizada.ativo { color: #166534; }
+.segmentos .seg-cancelada.ativo { color: var(--texto); }
+.resumo-competicao { background: #fffbeb; }
+.resumo-competicao:hover { background: #fef3c7; }
+.icone-prova { display: inline-flex; color: #b45309; }
+.resumo-mangas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: #334155; }
+.resumo-mangas strong { margin-right: 4px; }
+.cartao-manga { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; background: #fcfcfd; }
+.cartao-manga h3 { font-size: 16px; margin: 0; }
+.quatro-colunas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.link.perigo { color: var(--perigo); }
+.filtros-caes { margin-bottom: 16px; }
+.dia-prova { display: inline-flex; line-height: 0; }
+.dia.hoje .dia-prova { color: #fff !important; }
+.links-dia { display: flex; gap: 12px; }
+@media (max-width: 760px) {
+  .quatro-colunas { grid-template-columns: 1fr 1fr; }
+}

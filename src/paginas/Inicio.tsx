@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { NOMES_AREA, type Cao, type Objetivo, type Treino } from '../lib/tipos'
+import { NOMES_AREA, type Cao, type Competicao, type Objetivo, type Treino } from '../lib/tipos'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
 import { ResumoTreino } from '../componentes/Treinos'
-import { formatarData, numeroSemana, semanaAtual } from '../lib/datas'
+import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
+import { formatarData, hojeISO, numeroSemana, semanaAtual } from '../lib/datas'
 import { FotoCao, Vazio } from '../componentes/Comuns'
-import { IcAgility, IcAlvo, IcEvolucao, IcFitness } from '../componentes/Icones'
+import { IcAgility, IcAlvo, IcEvolucao, IcFitness, IcTrofeu } from '../componentes/Icones'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -22,6 +23,8 @@ export default function Inicio() {
   const [treinosSemana, setTreinosSemana] = useState<Treino[] | null>(null)
   const [recentes, setRecentes] = useState<Treino[] | null>(null)
   const competencias = useCompetencias()
+  const [provasSemana, setProvasSemana] = useState<Competicao[]>([])
+  const [proximas, setProximas] = useState<Competicao[] | null>(null)
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('ativo', true).order('criado_em').then(({ data }) => setCaes(data ?? []))
@@ -30,6 +33,10 @@ export default function Inicio() {
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
     supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').neq('categoria', 'descanso').order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(5)
       .then(({ data }) => setRecentes((data as Treino[]) ?? []))
+    supabase.from('competicoes').select('*').gte('data', inicioSemana).lte('data', fimSemana).neq('estado', 'cancelada')
+      .then(({ data }) => setProvasSemana((data as Competicao[]) ?? []))
+    supabase.from('competicoes').select(SELECAO_COMPETICAO).eq('estado', 'inscrita').gte('data', hojeISO()).order('data').limit(5)
+      .then(({ data }) => setProximas((data as Competicao[]) ?? []))
   }, [inicioSemana, fimSemana])
 
   const nomeCao = (id: string | null) => caes?.find((c) => c.id === id)?.nome
@@ -54,6 +61,9 @@ export default function Inicio() {
               <span className="dia-pontos">
                 {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso').map((t) => (
                   <span key={t.id} className={`dia-ponto ${t.estado}`} style={{ background: t.estado === 'realizado' ? caoDe(t.cao_id)?.cor_calendario : undefined, borderColor: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: ${t.estado}`} />
+                ))}
+                {provasSemana.filter((p) => p.data === d.iso).map((p) => (
+                  <span key={p.id} className="dia-prova" style={{ color: caoDe(p.cao_id)?.cor_calendario }} title={`${nomeCao(p.cao_id)}: ${tituloProva(p)}`}><IcTrofeu tamanho={12} /></span>
                 ))}
               </span>
             </div>
@@ -133,8 +143,15 @@ export default function Inicio() {
           )}
         </section>
         <section className="cartao painel">
-          <h2>Próximas competições</h2>
-          <Vazio titulo="Sem competições marcadas" texto="O registo de competições chega na etapa 3." />
+          <div className="cabecalho-secao">
+            <h2><IcTrofeu tamanho={20} /> Próximas competições</h2>
+            <Link to="/agility/competicoes" className="link">Ver todas</Link>
+          </div>
+          {proximas === null ? null : proximas.length === 0 ? (
+            <Vazio titulo="Sem competições marcadas" acao={<Link to="/agility/competicao/nova" className="botao botao-agility pequeno">Marcar prova</Link>} />
+          ) : (
+            <div className="lista-treinos">{proximas.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao />)}</div>
+          )}
         </section>
         <section className="cartao painel largo">
           <h2>Atividade recente</h2>

@@ -21,3 +21,4 @@ export const IcDiario = ({ tamanho }: P) => (<svg {...base(tamanho)}><path d="M6
 export const IcSeguinte = ({ tamanho }: P) => (<svg {...base(tamanho)}><path d="m9 5 7 7-7 7" /></svg>)
 export const IcRelogio = ({ tamanho }: P) => (<svg {...base(tamanho)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>)
 export const IcTransferir = ({ tamanho }: P) => (<svg {...base(tamanho)}><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg>)
+export const IcTrofeu = ({ tamanho }: P) => (<svg {...base(tamanho)}><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" /><path d="M8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3" /><path d="M12 13v3.5M8.5 20h7M9.5 20l.5-3.5h4l.5 3.5" /></svg>)

@@ -14,11 +14,17 @@ import Definicoes from './paginas/Definicoes'
 import SemanaCao from './paginas/SemanaCao'
 import Diario from './paginas/Diario'
 import TreinoForm from './paginas/TreinoForm'
+import Competicoes from './paginas/Competicoes'
+import CompeticaoForm from './paginas/CompeticaoForm'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
   const { search } = useLocation()
   return <TreinoForm key={search} />
+}
+function NovaCompeticao() {
+  const { search } = useLocation()
+  return <CompeticaoForm key={search} />
 }
 
 function Rotas() {
@@ -36,6 +42,9 @@ function Rotas() {
         <Route path="agility/diario" element={<Diario />} />
         <Route path="agility/treino/novo" element={<NovoTreino />} />
         <Route path="agility/treino/:tid" element={<TreinoForm />} />
+        <Route path="agility/competicoes" element={<Competicoes />} />
+        <Route path="agility/competicao/nova" element={<NovaCompeticao />} />
+        <Route path="agility/competicao/:cid" element={<CompeticaoForm key="editar" />} />
         <Route path="agility/:id/semana" element={<SemanaCao />} />
         <Route path="agility/:id" element={<CaoPerfil />} />
         <Route path="agility/:id/editar" element={<CaoForm />} />

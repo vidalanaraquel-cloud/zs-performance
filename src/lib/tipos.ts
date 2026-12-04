@@ -80,6 +80,7 @@ export type Anexo = {
   caminho: string
   legenda: string | null
   treino_agility_id: string | null
+  competicao_id?: string | null
 }
 
 export type SemanaAgility = {
@@ -90,3 +91,54 @@ export type SemanaAgility = {
   notas: string | null
 }
 
+
+// ===================== COMPETIÇÕES (etapa 3) =====================
+export type EstadoCompeticao = 'inscrita' | 'realizada' | 'cancelada'
+export const NOMES_ESTADO_COMPETICAO: Record<EstadoCompeticao, string> = { inscrita: 'Inscrita', realizada: 'Realizada', cancelada: 'Cancelada' }
+
+export const TIPOS_PROVA = ['Oficial', 'Campeonato', 'Seleção', 'Open / Treino de competição']
+export const GRAUS = ['1', '2', '3']
+export const CATEGORIAS = ['XS', 'S', 'M', 'I', 'L']
+
+export type TipoManga = 'agility' | 'jumping' | 'outra'
+export const NOMES_TIPO_MANGA: Record<TipoManga, string> = { agility: 'Agility', jumping: 'Jumping', outra: 'Outra' }
+
+export type Qualificacao = 'excelente' | 'muito_bom' | 'bom' | 'nao_classificado'
+export const NOMES_QUALIFICACAO: Record<Qualificacao, string> = { excelente: 'Excelente', muito_bom: 'Muito Bom', bom: 'Bom', nao_classificado: 'Não classificado' }
+
+export type Manga = {
+  id?: string
+  ordem: number
+  tipo: TipoManga
+  nome: string | null
+  juiz: string | null
+  faltas: number | null
+  recusas: number | null
+  eliminado: boolean
+  tempo: number | null
+  tsp: number | null
+  lugar: number | null
+  participantes: number | null
+  qualificacao: Qualificacao | null
+  estrelas: number | null
+  nota: string | null
+}
+
+export type Competicao = {
+  id: string
+  cao_id: string
+  data: string
+  estado: EstadoCompeticao
+  nome: string | null
+  local: string | null
+  organizador: string | null
+  tipo_prova: string | null
+  grau: string | null
+  categoria: string | null
+  estrelas: number | null
+  correu_bem: string | null
+  correu_menos_bem: string | null
+  notas: string | null
+  criado_em: string
+  competicao_mangas?: Manga[]
+}
