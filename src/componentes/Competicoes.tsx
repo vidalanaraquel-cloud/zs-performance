@@ -11,11 +11,11 @@ export const SELECAO_COMPETICAO = '*, competicao_mangas(*)'
 
 const num = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',')
 
-/** Penalização de percurso de uma manga: 5 por falta e 5 por recusa. */
+/** Penalização total de uma manga: 5 por falta, 5 por recusa e a penalização por excesso de tempo (se houve). */
 export function penalizacao(m: Manga): number | null {
   if (m.eliminado) return null
-  if (m.faltas == null && m.recusas == null) return null
-  return (m.faltas ?? 0) * 5 + (m.recusas ?? 0) * 5
+  if (m.faltas == null && m.recusas == null && m.penalizacao_tempo == null) return null
+  return (m.faltas ?? 0) * 5 + (m.recusas ?? 0) * 5 + Number(m.penalizacao_tempo ?? 0)
 }
 
 export const nomeManga = (m: Manga) => (m.tipo === 'outra' ? m.nome || `Outra${m.outra_de ? ` de ${NOMES_TIPO_MANGA[m.outra_de]}` : ''}` : NOMES_TIPO_MANGA[m.tipo])
