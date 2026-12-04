@@ -58,6 +58,7 @@ export default function Agility() {
           <div className="acoes">
             <LinkBotao para={`/agility/competicoes${sufixo}`} cor="secundario"><IcTrofeu tamanho={18} /> Competições</LinkBotao>
             <LinkBotao para={`/agility/diario${sufixo}`} cor="secundario"><IcDiario tamanho={18} /> Diário de treinos</LinkBotao>
+            <LinkBotao para="/agility/grids" cor="secundario">Grids</LinkBotao>
             <LinkBotao para={novoTreino}><IcMais tamanho={18} /> Registar treino</LinkBotao>
           </div>
         )}
