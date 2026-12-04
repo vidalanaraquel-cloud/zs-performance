@@ -3,9 +3,10 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
 import { diasDaSemana, formatarData, hojeISO, numeroSemana, segundaDe, somarDias } from '../lib/datas'
-import type { Cao, SemanaAgility, Treino } from '../lib/tipos'
+import type { Cao, Competicao, SemanaAgility, Treino } from '../lib/tipos'
 import { Carregando, Erro, FotoCao, LinkBotao, traduzirErro } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
+import { ResumoCompeticao, SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { IcDiario, IcMais, IcSeguinte, IcVoltar } from '../componentes/Icones'
 
 export default function SemanaCao() {
@@ -18,6 +19,7 @@ export default function SemanaCao() {
   const [cao, setCao] = useState<Cao | null>(null)
   const [treinos, setTreinos] = useState<Treino[] | null>(null)
   const [semana, setSemana] = useState<SemanaAgility | null>(null)
+  const [provas, setProvas] = useState<Competicao[]>([])
   const [objetivos, setObjetivos] = useState('')
   const [estadoGravacao, setEstadoGravacao] = useState<'' | 'a-guardar' | 'guardado'>('')
   const [erro, setErro] = useState<string | null>(null)
@@ -36,6 +38,8 @@ export default function SemanaCao() {
         if (error) setErro(traduzirErro(error))
         setTreinos((data as Treino[]) ?? [])
       })
+    supabase.from('competicoes').select(SELECAO_COMPETICAO).eq('cao_id', id!).gte('data', segunda).lte('data', somarDias(segunda, 6)).order('data')
+      .then(({ data }) => setProvas((data as Competicao[]) ?? []))
     supabase.from('semanas_agility').select('*').eq('cao_id', id!).eq('semana_inicio', segunda).maybeSingle().then(({ data }) => {
       setSemana(data)
       setObjetivos(data?.objetivos ?? '')
@@ -113,14 +117,19 @@ export default function SemanaCao() {
         <div className="dias-semana">
           {dias.map((d) => {
             const doDia = treinos.filter((t) => t.data === d.iso)
+            const provasDia = provas.filter((p) => p.data === d.iso)
             return (
               <section key={d.iso} className={`cartao dia-semana ${d.hoje ? 'hoje' : ''}`}>
                 <div className="dia-cabecalho">
                   <span className="dia-semana-nome">{d.dia} <span className="detalhe">{formatarData(d.iso).slice(0, 5)}</span>{d.hoje && <span className="etiqueta">Hoje</span>}</span>
-                  <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear para ${d.dia}`}>+ Planear</Link>
+                  <span className="links-dia">
+                    <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear para ${d.dia}`}>+ Planear</Link>
+                    <Link to={`/agility/competicao/nova?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Prova em ${d.dia}`}>+ Prova</Link>
+                  </span>
                 </div>
-                {doDia.length === 0 ? <p className="detalhe sem-treino">Sem treino</p> : (
+                {doDia.length + provasDia.length === 0 ? <p className="detalhe sem-treino">Sem treino</p> : (
                   <div className="lista-treinos">
+                    {provasDia.map((p) => <ResumoCompeticao key={p.id} c={p} mostrarData={false} />)}
                     {doDia.map((t) => <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
                   </div>
                 )}
