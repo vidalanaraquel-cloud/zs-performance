@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { NOMES_AREA, type Cao, type Competicao, type Objetivo, type SessaoFitness, type Treino } from '../lib/tipos'
-import { proximoModelo, SELECAO_FITNESS, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS } from '../lib/fitness'
 import { ResumoFitness } from '../componentes/Fitness'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
 import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
-import { formatarData, hojeISO, numeroSemana, semanaAtual } from '../lib/datas'
-import { FotoCao, Vazio } from '../componentes/Comuns'
-import { IcAgility, IcAlvo, IcEvolucao, IcFitness, IcTrofeu } from '../componentes/Icones'
+import { formatarData, hojeISO, idade, numeroSemana, semanaAtual } from '../lib/datas'
+import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
+import { IcAlvo, IcMais, IcTrofeu } from '../componentes/Icones'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -20,43 +20,77 @@ export default function Inicio() {
   const semana = semanaAtual()
   const inicioSemana = semana[0].iso
   const fimSemana = semana[6].iso
+  const hoje = hojeISO()
   const [caes, setCaes] = useState<Cao[] | null>(null)
   const [objetivos, setObjetivos] = useState<Objetivo[] | null>(null)
   const [treinosSemana, setTreinosSemana] = useState<Treino[] | null>(null)
-  const [recentes, setRecentes] = useState<Treino[] | null>(null)
   const competencias = useCompetencias()
   const [provasSemana, setProvasSemana] = useState<Competicao[]>([])
   const [proximas, setProximas] = useState<Competicao[] | null>(null)
   const [fitnessSemana, setFitnessSemana] = useState<SessaoFitness[]>([])
-  const [fitnessFeito, setFitnessFeito] = useState<Pick<SessaoFitness, 'cao_id' | 'modelo_id' | 'estado'>[]>([])
-  const { modelos } = useProgramas()
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('ativo', true).order('criado_em').then(({ data }) => setCaes(data ?? []))
     supabase.from('objetivos').select('*').eq('estado', 'ativo').order('data_alvo', { nullsFirst: false }).limit(6).then(({ data }) => setObjetivos(data ?? []))
     supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
-    supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').neq('categoria', 'descanso').order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(5)
-      .then(({ data }) => setRecentes((data as Treino[]) ?? []))
-    supabase.from('competicoes').select('*').gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['planeada', 'inscrita', 'realizada'])
+    supabase.from('competicoes').select(SELECAO_COMPETICAO).gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['planeada', 'inscrita', 'realizada'])
       .then(({ data }) => setProvasSemana((data as Competicao[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).in('estado', ['planeada', 'inscrita']).gte('data', hojeISO()).order('data').limit(5)
       .then(({ data }) => setProximas((data as Competicao[]) ?? []))
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setFitnessSemana((data as SessaoFitness[]) ?? []))
-    supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('estado', 'realizado').eq('categoria', 'treino')
-      .then(({ data }) => setFitnessFeito(data ?? []))
   }, [inicioSemana, fimSemana])
 
   const nomeCao = (id: string | null) => caes?.find((c) => c.id === id)?.nome
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
-  const planeados = (treinosSemana ?? []).filter((t) => t.estado === 'planeado' && t.categoria !== 'descanso')
-  const realizados = (treinosSemana ?? []).filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso')
-  const fitnessPlaneado = fitnessSemana.filter((f) => f.estado === 'planeado' && f.categoria !== 'descanso')
 
   return (
     <div className="pagina">
-      <h1 className="titulo-pagina">{saudacao()}, Ana</h1>
+      <h1 className="titulo-pagina">A Team</h1>
+      <p className="subtitulo">{saudacao()}, Ana! Toque num cão para ver tudo dele.</p>
+
+      {caes === null || treinosSemana === null ? <Carregando /> : caes.length === 0 ? (
+        <Vazio titulo="Ainda não tem cães registados" texto="Comece por criar o perfil do Zybú e do Otto." acao={<LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Criar o primeiro cão</LinkBotao>} />
+      ) : (
+        <div className="grelha-equipa">
+          {caes.map((c) => {
+            const treinosHoje = treinosSemana.filter((t) => t.cao_id === c.id && t.data === hoje && t.estado !== 'cancelado')
+            const fitnessHoje = fitnessSemana.filter((f) => f.cao_id === c.id && f.data === hoje && f.estado !== 'cancelado')
+            const provasHoje = provasSemana.filter((p) => p.cao_id === c.id && p.data === hoje)
+            const nada = treinosHoje.length + fitnessHoje.length + provasHoje.length === 0
+            return (
+              <section key={c.id} className="cartao cao-equipa" style={{ borderTopColor: c.cor_calendario }}>
+                <Link to={`/agility/${c.id}`} className="cao-equipa-topo">
+                  <FotoCao caminho={c.foto_caminho} nome={c.nome} tamanho={88} />
+                  <div>
+                    <h2 style={{ color: c.cor_calendario }}>{c.nome}</h2>
+                    <p className="detalhe">{[c.raca, idade(c.data_nascimento)].filter(Boolean).join(' · ') || 'Sem detalhes ainda'}</p>
+                    {c.grau_competicao && <span className="etiqueta">{c.grau_competicao}</span>}
+                    {c.categoria_competicao && <span className="etiqueta">{c.categoria_competicao}</span>}
+                  </div>
+                </Link>
+                <div className="cao-equipa-hoje">
+                  <h3>Hoje</h3>
+                  {nada ? <p className="detalhe">Nada registado nem planeado.</p> : (
+                    <div className="lista-treinos">
+                      {treinosHoje.map((t) => <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
+                      {fitnessHoje.map((f) => <ResumoFitness key={f.id} s={f} mostrarData={false} />)}
+                      {provasHoje.map((p) => <ResumoCompeticao key={p.id} c={p} mostrarData={false} />)}
+                    </div>
+                  )}
+                </div>
+                <div className="acoes cao-equipa-acoes">
+                  <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-agility pequeno"><IcMais tamanho={16} /> Treino</Link>
+                  <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno"><IcMais tamanho={16} /> Fitness</Link>
+                  <Link to={`/agility/${c.id}/semana`} className="botao botao-secundario pequeno">Semana</Link>
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      )}
+      {caes && caes.length > 0 && <Link to="/agility/novo" className="link">+ Acrescentar outro cão</Link>}
 
       <section className="cartao semana">
         <div className="cabecalho-secao">
@@ -84,36 +118,6 @@ export default function Inicio() {
         </div>
       </section>
 
-      <div className="grelha-areas">
-        <Link to="/agility" className="cartao area area-agility">
-          <div className="area-icone"><IcAgility /></div>
-          <div className="area-corpo">
-            <h2>Agility</h2>
-            {caes === null ? <p className="detalhe">…</p> : caes.length === 0 ? <p className="detalhe">Crie o perfil dos seus cães</p> : (
-              <div className="area-caes">
-                {caes.map((c) => (
-                  <span key={c.id} className="mini-cao"><FotoCao caminho={c.foto_caminho} nome={c.nome} tamanho={40} /> {c.nome}</span>
-                ))}
-              </div>
-            )}
-          </div>
-        </Link>
-        <Link to="/fitness" className="cartao area area-fitness">
-          <div className="area-icone"><IcFitness /></div>
-          <div className="area-corpo">
-            <h2>Fitness</h2>
-            {!caes || !modelos ? <p className="detalhe">…</p> : modelos.length === 0 ? <p className="detalhe">Preparação física dos cães</p> : caes.map((c) => {
-              const prox = proximoModelo(modelos, fitnessFeito, c.id)
-              return <p key={c.id} className="detalhe"><strong style={{ color: c.cor_calendario }}>{c.nome}</strong>: {prox ? `próximo treino ${prox.semana}.${prox.numero}${prox.tipo ? ` · ${prox.tipo}` : ''}` : 'programa completo'}</p>
-            })}
-          </div>
-        </Link>
-        <Link to="/evolucao" className="cartao area area-evolucao">
-          <div className="area-icone"><IcEvolucao /></div>
-          <div className="area-corpo"><h2>Balanço e evolução</h2><p className="detalhe">Balanços e gráficos: em breve</p></div>
-        </Link>
-      </div>
-
       <div className="grelha-painel">
         <section className="cartao painel">
           <div className="cabecalho-secao">
@@ -137,35 +141,6 @@ export default function Inicio() {
         </section>
         <section className="cartao painel">
           <div className="cabecalho-secao">
-            <h2>Treinos planeados</h2>
-            <span className="detalhe">por fazer esta semana</span>
-          </div>
-          {treinosSemana === null ? null : planeados.length + fitnessPlaneado.length === 0 ? (
-            <Vazio titulo="Sem treinos por fazer esta semana" texto="Planeie a semana na página de cada cão."
-              acao={caes && caes.length > 0 ? <div className="acoes centro">{caes.map((c) => <Link key={c.id} to={`/agility/${c.id}/semana`} className="botao botao-secundario pequeno">Semana de {c.nome}</Link>)}</div> : undefined} />
-          ) : (
-            <div className="lista-treinos">
-              {planeados.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao />)}
-              {fitnessPlaneado.map((f) => <ResumoFitness key={f.id} s={f} cao={caoDe(f.cao_id)} mostrarCao />)}
-            </div>
-          )}
-        </section>
-        <section className="cartao painel">
-          <div className="cabecalho-secao">
-            <h2>Treinos realizados</h2>
-            <span className="detalhe">esta semana: <strong>{realizados.length}</strong></span>
-          </div>
-          {recentes === null ? null : recentes.length === 0 ? (
-            <Vazio titulo="Ainda sem treinos registados" acao={<Link to="/agility/treino/novo?estado=realizado" className="botao botao-agility pequeno">Registar treino</Link>} />
-          ) : (
-            <>
-              <div className="lista-treinos">{recentes.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao />)}</div>
-              <Link to="/agility/diario" className="link ver-mais">Abrir o diário</Link>
-            </>
-          )}
-        </section>
-        <section className="cartao painel">
-          <div className="cabecalho-secao">
             <h2><IcTrofeu tamanho={20} /> Próximas competições</h2>
             <Link to="/agility/competicoes" className="link">Ver todas</Link>
           </div>
@@ -174,10 +149,6 @@ export default function Inicio() {
           ) : (
             <div className="lista-treinos">{proximas.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao />)}</div>
           )}
-        </section>
-        <section className="cartao painel largo">
-          <h2>Atividade recente</h2>
-          <Vazio titulo="Ainda não há atividade" texto="Aqui vai aparecer o resumo dos últimos treinos e sessões." />
         </section>
       </div>
     </div>

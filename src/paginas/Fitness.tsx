@@ -8,6 +8,7 @@ import type { SessaoFitness } from '../lib/tipos'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoFitness } from '../componentes/Fitness'
 import { IcCalendario, IcDiario, IcMais } from '../componentes/Icones'
+import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 
 export default function Fitness() {
   const caes = useCaes(true)
@@ -15,10 +16,11 @@ export default function Fitness() {
   const [feitas, setFeitas] = useState<Pick<SessaoFitness, 'cao_id' | 'modelo_id' | 'estado'>[] | null>(null)
   const [recentes, setRecentes] = useState<SessaoFitness[] | null>(null)
   const hoje = hojeISO()
+  const [filtro, setFiltro] = useFiltroCao()
 
   useEffect(() => {
     supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('estado', 'realizado').eq('categoria', 'treino').then(({ data }) => setFeitas(data ?? []))
-    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).neq('categoria', 'descanso').lte('data', hoje).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(10)
+    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).neq('categoria', 'descanso').lte('data', hoje).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(30)
       .then(({ data }) => setRecentes((data as SessaoFitness[]) ?? []))
   }, [hoje])
 
@@ -39,8 +41,10 @@ export default function Fitness() {
       {caes.length === 0 ? (
         <Vazio titulo="Ainda não tem cães registados" acao={<LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Criar o primeiro cão</LinkBotao>} />
       ) : (
+        <>
+        <FiltroCaes caes={caes} atual={filtro} aoMudar={setFiltro} cor="fitness" />
         <div className="grelha-caes">
-          {caes.map((c) => {
+          {caes.filter((c) => !filtro || c.id === filtro).map((c) => {
             const prox = proximoModelo(modelos, feitas, c.id)
             const n = treinosFeitos(modelos, feitas, c.id)
             return (
@@ -63,14 +67,15 @@ export default function Fitness() {
             )
           })}
         </div>
+        </>
       )}
 
       <section className="secao">
         <h2>Últimas sessões</h2>
-        {recentes === null ? <Carregando /> : recentes.length === 0 ? (
+        {recentes === null ? <Carregando /> : recentes.filter((s) => !filtro || s.cao_id === filtro).length === 0 ? (
           <Vazio titulo="Ainda sem sessões de fitness" texto="Registe a primeira em Registar hoje, ou planeie na semana de cada cão." />
         ) : (
-          <div className="lista-treinos">{recentes.map((s) => <ResumoFitness key={s.id} s={s} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao />)}</div>
+          <div className="lista-treinos">{recentes.filter((s) => !filtro || s.cao_id === filtro).slice(0, 10).map((s) => <ResumoFitness key={s.id} s={s} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao={!filtro} />)}</div>
         )}
       </section>
     </div>

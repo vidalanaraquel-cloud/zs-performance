@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
-import type { Cao, Competicao, Objetivo, Treino } from '../lib/tipos'
+import type { Cao, Competicao, Objetivo, SessaoFitness, Treino } from '../lib/tipos'
+import { proximoModelo, SELECAO_FITNESS, tituloModelo, useProgramas } from '../lib/fitness'
+import { ResumoFitness } from '../componentes/Fitness'
 import { formatarData, hojeISO, idade, segundaDe, somarDias } from '../lib/datas'
 import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO } from '../componentes/Competicoes'
-import { IcCalendario, IcDiario, IcEditar, IcMais, IcTrofeu, IcVoltar } from '../componentes/Icones'
+import { IcCalendario, IcDiario, IcEditar, IcFitness, IcMais, IcTrofeu, IcVoltar } from '../componentes/Icones'
 
 export default function CaoPerfil() {
   const { id } = useParams()
@@ -18,6 +20,9 @@ export default function CaoPerfil() {
   const [ultimos, setUltimos] = useState<Treino[] | null>(null)
   const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [fitness, setFitness] = useState<SessaoFitness[] | null>(null)
+  const [fitnessFeito, setFitnessFeito] = useState<Pick<SessaoFitness, 'cao_id' | 'modelo_id' | 'estado'>[]>([])
+  const { modelos } = useProgramas()
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('id', id!).single().then(({ data, error }) => {
@@ -32,6 +37,10 @@ export default function CaoPerfil() {
       .then(({ data }) => setUltimos((data as Treino[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).eq('cao_id', id!).order('data', { ascending: false }).limit(50)
       .then(({ data }) => setProvas((data as Competicao[]) ?? []))
+    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('cao_id', id!).neq('categoria', 'descanso').lte('data', hojeISO()).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(5)
+      .then(({ data }) => setFitness((data as SessaoFitness[]) ?? []))
+    supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('cao_id', id!).eq('estado', 'realizado').eq('categoria', 'treino')
+      .then(({ data }) => setFitnessFeito(data ?? []))
   }, [id])
 
   if (erro) return <div className="pagina"><Erro mensagem={erro} /></div>
@@ -48,11 +57,12 @@ export default function CaoPerfil() {
   const feitos = semana.filter((t) => t.estado === 'realizado').length
   const hoje = hojeISO()
   const proximas = (provas ?? []).filter((p) => (p.estado === 'planeada' || p.estado === 'inscrita') && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
+  const proxFitness = modelos && modelos.length ? proximoModelo(modelos, fitnessFeito, cao.id) : null
   const ultimasProvas = (provas ?? []).filter((p) => p.estado === 'realizada').slice(0, 3)
 
   return (
     <div className="pagina">
-      <Link to="/agility" className="voltar"><IcVoltar tamanho={18} /> Agility</Link>
+      <Link to="/" className="voltar"><IcVoltar tamanho={18} /> A Team</Link>
       <div className="perfil-topo cartao" style={{ borderTopColor: cao.cor_calendario }}>
         <FotoCao caminho={cao.foto_caminho} nome={cao.nome} tamanho={140} />
         <div className="perfil-info">
@@ -67,23 +77,27 @@ export default function CaoPerfil() {
       </div>
 
       <div className="grelha-atalhos">
+        <Link to={`/agility/treino/novo?cao=${cao.id}&data=${hoje}&estado=realizado`} className="cartao atalho">
+          <span className="atalho-icone"><IcMais /></span>
+          <span><strong>Registar treino de hoje</strong><span className="detalhe">Agility, descanso ou trilho</span></span>
+        </Link>
+        <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${hoje}&estado=realizado`} className="cartao atalho atalho-fitness">
+          <span className="atalho-icone"><IcFitness /></span>
+          <span><strong>Registar fitness de hoje</strong><span className="detalhe">{proxFitness ? `Próximo: ${tituloModelo(proxFitness)}` : 'Preparação física'}</span></span>
+        </Link>
         <Link to={`/agility/${cao.id}/semana`} className="cartao atalho">
           <span className="atalho-icone"><IcCalendario /></span>
-          <span><strong>Planeamento semanal</strong>
-            <span className="detalhe">{semana.length === 0 ? 'Nada planeado esta semana' : `Esta semana: ${feitos} feitos, ${porFazer} por fazer`}</span>
+          <span><strong>Semana</strong>
+            <span className="detalhe">{semana.length === 0 ? 'Planear treinos, fitness e provas' : `Esta semana: ${feitos} feitos, ${porFazer} por fazer`}</span>
           </span>
         </Link>
         <Link to={`/agility/diario?cao=${cao.id}`} className="cartao atalho">
           <span className="atalho-icone"><IcDiario /></span>
-          <span><strong>Diário de treinos</strong><span className="detalhe">Consultar e filtrar treinos anteriores</span></span>
+          <span><strong>Diário de treinos</strong><span className="detalhe">Consultar treinos anteriores</span></span>
         </Link>
         <Link to={`/agility/competicoes?cao=${cao.id}`} className="cartao atalho">
           <span className="atalho-icone"><IcTrofeu /></span>
           <span><strong>Competições</strong><span className="detalhe">{proximas.length ? `Próxima: ${formatarData(proximas[0].data)}` : 'Provas e resultados'}</span></span>
-        </Link>
-        <Link to={`/agility/treino/novo?cao=${cao.id}&data=${hojeISO()}&estado=realizado`} className="cartao atalho">
-          <span className="atalho-icone"><IcMais /></span>
-          <span><strong>Registar treino de hoje</strong><span className="detalhe">Estrelas, notas e fotografias</span></span>
         </Link>
       </div>
 
@@ -107,6 +121,16 @@ export default function CaoPerfil() {
             {[...proximas, ...ultimasProvas].map((p) => <ResumoCompeticao key={p.id} c={p} />)}
             <Link to={`/agility/competicoes?cao=${cao.id}`} className="link ver-mais">Ver todas</Link>
           </div>
+        )}
+      </section>
+
+      <section className="secao">
+        <div className="cabecalho-secao">
+          <h2>Fitness</h2>
+          <Link to={`/fitness?cao=${cao.id}`} className="link">Abrir Fitness</Link>
+        </div>
+        {!fitness ? <Carregando /> : fitness.length === 0 ? <Vazio titulo={`Ainda sem fitness registado para ${cao.nome}`} /> : (
+          <div className="lista-treinos">{fitness.map((f) => <ResumoFitness key={f.id} s={f} />)}</div>
         )}
       </section>
 

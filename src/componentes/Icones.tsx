@@ -2,6 +2,7 @@ type P = { tamanho?: number }
 const base = (t = 22) => ({ width: t, height: t, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true })
 
 export const IcInicio = ({ tamanho }: P) => (<svg {...base(tamanho)}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /><path d="M10 20v-6h4v6" /></svg>)
+export const IcEquipa = ({ tamanho }: P) => (<svg {...base(tamanho)}><circle cx="8.5" cy="8" r="3" /><circle cx="16.5" cy="9" r="2.5" /><path d="M3 19c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5" /><path d="M14.5 14.3c.6-.2 1.3-.3 2-.3 2.2 0 4 1.5 4.5 4.5" /></svg>)
 export const IcAgility = ({ tamanho }: P) => (<svg {...base(tamanho)}><circle cx="5.5" cy="9" r="1.8" /><circle cx="9.5" cy="5.5" r="1.8" /><circle cx="14.5" cy="5.5" r="1.8" /><circle cx="18.5" cy="9" r="1.8" /><path d="M12 11c-3 0-5.5 3.5-5.5 6 0 1.7 1.3 2.7 2.8 2.7 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-1 2.8-2.7 0-2.5-2.5-6-5.5-6Z" /></svg>)
 export const IcFitness = ({ tamanho }: P) => (<svg {...base(tamanho)}><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" /></svg>)
 export const IcCalendario = ({ tamanho }: P) => (<svg {...base(tamanho)}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>)
