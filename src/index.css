@@ -489,6 +489,7 @@ a.chip { text-decoration: none; }
 .grids-treino .curso-titulo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
 .grids-treino details { background: #fff; border-radius: 10px; padding: 8px 10px; border: 1px solid var(--linha); }
 .grids-treino summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.grelha-painel.uma { grid-template-columns: 1fr; }
 
 /* ===================== EVOLUÇÃO (etapa 6) ===================== */
 .filtro-evolucao .chip.ativo { background: var(--evolucao); border-color: var(--evolucao); color: #fff; }

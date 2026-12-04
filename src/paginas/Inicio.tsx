@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { NOMES_AREA, type Cao, type Competicao, type Objetivo, type SessaoFitness, type Treino } from '../lib/tipos'
+import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { ResumoFitness } from '../componentes/Fitness'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
@@ -9,7 +9,7 @@ import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
 import { formatarData, hojeISO, idade, numeroSemana, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
-import { IcAlvo, IcMais, IcTrofeu } from '../componentes/Icones'
+import { IcMais, IcTrofeu } from '../componentes/Icones'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -22,7 +22,6 @@ export default function Inicio() {
   const fimSemana = semana[6].iso
   const hoje = hojeISO()
   const [caes, setCaes] = useState<Cao[] | null>(null)
-  const [objetivos, setObjetivos] = useState<Objetivo[] | null>(null)
   const [treinosSemana, setTreinosSemana] = useState<Treino[] | null>(null)
   const competencias = useCompetencias()
   const [provasSemana, setProvasSemana] = useState<Competicao[]>([])
@@ -31,7 +30,6 @@ export default function Inicio() {
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('ativo', true).order('criado_em').then(({ data }) => setCaes(data ?? []))
-    supabase.from('objetivos').select('*').eq('estado', 'ativo').order('data_alvo', { nullsFirst: false }).limit(6).then(({ data }) => setObjetivos(data ?? []))
     supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['planeada', 'inscrita', 'realizada'])
@@ -118,27 +116,7 @@ export default function Inicio() {
         </div>
       </section>
 
-      <div className="grelha-painel">
-        <section className="cartao painel">
-          <div className="cabecalho-secao">
-            <h2><IcAlvo tamanho={20} /> Objetivos atuais</h2>
-            <Link to="/objetivos" className="link">Ver todos</Link>
-          </div>
-          {objetivos === null ? null : objetivos.length === 0 ? (
-            <Vazio titulo="Sem objetivos ativos" acao={<Link to="/objetivos?novo=agility" className="botao botao-agility pequeno">Criar objetivo</Link>} />
-          ) : (
-            <ul className="lista-simples">
-              {objetivos.map((o) => (
-                <li key={o.id}>
-                  <span className={`ponto fundo-${o.area === 'global' ? 'evolucao' : o.area}`} />
-                  <span className="lista-texto"><strong>{o.titulo}</strong>
-                    <span className="detalhe">{o.cao_id ? nomeCao(o.cao_id) ?? NOMES_AREA[o.area] : NOMES_AREA[o.area]}{o.data_alvo ? ` · até ${formatarData(o.data_alvo)}` : ''}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      <div className="grelha-painel uma">
         <section className="cartao painel">
           <div className="cabecalho-secao">
             <h2><IcTrofeu tamanho={20} /> Próximas competições</h2>
