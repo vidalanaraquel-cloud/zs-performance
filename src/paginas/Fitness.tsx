@@ -30,6 +30,7 @@ export default function Fitness() {
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-fitness">Fitness</h1>
         <div className="acoes">
+          <LinkBotao para={`/fitness/diario${filtro ? `?cao=${filtro}` : ''}`} cor="secundario"><IcDiario tamanho={18} /> Diário</LinkBotao>
           <LinkBotao para="/fitness/programa" cor="secundario"><IcCalendario tamanho={18} /> Programa</LinkBotao>
           <LinkBotao para="/fitness/exercicios" cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
           <LinkBotao para="/fitness/plataformas" cor="secundario">Plataformas</LinkBotao>
@@ -65,7 +66,10 @@ export default function Fitness() {
       )}
 
       <section className="secao">
-        <h2>Últimas sessões</h2>
+        <div className="cabecalho-secao">
+          <h2>Últimas sessões</h2>
+          <Link to={`/fitness/diario${filtro ? `?cao=${filtro}` : ''}`} className="link">Ver todos</Link>
+        </div>
         {recentes === null ? <Carregando /> : recentes.filter((s) => !filtro || s.cao_id === filtro).length === 0 ? (
           <Vazio titulo="Ainda sem sessões de fitness" texto="Registe a primeira em Registar hoje, ou planeie na semana de cada cão." />
         ) : (
