@@ -5,7 +5,7 @@ import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
 import { porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
+import { PaisesProvas, QuadroPontos, ResumoProva, SELECAO_COMPETICAO, contarProvas } from '../componentes/Competicoes'
 import { IcMais } from '../componentes/Icones'
 import { formatarData } from '../lib/datas'
 import type { Epoca } from '../lib/tipos'
@@ -40,10 +40,7 @@ export default function Competicoes() {
   // Pequeno balanço do ano (base para a etapa Evolução)
   const ano = hoje.slice(0, 4)
   const doAno = lista.filter((p) => p.estado === 'realizada' && p.data.startsWith(ano))
-  const mangas = doAno.flatMap((p) => p.competicao_mangas ?? [])
-  const limpas = mangas.filter((m) => !m.eliminado && penalizacao(m) === 0).length
-  const excelentes = mangas.filter((m) => m.qualificacao?.startsWith('excelente')).length
-  const eliminados = mangas.filter((m) => m.eliminado).length
+  const contas = contarProvas(doAno)
   // Um toque no visto: inscrita (ou volta a planeada), em todos os dias do evento ainda por acontecer
   async function alternarInscrita(dias: Competicao[]) {
     const alvo = dias.filter((d) => porAcontecer(d.estado))
@@ -105,11 +102,12 @@ export default function Competicoes() {
               <h2>Em {ano}</h2>
               <div className="contadores">
                 <span><strong>{doAno.length}</strong> {doAno.length === 1 ? 'prova' : 'provas'}</span>
-                <span><strong>{mangas.length}</strong> {mangas.length === 1 ? 'manga' : 'mangas'}</span>
-                <span><strong>{limpas}</strong> {limpas === 1 ? 'limpa' : 'limpas'}</span>
-                <span><strong>{excelentes}</strong> {excelentes === 1 ? 'Excelente' : 'Excelentes'}</span>
-                <span><strong>{eliminados}</strong> {eliminados === 1 ? 'eliminação' : 'eliminações'}</span>
+                <span><strong>{contas.mangas}</strong> {contas.mangas === 1 ? 'manga' : 'mangas'}</span>
+                <span><strong>{contas.zerados}</strong> {contas.zerados === 1 ? 'Excelente Zerado' : 'Excelentes Zerados'}</span>
+                <span><strong>{contas.excelentes}</strong> {contas.excelentes === 1 ? 'Excelente' : 'Excelentes'}</span>
+                <span><strong>{contas.eliminados}</strong> {contas.eliminados === 1 ? 'eliminação' : 'eliminações'}</span>
               </div>
+              <PaisesProvas c={contas} />
             </section>
           )}
 

@@ -128,3 +128,37 @@ export function QuadroPontos({ provas, titulo = 'Pontos' }: { provas: Competicao
     </div>
   )
 }
+
+/** Contas das provas feitas: quantas em Portugal (CN e outras) e quantas em Espanha, e as mangas. */
+export function contarProvas(realizadas: Competicao[]) {
+  const espanha = realizadas.filter((p) => p.tipo_prova === 'Espanha').length
+  const portugal = realizadas.filter((p) => p.tipo_prova !== 'Espanha')
+  const tiposPt = new Map<string, number>()
+  for (const p of portugal) {
+    const t = p.tipo_prova === 'Campeonato Nacional' ? 'CN' : p.tipo_prova || 'sem tipo'
+    tiposPt.set(t, (tiposPt.get(t) ?? 0) + 1)
+  }
+  const mangas = realizadas.flatMap((p) => p.competicao_mangas ?? [])
+  return {
+    espanha,
+    portugal: portugal.length,
+    tiposPt: [...tiposPt.entries()],
+    mangas: mangas.length,
+    zerados: mangas.filter((m) => m.qualificacao === 'excelente_zerado').length,
+    excelentes: mangas.filter((m) => m.qualificacao === 'excelente').length,
+    eliminados: mangas.filter((m) => m.eliminado).length,
+  }
+}
+
+/** Linha "Portugal 2 (CN) · Espanha 5" por baixo dos contadores. */
+export function PaisesProvas({ c }: { c: ReturnType<typeof contarProvas> }) {
+  if (c.portugal + c.espanha === 0) return null
+  const soCN = c.tiposPt.length === 1 && c.tiposPt[0][0] === 'CN'
+  const detalhePt = c.portugal === 0 ? '' : soCN ? ' CN' : ` (${c.tiposPt.map(([t, n]) => `${n} ${t}`).join(', ')})`
+  return (
+    <div className="paises-provas">
+      <span>🇵🇹 Portugal <strong>{c.portugal}</strong>{detalhePt}</span>
+      <span>🇪🇸 Espanha <strong>{c.espanha}</strong></span>
+    </div>
+  )
+}

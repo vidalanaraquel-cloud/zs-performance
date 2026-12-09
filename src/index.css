@@ -760,3 +760,17 @@ a.chip { text-decoration: none; }
 .grids-curso + .grids-curso { margin-top: 8px; }
 .grids-biblioteca-linha { color: inherit; text-decoration: none; }
 .grids-biblioteca-linha.inativo { opacity: .55; }
+
+/* Grids › Fichas dos exercícios (feito para o telemóvel, no treino) */
+.fichas-grids-topo { position: sticky; top: 64px; z-index: 5; background: var(--fundo); padding: 6px 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--linha); }
+.fichas-grids-topo .escolha-cat { margin: 0 0 8px; }
+.fichas-grids-saltar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.fichas-grids-saltar a { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--linha); font-weight: 700; font-size: 14px; color: inherit; text-decoration: none; }
+.ficha-grids-cartao { scroll-margin-top: 190px; margin-bottom: 12px; }
+.ficha-grids-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.ficha-grids-cabecalho h3 { margin: 0; font-size: 17px; }
+.fichas-grids-botao { display: flex; margin-top: 10px; }
+.fichas-grids-botao .botao { flex: 1; min-height: 48px; font-size: 16px; }
+.paises-provas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.paises-provas span { flex: 1 1 140px; background: var(--fundo); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.paises-provas strong { font-size: 18px; margin: 0 2px; }

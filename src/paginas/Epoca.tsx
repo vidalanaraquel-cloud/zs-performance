@@ -5,7 +5,7 @@ import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
 import { formatarData } from '../lib/datas'
 import type { Competicao, Epoca as TEpoca, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
-import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
+import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, PaisesProvas, contarProvas } from '../componentes/Competicoes'
 import { ResumoTreino } from '../componentes/Treinos'
 import { IcVoltar } from '../componentes/Icones'
 
@@ -56,8 +56,7 @@ export default function Epoca() {
   }, [listaProvas])
 
   const realizadas = listaProvas.filter((p) => p.estado === 'realizada')
-  const mangas = realizadas.flatMap((p) => p.competicao_mangas ?? [])
-  const limpas = mangas.filter((m) => !m.eliminado && penalizacao(m) === 0).length
+  const contas = contarProvas(realizadas)
   const feitos = listaTreinos.filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso')
   const descansos = listaTreinos.filter((t) => t.categoria === 'descanso').length
   const km = feitos.reduce((s, t) => s + Number(t.km ?? 0), 0)
@@ -89,12 +88,14 @@ export default function Epoca() {
         <h2>Balanço da época</h2>
         <div className="contadores">
           <span><strong>{realizadas.length}</strong> {realizadas.length === 1 ? 'prova feita' : 'provas feitas'}</span>
-          <span><strong>{mangas.length}</strong> {mangas.length === 1 ? 'manga' : 'mangas'}</span>
-          <span><strong>{limpas}</strong> {limpas === 1 ? 'limpa' : 'limpas'}</span>
+          <span><strong>{contas.mangas}</strong> {contas.mangas === 1 ? 'manga' : 'mangas'}</span>
+          <span><strong>{contas.zerados}</strong> {contas.zerados === 1 ? 'Excelente Zerado' : 'Excelentes Zerados'}</span>
+          <span><strong>{contas.excelentes}</strong> {contas.excelentes === 1 ? 'Excelente' : 'Excelentes'}</span>
           <span><strong>{feitos.length}</strong> {feitos.length === 1 ? 'treino feito' : 'treinos feitos'}</span>
           <span><strong>{descansos}</strong> {descansos === 1 ? 'descanso' : 'descansos'}</span>
           {km > 0 && <span><strong>{String(Math.round(km * 10) / 10).replace('.', ',')}</strong> km de trilho</span>}
         </div>
+        <PaisesProvas c={contas} />
         <div className="grelha-pontos">
           {caesComPontos.map((c) => (
             <QuadroPontos key={c.id} provas={realizadas.filter((p) => p.cao_id === c.id)} titulo={`Pontos de ${c.nome}`} />

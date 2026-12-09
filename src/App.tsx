@@ -29,6 +29,7 @@ import FitnessPlataformas from './paginas/FitnessPlataformas'
 import GridsTreinos from './paginas/GridsTreinos'
 import GridsTreinoForm from './paginas/GridsTreinoForm'
 import GridExercicio from './paginas/GridExercicio'
+import GridsFichas from './paginas/GridsFichas'
 import Evolucao from './paginas/Evolucao'
 import Calendario from './paginas/Calendario'
 import SaudeForm from './paginas/SaudeForm'
@@ -75,6 +76,7 @@ function Rotas() {
         <Route path="provas/prova/:chave" element={<ProvaEvento />} />
         <Route path="agility/competicoes" element={<Navigate to="/provas" replace />} />
         <Route path="agility/grids" element={<GridsTreinos />} />
+        <Route path="agility/grids/fichas" element={<GridsFichas />} />
         <Route path="agility/grids/novo" element={<NovoGrids />} />
         <Route path="agility/grids/treino/:id" element={<GridsTreinoForm />} />
         <Route path="agility/grid/:id" element={<GridExercicio />} />
