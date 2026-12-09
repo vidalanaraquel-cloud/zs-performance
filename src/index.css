@@ -520,14 +520,13 @@ a.chip { text-decoration: none; }
 .escolher-caes legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; padding: 0; }
 
 /* ---------- Separadores da área Agility ---------- */
-.separadores-agility { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #e6efee; padding: 5px; border-radius: 14px; margin: 4px 0 18px; }
-.separadores-agility a { text-align: center; padding: 12px 6px; border-radius: 10px; font-weight: 600; font-size: 16px; color: var(--agility-escuro); text-decoration: none; }
-.separadores-agility a:hover { background: rgba(255,255,255,.6); }
+.separadores-agility { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 18px; }
+.separadores-agility a { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 6px; border-radius: 12px; border: 2px solid var(--agility); background: #fff; font-weight: 700; font-size: 17px; color: var(--agility-escuro); text-decoration: none; }
+.separadores-agility a:hover { background: #e6efee; }
 .separadores-agility a.ativo { background: var(--agility); color: #fff; box-shadow: var(--sombra); }
 .cartao-agility .acoes { margin-top: 10px; }
 .cartao-cao h2 a { text-decoration: none; }
 .feito-hoje strong { color: var(--agility-escuro); }
-@media (max-width: 760px) { .separadores-agility a { font-size: 15px; padding: 11px 4px; } }
 
 /* ---------- Exercício 1, Exercício 2… (escolha passo a passo) ---------- */
 [hidden] { display: none !important; }
@@ -760,3 +759,17 @@ a.chip { text-decoration: none; }
 .grids-curso + .grids-curso { margin-top: 8px; }
 .grids-biblioteca-linha { color: inherit; text-decoration: none; }
 .grids-biblioteca-linha.inativo { opacity: .55; }
+
+/* Grids › Fichas dos exercícios (feito para o telemóvel, no treino) */
+.fichas-grids-topo { position: sticky; top: 64px; z-index: 5; background: var(--fundo); padding: 6px 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--linha); }
+.fichas-grids-topo .escolha-cat { margin: 0 0 8px; }
+.fichas-grids-saltar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.fichas-grids-saltar a { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--linha); font-weight: 700; font-size: 14px; color: inherit; text-decoration: none; }
+.ficha-grids-cartao { scroll-margin-top: 190px; margin-bottom: 12px; }
+.ficha-grids-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.ficha-grids-cabecalho h3 { margin: 0; font-size: 17px; }
+.fichas-grids-botao { display: flex; margin-top: 10px; }
+.fichas-grids-botao .botao { flex: 1; min-height: 48px; font-size: 16px; }
+.paises-provas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.paises-provas span { flex: 1 1 140px; background: var(--fundo); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.paises-provas strong { font-size: 18px; margin: 0 2px; }

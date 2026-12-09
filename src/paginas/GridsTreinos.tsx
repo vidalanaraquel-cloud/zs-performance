@@ -6,7 +6,7 @@ import { agruparGrids, nomeCurtoGrid, useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { IcMais } from '../componentes/Icones'
+import { IcDiario, IcMais } from '../componentes/Icones'
 import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { ResumoGrid } from '../componentes/GridsTreinos'
@@ -49,6 +49,9 @@ export default function GridsTreinos() {
       <div className="grids-registar">
         <LinkBotao para={`/agility/grids/novo?data=${hoje}${q}`}><IcMais tamanho={18} /> Grids hoje</LinkBotao>
         <Link to={`/agility/grids/novo?data=${somarDias(hoje, 1)}${q}`} className="botao botao-secundario">Planear</Link>
+      </div>
+      <div className="fichas-grids-botao">
+        <Link to="/agility/grids/fichas" className="botao botao-secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</Link>
       </div>
 
       {!treinos || !caes ? <Carregando /> : (
