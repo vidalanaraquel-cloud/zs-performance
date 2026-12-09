@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
 import { Estrelas, EtiquetaEstado } from './Treinos'
-import { limparTitulo } from '../lib/fitness'
+import { limparTitulo, textoNiveis, useNiveisExercicios } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
 export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean }) {
@@ -54,10 +54,12 @@ export const CAMPOS_FICHA: [keyof ExercicioFitness, string][] = [
 
 /** Os dados de uma ficha (só leitura). */
 export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
+  const niveis = textoNiveis(useNiveisExercicios()?.get(e.id))
   const campos = CAMPOS_FICHA.filter(([k]) => e[k])
-  if (campos.length === 0) return <p className="detalhe">Esta ficha ainda não tem detalhes.</p>
+  if (campos.length === 0 && !niveis) return <p className="detalhe">Esta ficha ainda não tem detalhes.</p>
   return (
     <dl className="ficha">
+      {niveis && <div><dt>Nível</dt><dd>{niveis}</dd></div>}
       {campos.map(([k, nome]) => (<div key={k}><dt>{nome}</dt><dd>{String(e[k])}</dd></div>))}
     </dl>
   )

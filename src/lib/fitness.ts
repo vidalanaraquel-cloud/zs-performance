@@ -34,6 +34,33 @@ export function useExercicios() {
   return lista
 }
 
+/** Em que níveis do programa aparece cada exercício (id do exercício → níveis por ordem). */
+let niveisCache: Promise<Map<string, number[]>> | null = null
+export function useNiveisExercicios() {
+  const [mapa, setMapa] = useState<Map<string, number[]> | null>(null)
+  useEffect(() => {
+    niveisCache ??= Promise.resolve(
+      supabase.from('fitness_modelo_linhas').select('exercicio_id, fitness_modelos(semana)').then(({ data, error }) => {
+        if (error) niveisCache = null
+        const m = new Map<string, number[]>()
+        for (const l of (data ?? []) as { exercicio_id: string | null; fitness_modelos: { semana: number } | { semana: number }[] | null }[]) {
+          const modelo = Array.isArray(l.fitness_modelos) ? l.fitness_modelos[0] : l.fitness_modelos
+          if (!l.exercicio_id || !modelo) continue
+          const lista = m.get(l.exercicio_id) ?? []
+          if (!lista.includes(modelo.semana)) lista.push(modelo.semana)
+          m.set(l.exercicio_id, lista.sort((a, b) => a - b))
+        }
+        return m
+      }),
+    )
+    niveisCache.then(setMapa)
+  }, [])
+  return mapa
+}
+
+/** "Nível 2 · Nível 7" (ou null se o exercício não está em nenhum nível). */
+export const textoNiveis = (niveis?: number[]) => (niveis?.length ? niveis.map((n) => `Nível ${n}`).join(' · ') : null)
+
 /** A lista de plataformas do utilizador (ativas e escondidas). */
 export function usePlataformas(versao = 0) {
   const [lista, setLista] = useState<Plataforma[] | null>(null)
