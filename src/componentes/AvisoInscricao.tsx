@@ -78,7 +78,7 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
   return (
     <section className="aviso-inscricao" role="alert">
       <h2>📝 Já se inscreveu?</h2>
-      <p className="detalhe aviso-inscricao-dica">✕ esconde o aviso. Sem inscrição até {DIAS_LIMITE_INSCRICAO} dias antes, a prova fica "Não fui".</p>
+      <p className="detalhe aviso-inscricao-dica">✕ esconde o aviso. Sem inscrição até {DIAS_LIMITE_INSCRICAO} dias antes, a prova fica "Não vou".</p>
       <div className="aviso-inscricao-linhas">
         {grupos.map((g) => {
           const primeiro = g.dias[0].data

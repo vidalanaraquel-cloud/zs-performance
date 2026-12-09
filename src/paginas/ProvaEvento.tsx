@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto } from '../lib/fotos'
 import { useCaes } from '../lib/dados'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
-import { NOMES_ESTADO_COMPETICAO, TIPOS_PROVA, naoAconteceu, porAcontecer, type Anexo, type Competicao, type EstadoCompeticao, type Manga } from '../lib/tipos'
+import { TIPOS_PROVA, nomeEstadoCompeticao, naoAconteceu, porAcontecer, type Anexo, type Competicao, type EstadoCompeticao, type Manga } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { CartaoManga, Escolha, ListaJuizes, Miniatura, grauDoCao, limparJuizes, mangaVazia, novaManga, texto, type FotoNova, type MangaRascunho } from '../componentes/Mangas'
 import { IcCamara, IcLixo, IcMais, IcVoltar } from '../componentes/Icones'
@@ -60,7 +60,7 @@ export default function ProvaEvento() {
   const resultado: EstadoCompeticao[] = ['realizada', 'cancelada', 'nao_foi']
   // Resultados só depois de inscrita e a partir do dia da prova
   const podeResultados = (d: Dia) => d.linha.estado === 'realizada' || (d.linha.estado === 'inscrita' && d.linha.data <= hoje)
-  const nomeBotao = (s: EstadoCompeticao) => (s === 'realizada' ? 'Resultados' : NOMES_ESTADO_COMPETICAO[s])
+  const nomeBotao = (s: EstadoCompeticao, data?: string) => (s === 'realizada' ? 'Resultados' : nomeEstadoCompeticao(s, data))
   function acrescentarDia() {
     const ultima = dias[dias.length - 1]?.linha.data ?? hoje
     const data = somarDias(ultima, 1)
@@ -198,7 +198,7 @@ export default function ProvaEvento() {
               {resultado.filter((s) => s !== 'realizada' || podeResultados(d)).map((s) => (
                 <button type="button" key={s} role="radio" aria-checked={d.linha.estado === s} className={`seg-${s} ${d.linha.estado === s ? 'ativo' : ''}`}
                   onClick={() => mudarDia(d.chave, { estado: d.linha.estado === s ? (d.linha.data > hoje ? 'planeada' : 'inscrita') : s })}>
-                  {nomeBotao(s)}
+                  {nomeBotao(s, d.linha.data)}
                 </button>
               ))}
             </div>
