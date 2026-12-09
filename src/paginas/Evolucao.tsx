@@ -184,6 +184,7 @@ export default function Evolucao() {
                     <span><strong>{d.mangas}</strong> {plural(d.mangas, 'manga', 'mangas')}</span>
                     <span><strong>{d.zerados}</strong> Excelente{d.zerados === 1 ? '' : 's'} Zerado{d.zerados === 1 ? '' : 's'}</span>
                     <span><strong>{d.excelentes}</strong> {plural(d.excelentes, 'Excelente', 'Excelentes')}</span>
+                    <span><strong>{d.eliminados}</strong> {plural(d.eliminados, 'Eliminado', 'Eliminados')}</span>
                   </div>
                   <PaisesProvas c={contarProvas(d.ps)} />
                   <QuadroPontos provas={d.ps} titulo={`Pontos de ${c.nome}`} />
