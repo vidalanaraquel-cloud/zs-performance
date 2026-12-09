@@ -8,6 +8,10 @@ import { tituloProva } from './Competicoes'
 
 /** O aviso aparece quando faltam estes dias (ou menos) para a prova planeada. */
 export const DIAS_AVISO_INSCRICAO = 10
+/** Se a prova ainda estiver Planeada quando faltam menos do que estes dias, passa sozinha a "Não fui". */
+export const DIAS_LIMITE_INSCRICAO = 3
+
+const chaveEscondido = (k: string) => `zs-aviso-inscricao-escondido:${k}`
 
 type Grupo = { chave: string; cao: Cao; dias: Competicao[] }
 
@@ -15,7 +19,8 @@ const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /**
  * Aviso "inscreva-se": provas Planeadas (ainda não Inscritas) a 10 dias ou menos.
- * "Já me inscrevi" marca todos os dias da prova como Inscrita; o X marca-os como "Não fui".
+ * "Já me inscrevi" marca todos os dias da prova como Inscrita; o X só esconde o aviso ("ainda estou a pensar").
+ * Se a prova continuar Planeada quando faltam menos de 3 dias, passa sozinha a "Não fui".
  */
 export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => void }) {
   const hoje = hojeISO()
@@ -39,16 +44,30 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
           porGrupo.set(k, g)
         }
         // Conta o primeiro dia da prova
-        // Não desaparece sozinho: só sai com "Já me inscrevi" ou com o X (Não vou)
-        setGrupos([...porGrupo.values()].filter((g) => diasEntre(hoje, g.dias[0].data) <= DIAS_AVISO_INSCRICAO))
+        const todos = [...porGrupo.values()]
+        const tarde = todos.filter((g) => diasEntre(hoje, g.dias[0].data) < DIAS_LIMITE_INSCRICAO)
+        if (tarde.length) {
+          // Já passou o prazo e não se inscreveu: fica "Não fui"
+          supabase.from('competicoes').update({ estado: 'nao_foi' }).in('id', tarde.flatMap((g) => g.dias.map((d) => d.id)))
+            .then(({ error: e }) => { if (!e) aoMarcar?.() })
+        }
+        setGrupos(todos.filter((g) => {
+          const f = diasEntre(hoje, g.dias[0].data)
+          return f >= DIAS_LIMITE_INSCRICAO && f <= DIAS_AVISO_INSCRICAO && !localStorage.getItem(chaveEscondido(g.chave))
+        }))
       })
     return () => { ativo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chaveCaes, hoje])
 
-  async function marcar(g: Grupo, estado: 'inscrita' | 'nao_foi') {
+  function esconder(g: Grupo) {
+    localStorage.setItem(chaveEscondido(g.chave), hoje)
+    setGrupos((l) => l.filter((x) => x.chave !== g.chave))
+  }
+
+  async function inscrita(g: Grupo) {
     setAGuardar(g.chave)
-    const { error } = await supabase.from('competicoes').update({ estado }).in('id', g.dias.map((d) => d.id))
+    const { error } = await supabase.from('competicoes').update({ estado: 'inscrita' }).in('id', g.dias.map((d) => d.id))
     setAGuardar(null)
     if (error) { window.alert('Não foi possível guardar. Tente outra vez.'); return }
     setGrupos((l) => l.filter((x) => x.chave !== g.chave))
@@ -59,6 +78,7 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
   return (
     <section className="aviso-inscricao" role="alert">
       <h2>📝 Já se inscreveu?</h2>
+      <p className="detalhe aviso-inscricao-dica">✕ esconde o aviso. Sem inscrição até {DIAS_LIMITE_INSCRICAO} dias antes, a prova fica "Não fui".</p>
       <div className="aviso-inscricao-linhas">
         {grupos.map((g) => {
           const primeiro = g.dias[0].data
@@ -69,11 +89,11 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
               <Link to={`/agility/prova/${g.dias[0].evento_id ?? g.dias[0].id}`} className="aviso-inscricao-texto">
                 <strong><span style={{ color: g.cao.cor_calendario }}>{g.cao.nome}</span> · {tituloProva(g.dias[0])}</strong>
                 <span className="detalhe">
-                  {primeiro === ultimo ? diaMes(primeiro) : `${diaMes(primeiro)} a ${diaMes(ultimo)}`} · {faltam < 0 ? 'já passou' : faltam === 0 ? 'é hoje' : faltam === 1 ? 'é amanhã' : `faltam ${faltam} dias`}
+                  {primeiro === ultimo ? diaMes(primeiro) : `${diaMes(primeiro)} a ${diaMes(ultimo)}`} · {`faltam ${faltam} dias`}
                 </span>
               </Link>
-              <button type="button" className="botao botao-agility" disabled={aGuardar === g.chave} onClick={() => marcar(g, 'inscrita')}>✓ Já me inscrevi</button>
-              <button type="button" className="aviso-inscricao-x" aria-label="Não vou a esta prova" title="Não vou" disabled={aGuardar === g.chave} onClick={() => marcar(g, 'nao_foi')}>✕</button>
+              <button type="button" className="botao botao-agility" disabled={aGuardar === g.chave} onClick={() => inscrita(g)}>✓ Já me inscrevi</button>
+              <button type="button" className="aviso-inscricao-x" aria-label="Esconder este aviso (ainda estou a pensar)" title="Esconder aviso" disabled={aGuardar === g.chave} onClick={() => esconder(g)}>✕</button>
             </div>
           )
         })}
