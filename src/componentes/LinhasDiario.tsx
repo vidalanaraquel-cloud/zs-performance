@@ -4,6 +4,8 @@ import { NOMES_CATEGORIA, NOMES_QUALIFICACAO, type Cao, type Competencia, type C
 import { Estrelas } from './Treinos'
 import { tituloProva } from './Competicoes'
 import { LinhaDiario, agruparPorDia, type LinhaAgrupada } from './Diario'
+import type { ExercicioGrid } from '../lib/grids'
+import { tituloTreinoGrid, type TreinoGrid } from '../lib/gridsTreinos'
 
 /** As linhas de cada diário (Agility, Fitness, Provas), usadas também no Calendário. */
 
@@ -92,7 +94,7 @@ export function LinhaProva({ l, caes }: { l: LinhaAgrupada<Competicao>; caes: Ca
   const mangas = [...(c.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem)
   const resultado = mangas.map((m) => m.eliminado ? 'Eliminado' : m.qualificacao ? NOMES_QUALIFICACAO[m.qualificacao] : null).filter(Boolean).join(' · ')
   return (
-    <LinhaDiario para={`/agility/prova/${c.evento_id ?? c.id}`} caoIds={l.caes} caes={caes} classe="cat-prova" cancelado={cancelada}
+    <LinhaDiario para={`/provas/prova/${c.evento_id ?? c.id}`} caoIds={l.caes} caes={caes} classe="cat-prova" cancelado={cancelada}
       etiqueta="Prova" classeEtiqueta="etiqueta-prova"
       texto={<>
         {tituloProva(c)}
@@ -100,4 +102,21 @@ export function LinhaProva({ l, caes }: { l: LinhaAgrupada<Competicao>; caes: Ca
       </>}
       fim={futura ? <span className={`marca-planeado ${c.estado}`}>{c.estado === 'inscrita' ? 'Inscrita ✓' : 'planeada'}</span> : <Estrelas valor={c.estrelas} tamanho={15} />} />
   )
+}
+
+/** Linha de um treino de Grids: "Grids · U3 · Memória muscular · Passo 2". */
+export function LinhaGrids({ l, caes, exercicios }: { l: LinhaAgrupada<TreinoGrid>; caes: Cao[]; exercicios: ExercicioGrid[] | null }) {
+  const t = l.item
+  const cancelado = t.estado === 'cancelado'
+  return (
+    <LinhaDiario para={`/agility/grids/treino/${t.id}`} caoIds={l.caes} caes={caes} classe="cat-grids" cancelado={cancelado} planeado={t.estado === 'planeado'}
+      etiqueta="Grids" classeEtiqueta="etiqueta-grids"
+      texto={<>{tituloTreinoGrid(t, exercicios)}{t.nota && <span className="detalhe"> · {t.nota}</span>}</>}
+      fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
+  )
+}
+
+/** Grids: junta os dois cães quando fizeram o mesmo exercício e passo, com as mesmas estrelas. */
+export function agruparDiasGrids(lista: TreinoGrid[]) {
+  return agruparPorDia(lista, (t) => t.estado === 'cancelado' ? null : `${t.estado}|${t.exercicio_id}|${t.passo ?? ''}|${t.estrelas ?? ''}|${t.nota ?? ''}`)
 }

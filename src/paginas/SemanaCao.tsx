@@ -6,6 +6,9 @@ import { diasDaSemana, formatarData, hojeISO, numeroSemana, segundaDe, somarDias
 import type { Cao, Competicao, SemanaAgility, SessaoFitness, Treino } from '../lib/tipos'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { ResumoFitness } from '../componentes/Fitness'
+import { ResumoGrid } from '../componentes/GridsTreinos'
+import { useGrids } from '../lib/grids'
+import type { TreinoGrid } from '../lib/gridsTreinos'
 import { Carregando, Erro, FotoCao, LinkBotao, traduzirErro } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO } from '../componentes/Competicoes'
@@ -23,6 +26,8 @@ export default function SemanaCao() {
   const [semana, setSemana] = useState<SemanaAgility | null>(null)
   const [provas, setProvas] = useState<Competicao[]>([])
   const [fitness, setFitness] = useState<SessaoFitness[]>([])
+  const [grids, setGrids] = useState<TreinoGrid[]>([])
+  const exerciciosGrids = useGrids()
   const [objetivos, setObjetivos] = useState('')
   const [estadoGravacao, setEstadoGravacao] = useState<'' | 'a-guardar' | 'guardado'>('')
   const [erro, setErro] = useState<string | null>(null)
@@ -45,6 +50,8 @@ export default function SemanaCao() {
       .then(({ data }) => setProvas((data as Competicao[]) ?? []))
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('cao_id', id!).gte('data', segunda).lte('data', somarDias(segunda, 6)).order('data').order('criado_em')
       .then(({ data }) => setFitness((data as SessaoFitness[]) ?? []))
+    supabase.from('treinos_grids').select('*').eq('cao_id', id!).gte('data', segunda).lte('data', somarDias(segunda, 6)).order('data').order('criado_em')
+      .then(({ data }) => setGrids((data as TreinoGrid[]) ?? []))
     supabase.from('semanas_agility').select('*').eq('cao_id', id!).eq('semana_inicio', segunda).maybeSingle().then(({ data }) => {
       setSemana(data)
       setObjetivos(data?.objetivos ?? '')
@@ -126,6 +133,7 @@ export default function SemanaCao() {
             const doDia = treinos.filter((t) => t.data === d.iso)
             const provasDia = provas.filter((p) => p.data === d.iso)
             const fitnessDia = fitness.filter((f) => f.data === d.iso)
+            const gridsDia = grids.filter((g) => g.data === d.iso)
             return (
               <section key={d.iso} className={`cartao dia-semana ${d.hoje ? 'hoje' : ''}`}>
                 <div className="dia-cabecalho">
@@ -135,14 +143,16 @@ export default function SemanaCao() {
                     {d.iso <= hojeISO()
                       ? <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}&estado=realizado`} className="link" aria-label={`Registar treino em ${d.dia}`}>+ Treino</Link>
                       : <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear para ${d.dia}`}>+ Planear</Link>}
+                    <Link to={`/agility/grids/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Grids em ${d.dia}`}>+ Grids</Link>
                     <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${d.iso}`} className="link link-fitness" aria-label={`Fitness em ${d.dia}`}>+ Fitness</Link>
-                    <Link to={`/agility/competicao/nova?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Prova em ${d.dia}`}>+ Prova</Link>
+                    <Link to={`/provas/nova?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Prova em ${d.dia}`}>+ Prova</Link>
                   </span>
                 </div>
-                {doDia.length + provasDia.length + fitnessDia.length === 0 ? <p className="detalhe sem-treino">Sem treino</p> : (
+                {doDia.length + provasDia.length + fitnessDia.length + gridsDia.length === 0 ? <p className="detalhe sem-treino">Sem treino</p> : (
                   <div className="lista-treinos">
                     {provasDia.map((p) => <ResumoCompeticao key={p.id} c={p} mostrarData={false} />)}
                     {doDia.map((t) => <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
+                    {gridsDia.map((g) => <ResumoGrid key={g.id} t={g} exercicios={exerciciosGrids} mostrarData={false} />)}
                     {fitnessDia.map((f) => <ResumoFitness key={f.id} s={f} mostrarData={false} />)}
                   </div>
                 )}

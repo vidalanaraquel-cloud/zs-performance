@@ -8,7 +8,9 @@ import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { FiltroCaes } from '../componentes/FiltroCaes'
 import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
-import { LinhaFitness, LinhaProva, LinhaTreino, agruparDiasFitness, agruparDiasProvas, agruparDiasTreino } from '../componentes/LinhasDiario'
+import { LinhaFitness, LinhaGrids, LinhaProva, LinhaTreino, agruparDiasFitness, agruparDiasGrids, agruparDiasProvas, agruparDiasTreino } from '../componentes/LinhasDiario'
+import { useGrids } from '../lib/grids'
+import type { TreinoGrid } from '../lib/gridsTreinos'
 import { IcMontanha, IcTrofeu } from '../componentes/Icones'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -17,7 +19,7 @@ const diaMes = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CURTOS[Numb
 
 const LETRA: Record<string, string> = { treino: 'A', trilho: 'T', descanso: '–' }
 
-type Dados = { treinos: Treino[]; fitness: SessaoFitness[]; provas: Competicao[] }
+type Dados = { treinos: Treino[]; fitness: SessaoFitness[]; provas: Competicao[]; grids: TreinoGrid[] }
 
 /**
  * Calendário global: Agility, Fitness e Provas dos dois cães, passado e planeado.
@@ -27,6 +29,7 @@ export default function Calendario() {
   const [params, setParams] = useSearchParams()
   const caes = useCaes()
   const competencias = useCompetencias()
+  const exerciciosGrids = useGrids()
   const hoje = hojeISO()
   const vista = params.get('v') === 'mes' ? 'mes' : 'semana'
   const dia = params.get('d') ?? hoje
@@ -53,11 +56,12 @@ export default function Calendario() {
       supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', de).lte('data', ate).neq('estado', 'cancelado').order('data').order('criado_em'),
       supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', de).lte('data', ate).neq('estado', 'cancelado').neq('categoria', 'descanso').order('data').order('criado_em'),
       supabase.from('competicoes').select(SELECAO_COMPETICAO).gte('data', de).lte('data', ate).in('estado', ['planeada', 'inscrita', 'realizada']).order('data'),
-    ]).then(([t, f, p]) => {
+      supabase.from('treinos_grids').select('*').gte('data', de).lte('data', ate).neq('estado', 'cancelado').order('data').order('criado_em'),
+    ]).then(([t, f, p, g]) => {
       if (!vivo) return
-      const e = t.error ?? f.error ?? p.error
+      const e = t.error ?? f.error ?? p.error ?? g.error
       if (e) setErro(traduzirErro(e))
-      setDados({ treinos: (t.data as Treino[]) ?? [], fitness: (f.data as SessaoFitness[]) ?? [], provas: (p.data as Competicao[]) ?? [] })
+      setDados({ treinos: (t.data as Treino[]) ?? [], fitness: (f.data as SessaoFitness[]) ?? [], provas: (p.data as Competicao[]) ?? [], grids: (g.data as TreinoGrid[]) ?? [] })
     })
     return () => { vivo = false }
   }, [de, ate])
@@ -66,6 +70,7 @@ export default function Calendario() {
     treinos: dados.treinos.filter((t) => !cao || t.cao_id === cao),
     fitness: dados.fitness.filter((s) => !cao || s.cao_id === cao),
     provas: dados.provas.filter((p) => !cao || p.cao_id === cao),
+    grids: dados.grids.filter((x) => !cao || x.cao_id === cao),
   }, [dados, cao])
 
   // As linhas de cada dia: provas, Agility, Fitness
@@ -75,9 +80,10 @@ export default function Calendario() {
     const juntar = (d: string, n: ReactNode) => mapa.set(d, [...(mapa.get(d) ?? []), n])
     for (const [d, ls] of agruparDiasProvas(filtrados.provas)) ls.forEach((l) => juntar(d, <LinhaProva key={'p' + l.item.id} l={l} caes={caes} />))
     for (const [d, ls] of agruparDiasTreino(filtrados.treinos)) ls.forEach((l) => juntar(d, <LinhaTreino key={'t' + l.item.id} l={l} caes={caes} competencias={competencias} />))
+    for (const [d, ls] of agruparDiasGrids(filtrados.grids)) ls.forEach((l) => juntar(d, <LinhaGrids key={'g' + l.item.id} l={l} caes={caes} exercicios={exerciciosGrids} />))
     for (const [d, ls] of agruparDiasFitness(filtrados.fitness)) ls.forEach((l) => juntar(d, <LinhaFitness key={'f' + l.item.id} l={l} caes={caes} />))
     return mapa
-  }, [filtrados, caes, competencias])
+  }, [filtrados, caes, competencias, exerciciosGrids])
 
   // No telemóvel, abrir a semana já no dia de hoje
   const rolou = useRef(false)
@@ -150,6 +156,7 @@ function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: 
         <h3>{iso === hoje ? `Hoje · ${dataCurta(iso).split(', ')[1]}` : dataCurta(iso)}</h3>
         <div className="cal-mais">
           <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility" aria-label={futuro ? 'Planear Agility' : 'Registar Agility'}>+ Agility</Link>
+          <Link to={`/agility/grids/novo?${q}`} className="cal-botao agility">+ Grids</Link>
           <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness" aria-label={futuro ? 'Planear Fitness' : 'Registar Fitness'}>+ Fitness</Link>
         </div>
       </div>
@@ -173,6 +180,7 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
       {dias.map((d) => {
         const ts = dados.treinos.filter((t) => t.data === d)
         const fs = dados.fitness.filter((s) => s.data === d)
+        const gs = dados.grids.filter((x) => x.data === d)
         const ps = dados.provas.filter((p) => p.data === d)
         return (
           <button type="button" key={d} onClick={() => aoEscolher(d)}
@@ -185,6 +193,7 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
                 if (cat === 'trilho') return <span key={t.id} className={`cal-prova ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}><IcMontanha tamanho={13} /></span>
                 return <span key={t.id} className={`cal-letra ${cat} ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}>{LETRA[cat] ?? 'A'}</span>
               })}
+              {gs.map((x) => <span key={x.id} className={`cal-letra ${x.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(x.cao_id) }}>G</span>)}
               {fs.map((s) => <span key={s.id} className={`cal-letra ${s.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(s.cao_id) }}>F</span>)}
             </span>
           </button>
@@ -199,6 +208,7 @@ function Legenda({ caes }: { caes: Cao[] }) {
     <div className="cal-legenda">
       <p>
         <span><b className="cal-letra">A</b> Agility</span>
+        <span><b className="cal-letra">G</b> Grids</span>
         <span><b className="cal-letra">F</b> Fitness</span>
         <span><span className="cal-prova"><IcMontanha tamanho={14} /></span> Trilho</span>
         <span><b className="cal-letra">–</b> Descanso</span>

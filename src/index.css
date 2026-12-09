@@ -696,3 +696,67 @@ a.chip { text-decoration: none; }
 .aviso-esquecido-detalhe .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .aviso-esquecido-detalhe .acoes .botao { min-height: 44px; flex: 1 1 auto; }
 .aviso-esquecido-mais { margin-top: 10px; min-height: 40px; }
+
+/* ---------- Provas no menu + Saúde ---------- */
+:root { --provas: #b45309; }
+.cor-texto-provas { color: var(--provas); }
+.nav-item.active.cor-provas { color: var(--provas); }
+@media (max-width: 860px) {
+  .nav-baixo.itens-6 { grid-template-columns: repeat(6, 1fr); padding-left: 2px; padding-right: 2px; }
+  .nav-baixo.itens-6 .nav-baixo-item { font-size: 10.5px; letter-spacing: -.01em; }
+  .nav-baixo-item.active.cor-provas { color: var(--provas); }
+}
+.saude-lista { display: flex; flex-direction: column; gap: 10px; }
+.saude-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-left: 5px solid #cbd5e1; }
+.saude-item.saude-atraso { border-left-color: var(--perigo); }
+.saude-item.saude-breve { border-left-color: #eab308; }
+.saude-item.saude-emdia { border-left-color: var(--sucesso); }
+.saude-icone { font-size: 24px; flex: none; }
+.saude-texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; color: var(--suave); }
+.saude-texto strong { font-size: 15px; color: var(--texto); }
+.saude-texto b { color: var(--texto); }
+.saude-etiqueta { background: #dcfce7; color: #166534; flex: none; }
+.saude-feito { flex: none; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+.aviso-saude { background: #fef2f2; border: 1px solid #fecaca; border-left: 5px solid var(--perigo); border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); }
+.aviso-saude h2 { font-size: 17px; color: #991b1b; margin-bottom: 10px; }
+.aviso-saude-linhas { display: flex; flex-direction: column; gap: 10px; }
+.aviso-saude-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fff; border-radius: 12px; border-left: 4px solid; padding: 10px 12px; }
+.aviso-saude-texto { flex: 1 1 100%; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--suave); }
+.aviso-saude-texto strong { font-size: 15px; color: var(--texto); }
+.saude-vermelho { color: var(--perigo); font-weight: 600; }
+.aviso-saude-item .botao { flex: 1 1 auto; min-height: 44px; }
+.saude-proxima { margin-top: 10px; background: #f0fdfa; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-weight: 400; }
+.chip-grande { padding: 10px 14px; font-size: 15px; min-height: 44px; }
+/* Grids à parte */
+.grids-registar { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.grids-registar .botao { min-height: 50px; font-size: 16px; }
+.grid-feito { border-left: 5px solid; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.grid-feito-topo { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.grid-letra { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--agility-claro); color: var(--agility-escuro); font-weight: 800; font-size: 13px; }
+.grid-feito-ex { font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.grids-biblioteca { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; }
+.grids-biblioteca h3 { font-size: 15px; color: var(--suave); margin-bottom: 4px; }
+.grids-biblioteca-linha { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--linha); }
+.grids-biblioteca-linha strong { font-size: 16px; }
+.grids-esquema { margin-top: 8px; font-size: 14px; color: var(--agility-escuro); font-weight: 600; }
+/* Evolução por cão */
+.bloco-cao { border-left: 5px solid; padding: 4px 0 6px 12px; display: flex; flex-direction: column; gap: 8px; }
+.bloco-cao + .bloco-cao { margin-top: 10px; }
+.nome-cao-bloco { font-size: 19px !important; font-weight: 800; }
+.lista-evolucao.piores li { background: #fef3c7; }
+.tabela-caes { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tabela-caes th { text-align: right; font-size: 16px; font-weight: 800; padding: 6px 8px; }
+.tabela-caes td { padding: 9px 8px; border-top: 1px solid var(--linha); color: var(--suave); }
+.tabela-caes td + td { text-align: right; color: var(--texto); font-size: 17px; }
+.etiqueta-grids { background: #ccfbf1; color: #115e59; }
+.resumo-treino.grids .resumo-topo { align-items: center; }
+.saude-toque { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.saude-item.saude-sem { border-left-color: #cbd5e1; }
+.vazio-saude { display: block; padding: 14px 16px; color: var(--suave); font-size: 15px; }
+.vazio-saude b { color: var(--agility); }
+.lista-anteriores { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-anteriores a { color: var(--agility-escuro); }
+.grids-curso { display: flex; flex-direction: column; gap: 6px; }
+.grids-curso + .grids-curso { margin-top: 8px; }
+.grids-biblioteca-linha { color: inherit; text-decoration: none; }
+.grids-biblioteca-linha.inativo { opacity: .55; }

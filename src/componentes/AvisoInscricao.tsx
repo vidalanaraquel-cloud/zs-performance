@@ -86,7 +86,7 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
           const faltam = diasEntre(hoje, primeiro)
           return (
             <div key={g.chave} className="aviso-inscricao-item" style={{ borderLeftColor: g.cao.cor_calendario }}>
-              <Link to={`/agility/prova/${g.dias[0].evento_id ?? g.dias[0].id}`} className="aviso-inscricao-texto">
+              <Link to={`/provas/prova/${g.dias[0].evento_id ?? g.dias[0].id}`} className="aviso-inscricao-texto">
                 <strong><span style={{ color: g.cao.cor_calendario }}>{g.cao.nome}</span> · {tituloProva(g.dias[0])}</strong>
                 <span className="detalhe">
                   {primeiro === ultimo ? diaMes(primeiro) : `${diaMes(primeiro)} a ${diaMes(ultimo)}`} · {`faltam ${faltam} dias`}

@@ -68,10 +68,10 @@ export default function Epoca() {
 
   return (
     <div className="pagina">
-      <Link to="/agility/competicoes" className="voltar"><IcVoltar tamanho={18} /> Competições</Link>
+      <Link to="/provas" className="voltar"><IcVoltar tamanho={18} /> Provas</Link>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">{epoca.nome}</h1>
-        <div className="acoes"><Link to={`/agility/epoca/${epoca.id}/editar`} className="botao botao-secundario">Mudar nome ou datas</Link></div>
+        <div className="acoes"><Link to={`/provas/epoca/${epoca.id}/editar`} className="botao botao-secundario">Mudar nome ou datas</Link></div>
       </div>
       <p className="subtitulo">De {formatarData(epoca.inicio)} a {formatarData(epoca.fim)}</p>
 
