@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCaes } from '../lib/dados'
-import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids, type CatGrid } from '../lib/grids'
+import { agruparGrids, catDoCao, useGrids, type CatGrid } from '../lib/grids'
 import { Carregando, Vazio } from '../componentes/Comuns'
 import { FichaGrid } from '../componentes/Grids'
 import { IcVoltar } from '../componentes/Icones'
@@ -27,6 +27,7 @@ export default function GridsFichas() {
     localStorage.setItem(CHAVE_CAT, c ?? '')
   }
 
+  const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const ativos = (exercicios ?? []).filter((e) => e.ativo)
 
   return (
@@ -40,14 +41,15 @@ export default function GridsFichas() {
         <>
           <div className="fichas-grids-topo">
             <EscolhaCategoria cat={cat ?? null} aoMudar={mudarCat} />
-            <nav className="fichas-grids-saltar" aria-label="Ir para o exercício">
-              {ativos.map((e) => (
-                <a key={e.id} href={`#ficha-${e.id}`} onClick={(ev) => { ev.preventDefault(); document.getElementById(`ficha-${e.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
-                  {nomeCurtoGrid(e).split(' · ')[0]}
-                </a>
-              ))}
-            </nav>
           </div>
+          <nav id="fichas-indice" className="fichas-grids-indice" aria-label="Ir para o exercício">
+            {ativos.map((e) => (
+              <a key={e.id} href={`#ficha-${e.id}`} onClick={(ev) => { ev.preventDefault(); irPara(`ficha-${e.id}`) }}>
+                {e.nome.replace(/^Unidade (\d+)/, 'U$1')}
+                <span>{(e.passos ?? []).length > 1 ? `${(e.passos ?? []).length} passos` : ''}</span>
+              </a>
+            ))}
+          </nav>
 
           {agruparGrids(ativos).map((c) => (
             <section key={c.curso} className="secao">
@@ -56,7 +58,7 @@ export default function GridsFichas() {
                 <article key={e.id} id={`ficha-${e.id}`} className="cartao ficha-grids-cartao">
                   <div className="ficha-grids-cabecalho">
                     <h3>{e.nome}</h3>
-                    <Link to={`/agility/grid/${e.id}${cat ? `?cat=${cat}` : ''}`} className="link">Abrir</Link>
+                    <button type="button" className="link" onClick={() => irPara('fichas-indice')}>↑ Lista</button>
                   </div>
                   <FichaGrid e={e} cat={cat ?? null} />
                 </article>

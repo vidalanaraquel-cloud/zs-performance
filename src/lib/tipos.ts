@@ -1,3 +1,4 @@
+import { hojeISO } from './datas'
 export type Cao = {
   id: string
   dono: string
@@ -101,6 +102,11 @@ export const NOMES_ESTADO_COMPETICAO: Record<EstadoCompeticao, string> = { plane
 /** Estados de uma prova que não aconteceu (pede só o motivo). */
 /** Provas ainda por acontecer (planeada ou já inscrita). */
 export const porAcontecer = (e: EstadoCompeticao) => e === 'planeada' || e === 'inscrita'
+/** Nome do estado para mostrar: "Não fui" só depois do dia da prova; antes disso é "Não vou". */
+export function nomeEstadoCompeticao(estado: EstadoCompeticao, data?: string | null): string {
+  if (estado === 'nao_foi' && data && data > hojeISO()) return 'Não vou'
+  return NOMES_ESTADO_COMPETICAO[estado]
+}
 export const naoAconteceu = (e: EstadoCompeticao) => e === 'cancelada' || e === 'nao_foi'
 
 export const TIPOS_PROVA = ['Campeonato Nacional', 'Seletiva', 'Joker', 'Open', 'Espanha', 'Outra']

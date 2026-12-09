@@ -763,9 +763,10 @@ a.chip { text-decoration: none; }
 /* Grids › Fichas dos exercícios (feito para o telemóvel, no treino) */
 .fichas-grids-topo { position: sticky; top: 64px; z-index: 5; background: var(--fundo); padding: 6px 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--linha); }
 .fichas-grids-topo .escolha-cat { margin: 0 0 8px; }
-.fichas-grids-saltar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-.fichas-grids-saltar a { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--linha); font-weight: 700; font-size: 14px; color: inherit; text-decoration: none; }
-.ficha-grids-cartao { scroll-margin-top: 190px; margin-bottom: 12px; }
+.fichas-grids-indice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; scroll-margin-top: 140px; }
+.fichas-grids-indice a { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: #fff; border: 2px solid var(--agility); font-weight: 700; font-size: 15px; line-height: 1.2; color: var(--agility-escuro); text-decoration: none; }
+.fichas-grids-indice a span { font-weight: 500; font-size: 13px; color: var(--suave); }
+.ficha-grids-cartao { scroll-margin-top: 140px; margin-bottom: 12px; }
 .ficha-grids-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 .ficha-grids-cabecalho h3 { margin: 0; font-size: 17px; }
 .fichas-grids-botao { display: flex; margin-top: 10px; }

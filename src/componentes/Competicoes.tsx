@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { Cao, Competicao, EstadoCompeticao, Manga } from '../lib/tipos'
-import { NOMES_ESTADO_COMPETICAO, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA } from '../lib/tipos'
+import { NOMES_QUALIFICACAO, nomeEstadoCompeticao, NOMES_TIPO_MANGA } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
 import { Estrelas } from './Treinos'
 import { IcTrofeu } from './Icones'
@@ -33,8 +33,8 @@ export function textoManga(m: Manga): string {
   ].filter(Boolean).join(' · ')
 }
 
-export function EtiquetaEstadoCompeticao({ estado }: { estado: EstadoCompeticao }) {
-  return <span className={`etiqueta estado-${estado}`}>{NOMES_ESTADO_COMPETICAO[estado]}</span>
+export function EtiquetaEstadoCompeticao({ estado, data }: { estado: EstadoCompeticao; data?: string | null }) {
+  return <span className={`etiqueta estado-${estado}`}>{nomeEstadoCompeticao(estado, data)}</span>
 }
 
 export const tituloProva = (c: Competicao) => c.nome || c.local || c.tipo_prova || 'Prova'
@@ -49,7 +49,7 @@ export function ResumoCompeticao({ c, cao, mostrarData = true, mostrarCao = fals
         <span className="icone-prova"><IcTrofeu tamanho={16} /></span>
         {mostrarData && <strong>{dataCurta(c.data)}</strong>}
         {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
-        <EtiquetaEstadoCompeticao estado={c.estado} />
+        <EtiquetaEstadoCompeticao estado={c.estado} data={c.data} />
         {c.estado === 'realizada' && <Estrelas valor={c.estrelas} tamanho={15} />}
       </div>
       <div className="resumo-texto">
@@ -78,7 +78,7 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
         <span className="icone-prova"><IcTrofeu tamanho={16} /></span>
         <strong>{tituloProva(p)}</strong>
         {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
-        {estados.length === 1 && <EtiquetaEstadoCompeticao estado={estados[0]} />}
+        {estados.length === 1 && <EtiquetaEstadoCompeticao estado={estados[0]} data={dias[dias.length - 1]?.data} />}
       </div>
       <div className="resumo-texto">
         <span className="detalhe">{[dias.map((d) => diaCurto(d.data)).join(', '), p.organizador].filter(Boolean).join(' · ')}</span>
@@ -94,7 +94,7 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
                     <span key={m.id ?? i}>{i > 0 && ' · '}{nomeManga(m)}: {textoManga(m) || '—'} <EtiquetaPontos m={m} grau={d.grau} /></span>
                   ))
                   : 'Realizada'
-                : NOMES_ESTADO_COMPETICAO[d.estado]}
+                : nomeEstadoCompeticao(d.estado, d.data)}
             </li>
           ))}
         </ul>
