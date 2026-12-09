@@ -8,6 +8,8 @@ import { tituloProva } from './Competicoes'
 
 /** O aviso aparece quando faltam estes dias (ou menos) para a prova planeada. */
 export const DIAS_AVISO_INSCRICAO = 30
+/** O aviso deixa de aparecer quando faltam menos do que estes dias (as inscrições já fecharam). */
+export const DIAS_FIM_INSCRICAO = 4
 
 type Grupo = { chave: string; cao: Cao; dias: Competicao[] }
 
@@ -39,7 +41,7 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
           porGrupo.set(k, g)
         }
         // Conta o primeiro dia da prova
-        setGrupos([...porGrupo.values()].filter((g) => diasEntre(hoje, g.dias[0].data) <= DIAS_AVISO_INSCRICAO))
+        setGrupos([...porGrupo.values()].filter((g) => { const f = diasEntre(hoje, g.dias[0].data); return f >= DIAS_FIM_INSCRICAO && f <= DIAS_AVISO_INSCRICAO }))
       })
     return () => { ativo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
