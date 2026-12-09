@@ -2,7 +2,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-d
 import { AuthProvider, useAuth } from './lib/auth'
 import { configurado } from './lib/supabase'
 import Layout from './componentes/Layout'
-import { Carregando, EmConstrucao } from './componentes/Comuns'
+import { Carregando } from './componentes/Comuns'
 import Entrar from './paginas/Entrar'
 import NovaPalavraPasse from './paginas/NovaPalavraPasse'
 import Inicio from './paginas/Inicio'
@@ -29,6 +29,7 @@ import FitnessPlataformas from './paginas/FitnessPlataformas'
 import Grids from './paginas/Grids'
 import GridExercicio from './paginas/GridExercicio'
 import Evolucao from './paginas/Evolucao'
+import Calendario from './paginas/Calendario'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -78,7 +79,7 @@ function Rotas() {
         <Route path="fitness/exercicios" element={<FitnessExercicios />} />
         <Route path="fitness/plataformas" element={<FitnessPlataformas />} />
         <Route path="fitness/exercicio/:id" element={<FitnessExercicio />} />
-        <Route path="calendario" element={<EmConstrucao area="Calendário" cor="calendario" etapa="etapa 5" texto="Um calendário semanal com os treinos do Zybú, do Otto, o Fitness, as competições e os dias de descanso." />} />
+        <Route path="calendario" element={<Calendario />} />
         <Route path="evolucao" element={<Evolucao />} />
         <Route path="objetivos" element={<Objetivos />} />
         <Route path="definicoes" element={<Definicoes />} />

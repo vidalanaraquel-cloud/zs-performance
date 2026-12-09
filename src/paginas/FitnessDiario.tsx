@@ -2,31 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
-import { SELECAO_FITNESS, limparTitulo } from '../lib/fitness'
+import { SELECAO_FITNESS } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
 import { descarregarCSV } from '../lib/exportar'
-import { NOMES_ESTADO_TREINO, type Cao, type SessaoFitness } from '../lib/tipos'
+import { NOMES_ESTADO_TREINO, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { Estrelas } from '../componentes/Treinos'
 import { FiltroCaes } from '../componentes/FiltroCaes'
-import { DiaDiario, LinhaDiario, agruparPorDia, contagem, type LinhaAgrupada } from '../componentes/Diario'
+import { DiaDiario, agruparPorDia, contagem } from '../componentes/Diario'
+import { LinhaFitness, exercicios, lerTitulo, nomeTreino } from '../componentes/LinhasDiario'
 import { IcMais, IcTransferir, IcVoltar } from '../componentes/Icones'
-
-/** De "Treino 7.1 · Circuito total" tira o nível, o número e o tipo. */
-function lerTitulo(s: SessaoFitness): { nivel: number | null; numero: string | null; tipo: string | null } {
-  const m = /^Treino (\d+)\.(\d+)(?: · (.*))?$/.exec(limparTitulo(s.titulo) ?? '')
-  return m ? { nivel: Number(m[1]), numero: `${m[1]}.${m[2]}`, tipo: m[3] ?? null } : { nivel: null, numero: null, tipo: null }
-}
-
-const exercicios = (s: SessaoFitness) => (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem).map((l) => l.nome)
-
-/** "Nível 7 · 7.1", "Treino livre" ou o título guardado. */
-function nomeTreino(s: SessaoFitness): string {
-  if (s.categoria === 'tecnica') return 'Técnica (5 min)'
-  const { nivel, numero } = lerTitulo(s)
-  if (nivel != null) return `Nível ${nivel} · ${numero}`
-  return limparTitulo(s.titulo) ?? 'Treino livre'
-}
 
 export default function FitnessDiario() {
   const [params, setParams] = useSearchParams()
@@ -160,24 +144,5 @@ export default function FitnessDiario() {
         </>
       )}
     </div>
-  )
-}
-
-function LinhaFitness({ l, caes }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[] }) {
-  const s = l.item
-  const cancelado = s.estado === 'cancelado'
-  const { nivel, tipo } = lerTitulo(s)
-  const livre = s.categoria === 'treino' && nivel == null
-  const exs = exercicios(s)
-  return (
-    <LinhaDiario para={`/fitness/sessao/${s.id}`} caoIds={l.caes} caes={caes} classe="cat-fitness" cancelado={cancelado}
-      etiqueta="Fitness" classeEtiqueta="etiqueta-fitness"
-      texto={<>
-        {nomeTreino(s)}
-        {!cancelado && tipo && <span className="detalhe"> · {tipo}</span>}
-        {!cancelado && livre && exs.length > 0 && <span className="detalhe"> · {exs.join(', ')}</span>}
-        {cancelado && s.motivo && <span className="detalhe"> — {s.motivo}</span>}
-      </>}
-      fim={<Estrelas valor={s.estrelas} tamanho={15} />} />
   )
 }

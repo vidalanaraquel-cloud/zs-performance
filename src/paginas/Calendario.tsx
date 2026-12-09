@@ -1,0 +1,205 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
+import { SELECAO_FITNESS } from '../lib/fitness'
+import { DIAS_CURTOS, dataCurta, diasDaSemana, hojeISO, numeroSemana, segundaDe, somarDias } from '../lib/datas'
+import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
+import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { FiltroCaes } from '../componentes/FiltroCaes'
+import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
+import { LinhaFitness, LinhaProva, LinhaTreino, agruparDiasFitness, agruparDiasProvas, agruparDiasTreino } from '../componentes/LinhasDiario'
+import { IcTrofeu } from '../componentes/Icones'
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const diaMes = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CURTOS[Number(iso.slice(5, 7)) - 1]}`
+
+type Dados = { treinos: Treino[]; fitness: SessaoFitness[]; provas: Competicao[] }
+
+/**
+ * Calendário global: Agility, Fitness e Provas dos dois cães, passado e planeado.
+ * Pensado primeiro para o telemóvel: semana em lista (por defeito) ou mês em grelha.
+ */
+export default function Calendario() {
+  const [params, setParams] = useSearchParams()
+  const caes = useCaes()
+  const competencias = useCompetencias()
+  const hoje = hojeISO()
+  const vista = params.get('v') === 'mes' ? 'mes' : 'semana'
+  const dia = params.get('d') ?? hoje
+  const cao = params.get('cao') ?? ''
+
+  function mudar(novos: Record<string, string>) {
+    const p = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(novos)) { if (v) p.set(k, v); else p.delete(k) }
+    setParams(p, { replace: true })
+  }
+
+  // Intervalo visível
+  const inicioMes = dia.slice(0, 8) + '01'
+  const fimMes = somarDias(somarDias(inicioMes, 31).slice(0, 8) + '01', -1)
+  const de = vista === 'mes' ? segundaDe(inicioMes) : segundaDe(dia)
+  const ate = vista === 'mes' ? somarDias(segundaDe(fimMes), 6) : somarDias(segundaDe(dia), 6)
+
+  const [dados, setDados] = useState<Dados | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  useEffect(() => {
+    let vivo = true
+    setDados(null)
+    Promise.all([
+      supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', de).lte('data', ate).neq('estado', 'cancelado').order('data').order('criado_em'),
+      supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', de).lte('data', ate).neq('estado', 'cancelado').neq('categoria', 'descanso').order('data').order('criado_em'),
+      supabase.from('competicoes').select(SELECAO_COMPETICAO).gte('data', de).lte('data', ate).in('estado', ['planeada', 'inscrita', 'realizada']).order('data'),
+    ]).then(([t, f, p]) => {
+      if (!vivo) return
+      const e = t.error ?? f.error ?? p.error
+      if (e) setErro(traduzirErro(e))
+      setDados({ treinos: (t.data as Treino[]) ?? [], fitness: (f.data as SessaoFitness[]) ?? [], provas: (p.data as Competicao[]) ?? [] })
+    })
+    return () => { vivo = false }
+  }, [de, ate])
+
+  const filtrados = useMemo<Dados | null>(() => dados && {
+    treinos: dados.treinos.filter((t) => !cao || t.cao_id === cao),
+    fitness: dados.fitness.filter((s) => !cao || s.cao_id === cao),
+    provas: dados.provas.filter((p) => !cao || p.cao_id === cao),
+  }, [dados, cao])
+
+  // As linhas de cada dia: provas, Agility, Fitness
+  const linhasPorDia = useMemo(() => {
+    const mapa = new Map<string, ReactNode[]>()
+    if (!filtrados || !caes) return mapa
+    const juntar = (d: string, n: ReactNode) => mapa.set(d, [...(mapa.get(d) ?? []), n])
+    for (const [d, ls] of agruparDiasProvas(filtrados.provas)) ls.forEach((l) => juntar(d, <LinhaProva key={'p' + l.item.id} l={l} caes={caes} />))
+    for (const [d, ls] of agruparDiasTreino(filtrados.treinos)) ls.forEach((l) => juntar(d, <LinhaTreino key={'t' + l.item.id} l={l} caes={caes} competencias={competencias} />))
+    for (const [d, ls] of agruparDiasFitness(filtrados.fitness)) ls.forEach((l) => juntar(d, <LinhaFitness key={'f' + l.item.id} l={l} caes={caes} />))
+    return mapa
+  }, [filtrados, caes, competencias])
+
+  // No telemóvel, abrir a semana já no dia de hoje
+  const rolou = useRef(false)
+  useEffect(() => {
+    if (rolou.current || !filtrados || vista !== 'semana' || window.innerWidth > 640) return
+    rolou.current = true
+    document.querySelector('.cal-dia.e-hoje')?.scrollIntoView({ block: 'start' })
+  }, [filtrados, vista])
+
+  const passo = vista === 'mes' ? null : 7
+  function andar(sentido: 1 | -1) {
+    if (passo) return mudar({ d: somarDias(dia, sentido * passo) })
+    const [a, m] = inicioMes.split('-').map(Number)
+    const nm = m + sentido
+    const novo = nm < 1 ? `${a - 1}-12-01` : nm > 12 ? `${a + 1}-01-01` : `${a}-${String(nm).padStart(2, '0')}-01`
+    mudar({ d: novo })
+  }
+  const semana = diasDaSemana(segundaDe(dia))
+  const titulo = vista === 'mes'
+    ? `${MESES[Number(inicioMes.slice(5, 7)) - 1]} ${inicioMes.slice(0, 4)}`
+    : `${diaMes(semana[0].iso)} – ${diaMes(semana[6].iso)}`
+  const estaNoHoje = vista === 'mes' ? hoje.slice(0, 7) === dia.slice(0, 7) : segundaDe(hoje) === segundaDe(dia)
+
+  return (
+    <div className="pagina calendario">
+      <h1 className="titulo-pagina cor-texto-calendario">Calendário</h1>
+
+      <div className="cal-topo">
+        <div className="chips cal-vista filtro-calendario" role="radiogroup" aria-label="Vista">
+          <button type="button" role="radio" aria-checked={vista === 'semana'} className={`chip ${vista === 'semana' ? 'ativo' : ''}`} onClick={() => mudar({ v: '' })}>Semana</button>
+          <button type="button" role="radio" aria-checked={vista === 'mes'} className={`chip ${vista === 'mes' ? 'ativo' : ''}`} onClick={() => mudar({ v: 'mes' })}>Mês</button>
+        </div>
+        {caes && <FiltroCaes caes={caes} atual={cao} aoMudar={(id) => mudar({ cao: id })} cor="calendario" />}
+      </div>
+
+      <div className="cal-navegar">
+        <button type="button" className="cal-seta" onClick={() => andar(-1)} aria-label="Anterior">‹</button>
+        <div className="cal-titulo">
+          <strong>{titulo}</strong>
+          {vista === 'semana' && <span className="detalhe">Semana {numeroSemana(semana[0].iso)}</span>}
+        </div>
+        <button type="button" className="cal-seta" onClick={() => andar(1)} aria-label="Seguinte">›</button>
+      </div>
+      {!estaNoHoje && <button type="button" className="link cal-hoje" onClick={() => mudar({ d: '' })}>Voltar a hoje</button>}
+
+      <Erro mensagem={erro} />
+      {!filtrados || !caes ? <Carregando /> : vista === 'semana' ? (
+        <div className="cal-semana">
+          {semana.map((d) => <BlocoDia key={d.iso} iso={d.iso} hoje={hoje} cao={cao} linhas={linhasPorDia.get(d.iso)} />)}
+        </div>
+      ) : (
+        <>
+          <GrelhaMes de={de} ate={ate} mes={inicioMes.slice(0, 7)} hoje={hoje} escolhido={dia} dados={filtrados} caes={caes} aoEscolher={(d) => { mudar({ d }); setTimeout(() => document.querySelector('.cal-dia-escolhido')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} />
+          <Legenda />
+          <div className="cal-dia-escolhido"><BlocoDia iso={dia} hoje={hoje} cao={cao} linhas={linhasPorDia.get(dia)} /></div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Um dia: data, botões grandes para acrescentar, e o que houve / está planeado. */
+function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: string; linhas?: ReactNode[] }) {
+  const futuro = iso > hoje
+  const estado = futuro ? 'planeado' : 'realizado'
+  const q = `data=${iso}&estado=${estado}${cao ? `&cao=${cao}` : ''}`
+  return (
+    <section className={`cal-dia ${iso === hoje ? 'e-hoje' : ''} ${iso < hoje ? 'passado' : ''}`}>
+      <div className="cal-dia-topo">
+        <h3>{iso === hoje ? `Hoje · ${dataCurta(iso).split(', ')[1]}` : dataCurta(iso)}</h3>
+        <div className="cal-mais">
+          <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility" aria-label={futuro ? 'Planear Agility' : 'Registar Agility'}>+ Agility</Link>
+          <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness" aria-label={futuro ? 'Planear Fitness' : 'Registar Fitness'}>+ Fitness</Link>
+        </div>
+      </div>
+      {linhas && linhas.length > 0
+        ? <div className="cartao diario-linhas">{linhas}</div>
+        : <p className="cal-vazio">{futuro ? 'Nada planeado' : 'Nada registado'}</p>}
+    </section>
+  )
+}
+
+/** Grelha do mês: em cada dia, pontos com a cor de cada cão (cheio = feito, vazio = planeado). */
+function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
+  de: string; ate: string; mes: string; hoje: string; escolhido: string; dados: Dados; caes: Cao[]; aoEscolher: (d: string) => void
+}) {
+  const dias: string[] = []
+  for (let d = de; d <= ate; d = somarDias(d, 1)) dias.push(d)
+  const cor = (id: string) => caes.find((c) => c.id === id)?.cor_calendario
+  return (
+    <div className="cartao cal-mes">
+      {DIAS_CURTOS.map((n) => <span key={n} className="cal-mes-nome">{n.slice(0, 1)}</span>)}
+      {dias.map((d) => {
+        const ts = dados.treinos.filter((t) => t.data === d)
+        const fs = dados.fitness.filter((s) => s.data === d)
+        const ps = dados.provas.filter((p) => p.data === d)
+        return (
+          <button type="button" key={d} onClick={() => aoEscolher(d)}
+            className={`cal-celula ${d.slice(0, 7) !== mes ? 'fora' : ''} ${d === hoje ? 'e-hoje' : ''} ${d === escolhido ? 'escolhido' : ''}`}>
+            <span className="cal-num">{Number(d.slice(8, 10))}</span>
+            <span className="cal-marcas">
+              {ps.map((p) => <span key={p.id} className={`cal-prova ${p.estado === 'realizada' ? '' : 'plan'}`} style={{ color: cor(p.cao_id) }}><IcTrofeu tamanho={13} /></span>)}
+              {ts.map((t) => {
+                const cat = t.categoria ?? 'treino'
+                return <span key={t.id} className={`cal-marca ${cat} ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ ['--c' as string]: cor(t.cao_id) }} />
+              })}
+              {fs.map((s) => <span key={s.id} className={`cal-marca fit ${s.estado === 'planeado' ? 'plan' : ''}`} style={{ ['--c' as string]: cor(s.cao_id) }} />)}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Legenda() {
+  return (
+    <p className="cal-legenda">
+      <span><span className="cal-marca treino" style={{ ['--c' as string]: '#64748b' }} /> Agility</span>
+      <span><span className="cal-marca fit" style={{ ['--c' as string]: '#64748b' }} /> Fitness</span>
+      <span><span className="cal-marca trilho" style={{ ['--c' as string]: '#64748b' }} /> Trilho</span>
+      <span><span className="cal-marca descanso" style={{ ['--c' as string]: '#64748b' }} /> Descanso</span>
+      <span><span className="cal-prova" style={{ color: '#64748b' }}><IcTrofeu tamanho={11} /></span> Prova</span>
+      <span><span className="cal-marca treino plan" style={{ ['--c' as string]: '#64748b' }} /> Planeado</span>
+    </p>
+  )
+}

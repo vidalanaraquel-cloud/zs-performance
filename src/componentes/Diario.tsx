@@ -43,7 +43,7 @@ export function DiaDiario({ data, children }: { data: string; children: ReactNod
 
 /** Nomes dos cães com a cor de cada um: "Zybú e Otto". */
 export function NomesCaes({ ids, caes }: { ids: string[]; caes: Cao[] }) {
-  const nomes = ids.map((id) => caes.find((c) => c.id === id)).filter((c): c is Cao => Boolean(c))
+  const nomes = caes.filter((c) => ids.includes(c.id))
   return (
     <span className="linha-caes">
       {nomes.map((c, i) => <span key={c.id}>{i > 0 && <span className="detalhe"> e </span>}<strong style={{ color: c.cor_calendario }}>{c.nome}</strong></span>)}
@@ -51,11 +51,12 @@ export function NomesCaes({ ids, caes }: { ids: string[]; caes: Cao[] }) {
   )
 }
 
-export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, classe = '', cancelado = false, texto, fim }: {
-  para: string; caoIds: string[]; caes: Cao[]; etiqueta: string; classeEtiqueta: string; classe?: string; cancelado?: boolean; texto: ReactNode; fim?: ReactNode
+export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, classe = '', cancelado = false, planeado = false, texto, fim }: {
+  para: string; caoIds: string[]; caes: Cao[]; etiqueta: string; classeEtiqueta: string; classe?: string; cancelado?: boolean; planeado?: boolean; texto: ReactNode; fim?: ReactNode
 }) {
+  if (planeado && !cancelado) fim = <span className="marca-planeado">planeado</span>
   return (
-    <Link to={para} className={`linha-diario ${classe} ${cancelado ? 'cancelada' : ''}`}>
+    <Link to={para} className={`linha-diario ${classe} ${cancelado ? 'cancelada' : ''} ${planeado ? 'planeada' : ''}`}>
       <NomesCaes ids={caoIds} caes={caes} />
       <span className={`etiqueta ${classeEtiqueta}`}>{cancelado ? 'Cancelado' : etiqueta}</span>
       <span className="linha-texto">{texto}</span>

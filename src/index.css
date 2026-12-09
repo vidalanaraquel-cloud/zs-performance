@@ -591,3 +591,55 @@ a.chip { text-decoration: none; }
   .linha-diario .linha-texto { grid-column: 1 / -1; }
   .linha-diario .linha-texto:empty { display: none; }
 }
+
+/* ===== Calendário (etapa 5) — pensado primeiro para o telemóvel ===== */
+.filtro-calendario .chip.ativo { background: var(--calendario); border-color: var(--calendario); color: #fff; }
+.linha-diario.planeada { background: #f8fafc; }
+.marca-planeado { font-size: 12px; color: #075985; background: #e0f2fe; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.etiqueta-prova { background: #fef3c7; color: #92400e; }
+.cal-topo { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cal-topo .filtros-caes { margin-bottom: 0; }
+.cal-topo .chip { padding: 10px 18px; font-size: 15px; }
+.cal-navegar { display: flex; align-items: center; gap: 8px; background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra); padding: 6px; margin-bottom: 8px; }
+.cal-seta { width: 48px; height: 48px; border: 0; border-radius: 12px; background: var(--calendario-claro); color: var(--calendario); font-size: 28px; line-height: 1; cursor: pointer; }
+.cal-titulo { flex: 1; text-align: center; display: flex; flex-direction: column; }
+.cal-titulo strong { font-size: 17px; text-transform: capitalize; }
+.cal-hoje { display: block; margin: 0 auto 10px; font-size: 15px; padding: 6px; }
+.cal-semana { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.cal-dia-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; }
+.cal-dia h3 { font-size: 15px; margin: 0; }
+.cal-dia.e-hoje h3 { color: var(--calendario); }
+.cal-dia.passado h3 { color: var(--suave); }
+.cal-mais { display: flex; gap: 6px; }
+.cal-botao { display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.cal-botao.agility { background: var(--agility-claro); color: var(--agility-escuro); }
+.cal-botao.fitness { background: var(--fitness-claro); color: var(--fitness-escuro); }
+.cal-vazio { margin: 0; padding: 12px 16px; border-radius: 12px; border: 1px dashed #d6dae0; color: var(--suave); font-size: 14px; }
+.cal-dia.e-hoje .diario-linhas, .cal-dia.e-hoje .cal-vazio { box-shadow: 0 0 0 2px var(--calendario); }
+.cal-mes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 8px; margin-top: 12px; }
+.cal-mes-nome { text-align: center; font-size: 12px; font-weight: 600; color: var(--suave); padding: 4px 0; }
+.cal-celula { min-height: 58px; border: 0; background: none; border-radius: 10px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.cal-celula.fora { opacity: .35; }
+.cal-celula.e-hoje .cal-num { background: var(--calendario); color: #fff; }
+.cal-celula.escolhido { background: var(--calendario-claro); }
+.cal-num { font-size: 14px; font-weight: 600; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
+.cal-marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 40px; }
+.cal-marca { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--c); box-sizing: border-box; }
+.cal-marca.fit { border-radius: 2px; }
+.cal-marca.trilho { border-radius: 2px; transform: rotate(45deg); width: 7px; height: 7px; }
+.cal-marca.descanso { background: none; border-width: 0; border-bottom: 2px solid var(--c); border-radius: 0; height: 5px; }
+.cal-marca.plan { background: transparent; }
+.cal-prova { display: inline-flex; }
+.cal-prova.plan { opacity: .55; }
+.cal-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--suave); margin: 8px 4px 14px; }
+.cal-legenda > span { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 640px) {
+  .cal-topo { flex-direction: column; align-items: stretch; }
+  .cal-topo .chips { justify-content: center; }
+  .cal-topo .chip { flex: 1; text-align: center; }
+  .cal-dia h3 { font-size: 14px; }
+  .cal-botao { padding: 0 10px; font-size: 13px; }
+}
+.linha-diario .marca-planeado { justify-self: start; }
+.marca-planeado.inscrita { background: #dcfce7; color: #166534; }
+.cal-dia { scroll-margin-top: 84px; }
