@@ -9,7 +9,7 @@ import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { FiltroCaes } from '../componentes/FiltroCaes'
 import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { LinhaFitness, LinhaProva, LinhaTreino, agruparDiasFitness, agruparDiasProvas, agruparDiasTreino } from '../componentes/LinhasDiario'
-import { IcTrofeu } from '../componentes/Icones'
+import { IcMontanha, IcTrofeu } from '../componentes/Icones'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -182,6 +182,7 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
               {ps.map((p) => <span key={p.id} className={`cal-prova ${p.estado === 'realizada' ? '' : 'plan'}`} style={{ color: cor(p.cao_id) }}><IcTrofeu tamanho={13} /></span>)}
               {ts.map((t) => {
                 const cat = t.categoria ?? 'treino'
+                if (cat === 'trilho') return <span key={t.id} className={`cal-prova ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}><IcMontanha tamanho={13} /></span>
                 return <span key={t.id} className={`cal-letra ${cat} ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}>{LETRA[cat] ?? 'A'}</span>
               })}
               {fs.map((s) => <span key={s.id} className={`cal-letra ${s.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(s.cao_id) }}>F</span>)}
@@ -199,7 +200,7 @@ function Legenda({ caes }: { caes: Cao[] }) {
       <p>
         <span><b className="cal-letra">A</b> Agility</span>
         <span><b className="cal-letra">F</b> Fitness</span>
-        <span><b className="cal-letra">T</b> Trilho</span>
+        <span><span className="cal-prova"><IcMontanha tamanho={14} /></span> Trilho</span>
         <span><b className="cal-letra">–</b> Descanso</span>
         <span><span className="cal-prova"><IcTrofeu tamanho={13} /></span> Prova</span>
       </p>
