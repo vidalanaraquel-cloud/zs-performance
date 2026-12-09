@@ -15,6 +15,8 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const diaMes = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CURTOS[Number(iso.slice(5, 7)) - 1]}`
 
+const LETRA: Record<string, string> = { treino: 'A', trilho: 'T', descanso: '–' }
+
 type Dados = { treinos: Treino[]; fitness: SessaoFitness[]; provas: Competicao[] }
 
 /**
@@ -129,7 +131,7 @@ export default function Calendario() {
       ) : (
         <>
           <GrelhaMes de={de} ate={ate} mes={inicioMes.slice(0, 7)} hoje={hoje} escolhido={dia} dados={filtrados} caes={caes} aoEscolher={(d) => { mudar({ d }); setTimeout(() => document.querySelector('.cal-dia-escolhido')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} />
-          <Legenda />
+          <Legenda caes={caes} />
           <div className="cal-dia-escolhido"><BlocoDia iso={dia} hoje={hoje} cao={cao} linhas={linhasPorDia.get(dia)} /></div>
         </>
       )}
@@ -180,9 +182,9 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
               {ps.map((p) => <span key={p.id} className={`cal-prova ${p.estado === 'realizada' ? '' : 'plan'}`} style={{ color: cor(p.cao_id) }}><IcTrofeu tamanho={13} /></span>)}
               {ts.map((t) => {
                 const cat = t.categoria ?? 'treino'
-                return <span key={t.id} className={`cal-marca ${cat} ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ ['--c' as string]: cor(t.cao_id) }} />
+                return <span key={t.id} className={`cal-letra ${cat} ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}>{LETRA[cat] ?? 'A'}</span>
               })}
-              {fs.map((s) => <span key={s.id} className={`cal-marca fit ${s.estado === 'planeado' ? 'plan' : ''}`} style={{ ['--c' as string]: cor(s.cao_id) }} />)}
+              {fs.map((s) => <span key={s.id} className={`cal-letra ${s.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(s.cao_id) }}>F</span>)}
             </span>
           </button>
         )
@@ -191,15 +193,20 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
   )
 }
 
-function Legenda() {
+function Legenda({ caes }: { caes: Cao[] }) {
   return (
-    <p className="cal-legenda">
-      <span><span className="cal-marca treino" style={{ ['--c' as string]: '#64748b' }} /> Agility</span>
-      <span><span className="cal-marca fit" style={{ ['--c' as string]: '#64748b' }} /> Fitness</span>
-      <span><span className="cal-marca trilho" style={{ ['--c' as string]: '#64748b' }} /> Trilho</span>
-      <span><span className="cal-marca descanso" style={{ ['--c' as string]: '#64748b' }} /> Descanso</span>
-      <span><span className="cal-prova" style={{ color: '#64748b' }}><IcTrofeu tamanho={11} /></span> Prova</span>
-      <span><span className="cal-marca treino plan" style={{ ['--c' as string]: '#64748b' }} /> Planeado</span>
-    </p>
+    <div className="cal-legenda">
+      <p>
+        <span><b className="cal-letra">A</b> Agility</span>
+        <span><b className="cal-letra">F</b> Fitness</span>
+        <span><b className="cal-letra">T</b> Trilho</span>
+        <span><b className="cal-letra">–</b> Descanso</span>
+        <span><span className="cal-prova"><IcTrofeu tamanho={13} /></span> Prova</span>
+      </p>
+      <p>
+        {caes.filter((c) => c.ativo).map((c) => <span key={c.id}><b style={{ color: c.cor_calendario }}>{c.nome}</b></span>)}
+        <span><b className="cal-letra plan">A</b> letra clara = planeado</span>
+      </p>
+    </div>
   )
 }
