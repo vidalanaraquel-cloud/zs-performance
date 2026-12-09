@@ -740,3 +740,12 @@ a.chip { text-decoration: none; }
 .grids-biblioteca-linha { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--linha); }
 .grids-biblioteca-linha strong { font-size: 16px; }
 .grids-esquema { margin-top: 8px; font-size: 14px; color: var(--agility-escuro); font-weight: 600; }
+/* MAQUETE Evolução por cão */
+.bloco-cao { border-left: 5px solid; padding: 4px 0 6px 12px; display: flex; flex-direction: column; gap: 8px; }
+.bloco-cao + .bloco-cao { margin-top: 10px; }
+.nome-cao-bloco { font-size: 19px !important; font-weight: 800; }
+.lista-evolucao.piores li { background: #fef3c7; }
+.tabela-caes { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tabela-caes th { text-align: right; font-size: 16px; font-weight: 800; padding: 6px 8px; }
+.tabela-caes td { padding: 9px 8px; border-top: 1px solid var(--linha); color: var(--suave); }
+.tabela-caes td + td { text-align: right; color: var(--texto); font-size: 17px; }
