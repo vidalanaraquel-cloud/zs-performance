@@ -630,7 +630,7 @@ a.chip { text-decoration: none; }
 .cal-marca.descanso { background: none; border-width: 0; border-bottom: 2px solid var(--c); border-radius: 0; height: 5px; }
 .cal-marca.plan { background: transparent; }
 .cal-prova { display: inline-flex; }
-.cal-prova.plan { opacity: .55; }
+.cal-prova.plan { opacity: .4; }
 .cal-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--suave); margin: 8px 4px 14px; }
 .cal-legenda > span { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 640px) {
@@ -650,3 +650,4 @@ a.chip { text-decoration: none; }
 .cal-legenda { display: block; }
 .cal-legenda p { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 4px; }
 .cal-legenda p > span { display: inline-flex; align-items: center; gap: 5px; }
+.cal-marcas { max-width: 54px; align-items: center; }
