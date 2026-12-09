@@ -72,13 +72,15 @@ const diaCurto = (iso: string) => `${DIAS_ABREV[new Date(iso + 'T12:00:00Z').get
 export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competicao[]; cao?: Cao; mostrarCao?: boolean }) {
   const p = dias[0]
   const estados = Array.from(new Set(dias.map((d) => d.estado)))
+  // Fim de semana com pelo menos um dia feito conta como Realizada (ex.: sábado feito, domingo "Não fui")
+  const estadoGeral = estados.length === 1 ? estados[0] : estados.includes('realizada') ? 'realizada' : null
   return (
-    <Link to={`/provas/prova/${p.evento_id ?? p.id}`} className={`resumo-treino resumo-competicao estado-${estados.length === 1 ? estados[0] : 'misto'}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
+    <Link to={`/provas/prova/${p.evento_id ?? p.id}`} className={`resumo-treino resumo-competicao estado-${estadoGeral ?? 'misto'}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
       <div className="resumo-topo">
         <span className="icone-prova"><IcTrofeu tamanho={16} /></span>
         <strong>{tituloProva(p)}</strong>
         {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
-        {estados.length === 1 && <EtiquetaEstadoCompeticao estado={estados[0]} data={dias[dias.length - 1]?.data} />}
+        {estadoGeral && <EtiquetaEstadoCompeticao estado={estadoGeral} data={dias[dias.length - 1]?.data} />}
       </div>
       <div className="resumo-texto">
         <span className="detalhe">{[dias.map((d) => diaCurto(d.data)).join(', '), p.organizador].filter(Boolean).join(' · ')}</span>
