@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, nomeCaminho, nomeCurto, pontas, useCaes, useCompetencias } from '../lib/dados'
-import { dataCurta, formatarData, hojeISO } from '../lib/datas'
+import { formatarData, hojeISO } from '../lib/datas'
 import { descarregarCSV } from '../lib/exportar'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Cao, type Competencia, type Treino } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { Estrelas } from '../componentes/Treinos'
 import { FiltroCaes } from '../componentes/FiltroCaes'
+import { DiaDiario, LinhaDiario, agruparPorDia, contagem, type LinhaAgrupada } from '../componentes/Diario'
 import { IcMais, IcTransferir, IcVoltar } from '../componentes/Icones'
 
 export default function Diario() {
@@ -144,15 +145,12 @@ export default function Diario() {
             {[contagem(nTreinos, 'treino', 'treinos'), km > 0 ? `${String(Math.round(km * 10) / 10).replace('.', ',')} km de trilho` : null, descansos > 0 ? contagem(descansos, 'descanso', 'descansos') : null].filter(Boolean).join(' · ')}
           </p>
           {dias.map(([data, linhas]) => (
-            <section key={data} className="diario-dia">
-              <h3>{data === hojeISO() ? 'Hoje' : dataCurta(data)}</h3>
-              <div className="cartao diario-linhas">
-                {linhas.map((l) => <LinhaDiario key={l.t.id} l={l} caes={caes} competencias={competencias} />)}
-              </div>
-            </section>
+            <DiaDiario key={data} data={data}>
+              {linhas.map((l) => <LinhaTreino key={l.item.id} l={l} caes={caes} competencias={competencias} />)}
+            </DiaDiario>
           ))}
           {!f.cancelados && nCancelados > 0 && (
-            <button type="button" className="link ver-cancelados" onClick={() => filtrar('cancelados', '1')}>Ver também os {nCancelados} cancelados</button>
+            <button type="button" className="link ver-cancelados" onClick={() => filtrar('cancelados', '1')}>{nCancelados === 1 ? 'Ver também o cancelado' : `Ver também os ${nCancelados} cancelados`}</button>
           )}
         </>
       )}
@@ -160,46 +158,31 @@ export default function Diario() {
   )
 }
 
-type Linha = { t: Treino; caes: string[] }
-
-function contagem(n: number, um: string, varios: string) { return `${n} ${n === 1 ? um : varios}` }
+type Linha = LinhaAgrupada<Treino>
 
 /** Junta no mesmo dia os descansos e trilhos iguais dos dois cães numa só linha. */
 function agruparDias(lista: Treino[]): [string, Linha[]][] {
-  const mapa = new Map<string, Linha[]>()
-  for (const t of lista) {
-    const linhas = mapa.get(t.data) ?? []
-    const igual = (t.categoria === 'descanso' || t.categoria === 'trilho') && t.estado === 'realizado'
-      ? linhas.find((l) => l.t.categoria === t.categoria && l.t.estado === 'realizado' && Number(l.t.km ?? 0) === Number(t.km ?? 0) && Boolean(l.t.nadou) === Boolean(t.nadou) && !l.caes.includes(t.cao_id))
-      : undefined
-    if (igual) igual.caes.push(t.cao_id)
-    else linhas.push({ t, caes: [t.cao_id] })
-    mapa.set(t.data, linhas)
-  }
+  const dias = agruparPorDia(lista, (t) => (t.categoria === 'descanso' || t.categoria === 'trilho') && t.estado === 'realizado'
+    ? `${t.categoria}|${Number(t.km ?? 0)}|${Boolean(t.nadou)}` : null)
   const ordem = { treino: 0, trilho: 1, descanso: 2 } as Record<string, number>
-  for (const linhas of mapa.values()) linhas.sort((a, b) => (a.t.estado === 'cancelado' ? 1 : 0) - (b.t.estado === 'cancelado' ? 1 : 0) || ordem[a.t.categoria ?? 'treino'] - ordem[b.t.categoria ?? 'treino'])
-  return [...mapa.entries()]
+  for (const [, linhas] of dias) linhas.sort((a, b) => (a.item.estado === 'cancelado' ? 1 : 0) - (b.item.estado === 'cancelado' ? 1 : 0) || ordem[a.item.categoria ?? 'treino'] - ordem[b.item.categoria ?? 'treino'])
+  return dias
 }
 
-function LinhaDiario({ l, caes, competencias }: { l: Linha; caes: Cao[]; competencias: Competencia[] }) {
-  const { t } = l
+function LinhaTreino({ l, caes, competencias }: { l: Linha; caes: Cao[]; competencias: Competencia[] }) {
+  const t = l.item
   const cat = t.categoria ?? 'treino'
-  const nomes = l.caes.map((id) => caes.find((c) => c.id === id)).filter((c): c is Cao => Boolean(c))
   const exercicios = pontas(competencias, (t.treino_competencias ?? []).map((c) => c.competencia_id)).map((id) => nomeCurto(competencias, id)).filter(Boolean)
   const cancelado = t.estado === 'cancelado'
   return (
-    <Link to={`/agility/treino/${t.id}`} className={`linha-diario cat-${cat} ${cancelado ? 'cancelada' : ''}`}>
-      <span className="linha-caes">
-        {nomes.map((c, i) => <span key={c.id}>{i > 0 && <span className="detalhe"> e </span>}<strong style={{ color: c.cor_calendario }}>{c.nome}</strong></span>)}
-      </span>
-      <span className={`etiqueta etiqueta-${cat}`}>{cancelado ? 'Cancelado' : NOMES_CATEGORIA[cat]}</span>
-      <span className="linha-texto">
+    <LinhaDiario para={`/agility/treino/${t.id}`} caoIds={l.caes} caes={caes} classe={`cat-${cat}`} cancelado={cancelado}
+      etiqueta={NOMES_CATEGORIA[cat]} classeEtiqueta={`etiqueta-${cat}`}
+      texto={<>
         {cat === 'trilho' && [t.km != null ? `${String(t.km).replace('.', ',')} km` : null, t.nadou ? 'nadou' : null].filter(Boolean).join(' · ')}
         {cat === 'treino' && (exercicios.length > 0 ? exercicios.join(' · ') : t.tipo)}
         {cancelado && t.observacoes && <span className="detalhe"> — {t.observacoes}</span>}
         {t.treinador && <span className="detalhe"> · com {t.treinador}</span>}
-      </span>
-      {!cancelado && <Estrelas valor={t.estrelas} tamanho={15} />}
-    </Link>
+      </>}
+      fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
   )
 }

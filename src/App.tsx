@@ -13,6 +13,7 @@ import Objetivos from './paginas/Objetivos'
 import Definicoes from './paginas/Definicoes'
 import SemanaCao from './paginas/SemanaCao'
 import Diario from './paginas/Diario'
+import FitnessDiario from './paginas/FitnessDiario'
 import TreinoForm from './paginas/TreinoForm'
 import Competicoes from './paginas/Competicoes'
 import NovaProva from './paginas/NovaProva'
@@ -70,6 +71,7 @@ function Rotas() {
         <Route path="agility/:id" element={<CaoPerfil />} />
         <Route path="agility/:id/editar" element={<CaoForm />} />
         <Route path="fitness" element={<Fitness />} />
+        <Route path="fitness/diario" element={<FitnessDiario />} />
         <Route path="fitness/sessao/nova" element={<NovaSessaoFitness />} />
         <Route path="fitness/sessao/:sid" element={<FitnessForm />} />
         <Route path="fitness/programa" element={<FitnessPrograma />} />
