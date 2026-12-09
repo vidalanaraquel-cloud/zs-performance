@@ -13,6 +13,7 @@ import { IcMais, IcTrofeu } from '../componentes/Icones'
 import { AvisoFitness } from '../componentes/AvisoFitness'
 import { AvisoDescanso } from '../componentes/AvisoDescanso'
 import { AvisoInscricao } from '../componentes/AvisoInscricao'
+import { AvisoSaude } from '../componentes/SaudeMaquete'
 import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
 
 function saudacao() {
@@ -58,6 +59,7 @@ export default function Inicio() {
     <div className="pagina">
       <h1 className="titulo-pagina">A Team</h1>
       <p className="subtitulo">{saudacao()}, Ana! Toque num cão para ver tudo dele.</p>
+      {caes && caes.length > 0 && <AvisoSaude caes={caes} />}
       {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFitness caes={caes} />}
       {caes && caes.length > 0 && <AvisoInscricao caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}

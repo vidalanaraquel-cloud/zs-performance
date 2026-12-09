@@ -696,3 +696,35 @@ a.chip { text-decoration: none; }
 .aviso-esquecido-detalhe .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .aviso-esquecido-detalhe .acoes .botao { min-height: 44px; flex: 1 1 auto; }
 .aviso-esquecido-mais { margin-top: 10px; min-height: 40px; }
+
+/* ---------- MAQUETE: Provas no menu + Saúde ---------- */
+:root { --provas: #b45309; }
+.cor-texto-provas { color: var(--provas); }
+.nav-item.active.cor-provas { color: var(--provas); }
+@media (max-width: 860px) {
+  .nav-baixo.itens-6 { grid-template-columns: repeat(6, 1fr); padding-left: 2px; padding-right: 2px; }
+  .nav-baixo.itens-6 .nav-baixo-item { font-size: 10.5px; letter-spacing: -.01em; }
+  .nav-baixo-item.active.cor-provas { color: var(--provas); }
+}
+.botao-topo-evolucao { color: var(--evolucao); margin-right: 8px; }
+.saude-lista { display: flex; flex-direction: column; gap: 10px; }
+.saude-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-left: 5px solid #cbd5e1; }
+.saude-item.saude-atraso { border-left-color: var(--perigo); }
+.saude-item.saude-breve { border-left-color: #eab308; }
+.saude-item.saude-emdia { border-left-color: var(--sucesso); }
+.saude-icone { font-size: 24px; flex: none; }
+.saude-texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; color: var(--suave); }
+.saude-texto strong { font-size: 15px; color: var(--texto); }
+.saude-texto b { color: var(--texto); }
+.saude-etiqueta { background: #dcfce7; color: #166534; flex: none; }
+.saude-feito { flex: none; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+.aviso-saude { background: #fef2f2; border: 1px solid #fecaca; border-left: 5px solid var(--perigo); border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); }
+.aviso-saude h2 { font-size: 17px; color: #991b1b; margin-bottom: 10px; }
+.aviso-saude-linhas { display: flex; flex-direction: column; gap: 10px; }
+.aviso-saude-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fff; border-radius: 12px; border-left: 4px solid; padding: 10px 12px; }
+.aviso-saude-texto { flex: 1 1 100%; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--suave); }
+.aviso-saude-texto strong { font-size: 15px; color: var(--texto); }
+.saude-vermelho { color: var(--perigo); font-weight: 600; }
+.aviso-saude-item .botao { flex: 1 1 auto; min-height: 44px; }
+.saude-proxima { margin-top: 10px; background: #f0fdfa; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-weight: 400; }
+.chip-grande { padding: 10px 14px; font-size: 15px; min-height: 44px; }

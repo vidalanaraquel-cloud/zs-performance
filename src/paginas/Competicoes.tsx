@@ -7,7 +7,6 @@ import { porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tip
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, penalizacao } from '../componentes/Competicoes'
 import { IcMais } from '../componentes/Icones'
-import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
 import { formatarData } from '../lib/datas'
 import type { Epoca } from '../lib/tipos'
 
@@ -82,13 +81,12 @@ export default function Competicoes() {
   return (
     <div className="pagina">
       <div className="cabecalho-pagina">
-        <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
+        <h1 className="titulo-pagina cor-texto-provas">Provas</h1>
         <div className="acoes">
           <LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Nova prova</LinkBotao>
         </div>
       </div>
 
-      <SeparadoresAgility atual="competicoes" cao={filtroCao} />
 
       {caes && caes.length > 1 && (
         <div className="chips filtros-caes">

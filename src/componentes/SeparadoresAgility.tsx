@@ -6,7 +6,6 @@ export function SeparadoresAgility({ atual, cao }: { atual: 'treinos' | 'grids' 
   const itens = [
     { id: 'treinos', nome: 'Treinos', para: `/agility${q}` },
     { id: 'grids', nome: 'Grids', para: '/agility/grids' },
-    { id: 'competicoes', nome: 'Competições', para: `/agility/competicoes${q}` },
   ] as const
   return (
     <nav className="separadores-agility" aria-label="Agility">

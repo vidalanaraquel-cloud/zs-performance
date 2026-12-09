@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import { IcAgility, IcCalendario, IcEquipa, IcEvolucao, IcFitness, IcPerfil } from './Icones'
+import { IcAgility, IcCalendario, IcEquipa, IcEvolucao, IcFitness, IcPerfil, IcTrofeu } from './Icones'
 
 // A página de cada cão (/agility/<id>…) pertence à A Team, não à Agility.
 const PAGINA_CAO = /^\/agility\/[0-9a-f]{8}-[0-9a-f]{4}-/
@@ -17,6 +17,7 @@ const AREAS = [
   { para: '/', nome: 'A Team', Icone: IcEquipa, cor: 'inicio' },
   { para: '/agility', nome: 'Agility', Icone: IcAgility, cor: 'agility' },
   { para: '/fitness', nome: 'Fitness', Icone: IcFitness, cor: 'fitness' },
+  { para: '/provas', nome: 'Provas', Icone: IcTrofeu, cor: 'provas' },
   { para: '/calendario', nome: 'Calendário', Icone: IcCalendario, cor: 'calendario' },
   { para: '/evolucao', nome: 'Evolução', Icone: IcEvolucao, cor: 'evolucao' },
 ]
@@ -49,8 +50,12 @@ function MenuPerfil() {
   )
 }
 
+// MAQUETE: ?menu=b esconde a Evolução do menu de baixo e põe-na no topo
+const VARIANTE_B = new URLSearchParams(window.location.search).get('menu') === 'b'
+
 export default function Layout() {
   const { pathname } = useLocation()
+  const areasBaixo = VARIANTE_B ? AREAS.filter((a) => a.para !== '/evolucao') : AREAS
   return (
     <div className="app">
       <aside className="barra-lateral">
@@ -73,6 +78,7 @@ export default function Layout() {
           <span className="marca-texto">Z's Performance</span>
         </Link>
         <div className="topo-espaco" />
+        {VARIANTE_B && <Link to="/evolucao" className="botao-perfil botao-topo-evolucao" aria-label="Evolução"><IcEvolucao /></Link>}
         <MenuPerfil />
       </header>
 
@@ -80,8 +86,8 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <nav className="nav-baixo">
-        {AREAS.map(({ para, nome, Icone, cor }) => (
+      <nav className={`nav-baixo itens-${areasBaixo.length}`}>
+        {areasBaixo.map(({ para, nome, Icone, cor }) => (
           <NavLink key={para} to={para} end={para === '/'} className={({ isActive }) => `nav-baixo-item cor-${cor} ${ativo(para, pathname, isActive) ? 'active' : ''}`}>
             <Icone /> <span>{nome}</span>
           </NavLink>

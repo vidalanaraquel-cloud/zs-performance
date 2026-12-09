@@ -9,6 +9,7 @@ import { formatarData, hojeISO, idade, segundaDe, somarDias } from '../lib/datas
 import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO } from '../componentes/Competicoes'
+import { SecaoSaude } from '../componentes/SaudeMaquete'
 import { IcCalendario, IcDiario, IcEditar, IcFitness, IcMais, IcTrofeu, IcVoltar } from '../componentes/Icones'
 
 export default function CaoPerfil() {
@@ -95,6 +96,8 @@ export default function CaoPerfil() {
           <span><strong>Competições</strong><span className="detalhe">{proximas.length ? `Próxima: ${formatarData(proximas[0].data)}` : 'Provas e resultados'}</span></span>
         </Link>
       </div>
+
+      <SecaoSaude cao={cao} />
 
       <section className="secao">
         <div className="cabecalho-secao">
