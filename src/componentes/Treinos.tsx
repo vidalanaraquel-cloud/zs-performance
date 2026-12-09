@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Cao, Competencia, EstadoTreino, Treino } from '../lib/tipos'
 import { NOMES_ESTADO_TREINO } from '../lib/tipos'
-import { nomeCurto, pontas } from '../lib/dados'
+import { nomeCaminho, nomeCurto, pontas } from '../lib/dados'
 import { dataCurta } from '../lib/datas'
 import { IcEstrela, IcRelogio } from './Icones'
 
@@ -69,5 +70,48 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
         </div>
       )}
     </Link>
+  )
+}
+
+/** A Team: treino planeado para hoje. Mostra o plano e pergunta "foi isto?" (✓) ou "mudou" (✗). */
+export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competencias: Competencia[]; aoCancelar: (motivo: string) => Promise<void> }) {
+  const [mudou, setMudou] = useState(false)
+  const [aCancelar, setACancelar] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [aGuardar, setAGuardar] = useState(false)
+  const escolhidas = (t.treino_competencias ?? []).map((tc) => tc.competencia_id)
+  const plano = pontas(competencias, escolhidas).map((id) => nomeCaminho(competencias, id))
+  const titulo = t.categoria === 'trilho' ? 'Trilho planeado' : 'Treino planeado'
+  return (
+    <div className="plano-hoje">
+      <div className="plano-hoje-topo">
+        <strong>{titulo}</strong>
+        {t.treinador && <span className="etiqueta etiqueta-treinador">Com {t.treinador}</span>}
+        <Link to={`/agility/treino/${t.id}`} className="link">ver</Link>
+      </div>
+      {t.categoria === 'trilho'
+        ? <span className="detalhe">{t.km != null ? `${String(t.km).replace('.', ',')} km` : 'Trilho'}</span>
+        : plano.length > 0 ? <ol>{plano.map((p) => <li key={p}>{p}</li>)}</ol> : <span className="detalhe">Sem exercícios escolhidos.</span>}
+      {!mudou ? (
+        <div className="plano-hoje-botoes">
+          <Link to={`/agility/treino/${t.id}?feito=1`} className="botao-sim">✓ Foi isto</Link>
+          <button type="button" className="botao-nao" onClick={() => setMudou(true)}>✗ Mudou</button>
+        </div>
+      ) : !aCancelar ? (
+        <div className="plano-hoje-botoes">
+          <Link to={`/agility/treino/${t.id}?mudou=1`} className="botao-sim">Treinei outra coisa</Link>
+          <button type="button" className="botao-nao" onClick={() => setACancelar(true)}>Foi cancelado</button>
+          <button type="button" className="link" onClick={() => setMudou(false)}>Voltar</button>
+        </div>
+      ) : (
+        <div className="plano-hoje-mudou">
+          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo (opcional): chuva, cão cansado…" aria-label="Motivo" autoFocus />
+          <div className="plano-hoje-botoes">
+            <button type="button" className="botao-nao ativo" disabled={aGuardar} onClick={async () => { setAGuardar(true); await aoCancelar(motivo); setAGuardar(false) }}>{aGuardar ? 'A guardar…' : 'Marcar cancelado'}</button>
+            <button type="button" className="link" onClick={() => setACancelar(false)}>Voltar</button>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

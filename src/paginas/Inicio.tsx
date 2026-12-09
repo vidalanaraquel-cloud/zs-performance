@@ -5,7 +5,7 @@ import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { ResumoFitness } from '../componentes/Fitness'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
-import { ResumoTreino } from '../componentes/Treinos'
+import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
 import { formatarData, hojeISO, idade, numeroSemana, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
@@ -40,6 +40,12 @@ export default function Inicio() {
       .then(({ data }) => setFitnessSemana((data as SessaoFitness[]) ?? []))
   }, [inicioSemana, fimSemana])
 
+  async function cancelarTreino(id: string, motivo: string) {
+    const { error } = await supabase.from('treinos_agility').update({ estado: 'cancelado', observacoes: motivo.trim() || null }).eq('id', id)
+    if (error) { window.alert('Não foi possível guardar. Tente outra vez.'); return }
+    setTreinosSemana((lista) => (lista ?? []).map((t) => (t.id === id ? { ...t, estado: 'cancelado' } : t)))
+  }
+
   const nomeCao = (id: string | null) => caes?.find((c) => c.id === id)?.nome
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
 
@@ -72,7 +78,9 @@ export default function Inicio() {
                   <h3>Hoje</h3>
                   {nada ? <p className="detalhe">Nada registado nem planeado.</p> : (
                     <div className="lista-treinos">
-                      {treinosHoje.map((t) => <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
+                      {treinosHoje.map((t) => t.estado === 'planeado' && t.categoria !== 'descanso'
+                        ? <PlanoHoje key={t.id} t={t} competencias={competencias} aoCancelar={(motivo) => cancelarTreino(t.id, motivo)} />
+                        : <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
                       {fitnessHoje.map((f) => <ResumoFitness key={f.id} s={f} mostrarData={false} />)}
                       {provasHoje.map((p) => <ResumoCompeticao key={p.id} c={p} mostrarData={false} />)}
                     </div>

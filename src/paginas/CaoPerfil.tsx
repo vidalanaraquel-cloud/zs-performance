@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
 import type { Cao, Competicao, Objetivo, SessaoFitness, Treino } from '../lib/tipos'
-import { proximoModelo, SELECAO_FITNESS, tituloModelo, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS } from '../lib/fitness'
 import { ResumoFitness } from '../componentes/Fitness'
 import { formatarData, hojeISO, idade, segundaDe, somarDias } from '../lib/datas'
 import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
@@ -21,8 +21,6 @@ export default function CaoPerfil() {
   const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [fitness, setFitness] = useState<SessaoFitness[] | null>(null)
-  const [fitnessFeito, setFitnessFeito] = useState<Pick<SessaoFitness, 'cao_id' | 'modelo_id' | 'estado'>[]>([])
-  const { modelos } = useProgramas()
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('id', id!).single().then(({ data, error }) => {
@@ -39,8 +37,6 @@ export default function CaoPerfil() {
       .then(({ data }) => setProvas((data as Competicao[]) ?? []))
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('cao_id', id!).neq('categoria', 'descanso').lte('data', hojeISO()).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(5)
       .then(({ data }) => setFitness((data as SessaoFitness[]) ?? []))
-    supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('cao_id', id!).eq('estado', 'realizado').eq('categoria', 'treino')
-      .then(({ data }) => setFitnessFeito(data ?? []))
   }, [id])
 
   if (erro) return <div className="pagina"><Erro mensagem={erro} /></div>
@@ -57,7 +53,6 @@ export default function CaoPerfil() {
   const feitos = semana.filter((t) => t.estado === 'realizado').length
   const hoje = hojeISO()
   const proximas = (provas ?? []).filter((p) => (p.estado === 'planeada' || p.estado === 'inscrita') && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
-  const proxFitness = modelos && modelos.length ? proximoModelo(modelos, fitnessFeito, cao.id) : null
   const ultimasProvas = (provas ?? []).filter((p) => p.estado === 'realizada').slice(0, 3)
 
   return (
@@ -83,7 +78,7 @@ export default function CaoPerfil() {
         </Link>
         <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${hoje}&estado=realizado`} className="cartao atalho atalho-fitness">
           <span className="atalho-icone"><IcFitness /></span>
-          <span><strong>Registar fitness de hoje</strong><span className="detalhe">{proxFitness ? `Próximo: ${tituloModelo(proxFitness)}` : 'Preparação física'}</span></span>
+          <span><strong>Registar fitness de hoje</strong><span className="detalhe">Preparação física</span></span>
         </Link>
         <Link to={`/agility/${cao.id}/semana`} className="cartao atalho">
           <span className="atalho-icone"><IcCalendario /></span>
