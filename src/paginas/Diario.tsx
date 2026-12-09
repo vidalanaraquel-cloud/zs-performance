@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { SELECAO_TREINO, nomeCaminho, pontas, useCaes, useCompetencias } from '../lib/dados'
-import { formatarData, hojeISO } from '../lib/datas'
+import { SELECAO_TREINO, nomeCaminho, nomeCurto, pontas, useCaes, useCompetencias } from '../lib/dados'
+import { dataCurta, formatarData, hojeISO } from '../lib/datas'
 import { descarregarCSV } from '../lib/exportar'
-import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type CategoriaSessao, type Treino } from '../lib/tipos'
+import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Cao, type Competencia, type Treino } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { ResumoTreino } from '../componentes/Treinos'
+import { Estrelas } from '../componentes/Treinos'
+import { FiltroCaes } from '../componentes/FiltroCaes'
 import { IcMais, IcTransferir, IcVoltar } from '../componentes/Icones'
 
 export default function Diario() {
@@ -23,6 +24,7 @@ export default function Diario() {
     de: params.get('de') ?? '',
     ate: params.get('ate') ?? '',
     texto: params.get('q') ?? '',
+    cancelados: params.get('cancelados') === '1',
   }
   function filtrar(chave: string, valor: string) {
     const p = new URLSearchParams(params)
@@ -47,24 +49,28 @@ export default function Diario() {
       if (f.treinador && f.treinador !== '*' && (t.treinador ?? '').trim().toLowerCase() !== f.treinador.toLowerCase()) return false
       if (f.de && t.data < f.de) return false
       if (f.ate && t.data > f.ate) return false
+      if (!f.cancelados && t.estado === 'cancelado') return false
+      if (t.estado === 'planeado') return false
       if (q) {
         const tudo = [t.treinador, t.tipo, t.objetivo_sessao, t.exercicios_planeados, t.exercicios_realizados, t.correu_bem, t.correu_menos_bem, t.dificuldades, t.observacoes, t.proxima_sessao, ...(t.treino_competencias ?? []).map((c) => c.nota)].join(' ').toLowerCase()
         if (!tudo.includes(q)) return false
       }
       return true
     })
-  }, [treinos, f.cao, f.cat, f.treinador, f.de, f.ate, f.texto])
+  }, [treinos, f.cao, f.cat, f.treinador, f.de, f.ate, f.texto, f.cancelados])
 
-  const temFiltros = Boolean(f.cao || f.cat || f.treinador || f.de || f.ate || f.texto)
+  const temFiltros = Boolean(f.cao || f.cat || f.treinador || f.de || f.ate || f.texto || f.cancelados)
+  const maisAtivos = [f.treinador, f.de, f.ate, f.texto, f.cancelados].filter(Boolean).length
+  const maisAberto = maisAtivos > 0
+  const dias = useMemo(() => agruparDias(lista), [lista])
+  const nCancelados = (treinos ?? []).filter((t) => t.estado === 'cancelado' && (!f.cao || t.cao_id === f.cao) && (!f.cat || (t.categoria ?? 'treino') === f.cat)).length
   const nomeComp = (id: string) => competencias.find((c) => c.id === id)?.nome ?? ''
   const cao = caes?.find((c) => c.id === f.cao)
   const treinadores = [...new Set((treinos ?? []).map((t) => t.treinador?.trim()).filter((n): n is string => Boolean(n)))].sort((a, b) => a.localeCompare(b, 'pt'))
-  const realizados = lista.filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso')
-  const km = realizados.reduce((s, t) => s + Number(t.km ?? 0), 0)
-  const descansos = lista.filter((t) => t.categoria === 'descanso').length
-  const comEstrelas = realizados.filter((t) => t.estrelas)
-  const media = comEstrelas.length ? comEstrelas.reduce((s, t) => s + (t.estrelas ?? 0), 0) / comEstrelas.length : null
-  const minutos = realizados.reduce((s, t) => s + (t.duracao_min ?? 0), 0)
+  const realizados = lista.filter((t) => t.estado === 'realizado')
+  const nTreinos = realizados.filter((t) => (t.categoria ?? 'treino') === 'treino').length
+  const km = realizados.filter((t) => t.categoria === 'trilho').reduce((s, t) => s + Number(t.km ?? 0), 0)
+  const descansos = realizados.filter((t) => t.categoria === 'descanso').length
 
   function exportar() {
     descarregarCSV(`treinos-agility-${hojeISO()}.csv`,
@@ -86,68 +92,114 @@ export default function Diario() {
     <div className="pagina">
       <Link to={cao ? `/agility/${cao.id}` : '/agility'} className="voltar"><IcVoltar tamanho={18} /> {cao ? cao.nome : 'Agility'}</Link>
       <div className="cabecalho-pagina">
-        <h1 className="titulo-pagina cor-texto-agility">Diário de treinos</h1>
+        <h1 className="titulo-pagina cor-texto-agility">Diário</h1>
         <div className="acoes">
-          {lista.length > 0 && <button className="botao botao-secundario" onClick={exportar}><IcTransferir tamanho={18} /> Exportar para Excel</button>}
-          <LinkBotao para={`/agility/treino/novo?estado=realizado${f.cao ? `&cao=${f.cao}` : ''}`}><IcMais tamanho={18} /> Registar treino</LinkBotao>
+          <LinkBotao para={`/agility/treino/novo?estado=realizado${f.cao ? `&cao=${f.cao}` : ''}`}><IcMais tamanho={18} /> Registar</LinkBotao>
         </div>
       </div>
 
-      <section className="cartao filtros">
-        <label>Cão
-          <select value={f.cao} onChange={(e) => filtrar('cao', e.target.value)}>
-            <option value="">Todos</option>
-            {(caes ?? []).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </select>
-        </label>
-        <label>O que é
-          <select value={f.cat} onChange={(e) => filtrar('cat', e.target.value)}>
-            <option value="">Tudo</option>
-            {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => <option key={c} value={c}>{NOMES_CATEGORIA[c]}</option>)}
-          </select>
-        </label>
-        {(treinadores.length > 0 || f.treinador) && (
-          <label>Com treinador
-            <select value={f.treinador} onChange={(e) => filtrar('treinador', e.target.value)}>
-              <option value="">Todos os treinos</option>
-              <option value="*">Só com treinador</option>
-              {treinadores.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
+      {caes && <FiltroCaes caes={caes} atual={f.cao} aoMudar={(id) => filtrar('cao', id)} />}
+      <div className="chips filtro-tipo" role="radiogroup" aria-label="O que mostrar">
+        {([['', 'Tudo'], ['treino', 'Treinos'], ['trilho', 'Trilhos'], ['descanso', 'Descansos']] as const).map(([v, n]) => (
+          <button key={v} type="button" role="radio" aria-checked={f.cat === v} className={`chip ${f.cat === v ? 'ativo' : ''}`} onClick={() => filtrar('cat', v)}>{n}</button>
+        ))}
+      </div>
+
+      <details className="mais-filtros" open={maisAberto || undefined}>
+        <summary>Mais filtros{maisAtivos > 0 ? ` (${maisAtivos})` : ''}</summary>
+        <div className="filtros">
+          <label>De
+            <input type="date" value={f.de} onChange={(e) => filtrar('de', e.target.value)} />
           </label>
-        )}
-        <label>De
-          <input type="date" value={f.de} onChange={(e) => filtrar('de', e.target.value)} />
-        </label>
-        <label>Até
-          <input type="date" value={f.ate} onChange={(e) => filtrar('ate', e.target.value)} />
-        </label>
-        <label className="filtro-texto">Procurar nas notas
-          <input type="search" value={f.texto} onChange={(e) => filtrar('q', e.target.value)} placeholder="Ex.: contacto, recusa, motivação…" />
-        </label>
-        {temFiltros && <button className="link limpar" onClick={() => setParams({}, { replace: true })}>Limpar filtros</button>}
-      </section>
+          <label>Até
+            <input type="date" value={f.ate} onChange={(e) => filtrar('ate', e.target.value)} />
+          </label>
+          {(treinadores.length > 0 || f.treinador) && (
+            <label>Com treinador
+              <select value={f.treinador} onChange={(e) => filtrar('treinador', e.target.value)}>
+                <option value="">Todos os treinos</option>
+                <option value="*">Só com treinador</option>
+                {treinadores.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="filtro-texto">Procurar nas notas
+            <input type="search" value={f.texto} onChange={(e) => filtrar('q', e.target.value)} placeholder="Ex.: contacto, recusa, motivação…" />
+          </label>
+          <label className="caixa"><input type="checkbox" checked={f.cancelados} onChange={(e) => filtrar('cancelados', e.target.checked ? '1' : '')} /> Mostrar os cancelados</label>
+          <div className="acoes">
+            {lista.length > 0 && <button className="botao botao-secundario pequeno" onClick={exportar}><IcTransferir tamanho={16} /> Exportar para Excel</button>}
+            {temFiltros && <button className="link" onClick={() => setParams({}, { replace: true })}>Limpar filtros</button>}
+          </div>
+        </div>
+      </details>
 
       <Erro mensagem={erro} />
       {!treinos || !caes ? <Carregando /> : treinos.length === 0 ? (
-        <Vazio titulo="Ainda não há treinos" texto="Planeie a semana na página de cada cão, ou registe já um treino feito."
-          acao={<LinkBotao para="/agility/treino/novo?estado=realizado"><IcMais tamanho={18} /> Registar treino</LinkBotao>} />
-      ) : (
+        <Vazio titulo="Ainda não há treinos" texto="Registe o primeiro em Registar."
+          acao={<LinkBotao para="/agility/treino/novo?estado=realizado"><IcMais tamanho={18} /> Registar</LinkBotao>} />
+      ) : lista.length === 0 ? <Vazio titulo="Nada com estes filtros" /> : (
         <>
-          <div className="contadores">
-            <span><strong>{lista.length}</strong> {lista.length === 1 ? 'treino' : 'treinos'}</span>
-            <span><strong>{realizados.length}</strong> realizados</span>
-            {media !== null && <span>média <strong>{media.toFixed(1).replace('.', ',')}</strong> ★</span>}
-            {minutos > 0 && <span><strong>{minutos}</strong> min de treino</span>}
-            {km > 0 && <span><strong>{String(Math.round(km * 10) / 10).replace('.', ',')}</strong> km de trilho</span>}
-            {descansos > 0 && <span><strong>{descansos}</strong> {descansos === 1 ? 'dia' : 'dias'} de descanso</span>}
-          </div>
-          {lista.length === 0 ? <Vazio titulo="Nenhum treino com estes filtros" /> : (
-            <div className="lista-treinos">
-              {lista.map((t) => <ResumoTreino key={t.id} t={t} cao={caes.find((c) => c.id === t.cao_id)} competencias={competencias} mostrarCao={!f.cao} />)}
-            </div>
+          <p className="resumo-diario">
+            {[contagem(nTreinos, 'treino', 'treinos'), km > 0 ? `${String(Math.round(km * 10) / 10).replace('.', ',')} km de trilho` : null, descansos > 0 ? contagem(descansos, 'descanso', 'descansos') : null].filter(Boolean).join(' · ')}
+          </p>
+          {dias.map(([data, linhas]) => (
+            <section key={data} className="diario-dia">
+              <h3>{data === hojeISO() ? 'Hoje' : dataCurta(data)}</h3>
+              <div className="cartao diario-linhas">
+                {linhas.map((l) => <LinhaDiario key={l.t.id} l={l} caes={caes} competencias={competencias} />)}
+              </div>
+            </section>
+          ))}
+          {!f.cancelados && nCancelados > 0 && (
+            <button type="button" className="link ver-cancelados" onClick={() => filtrar('cancelados', '1')}>Ver também os {nCancelados} cancelados</button>
           )}
         </>
       )}
     </div>
+  )
+}
+
+type Linha = { t: Treino; caes: string[] }
+
+function contagem(n: number, um: string, varios: string) { return `${n} ${n === 1 ? um : varios}` }
+
+/** Junta no mesmo dia os descansos e trilhos iguais dos dois cães numa só linha. */
+function agruparDias(lista: Treino[]): [string, Linha[]][] {
+  const mapa = new Map<string, Linha[]>()
+  for (const t of lista) {
+    const linhas = mapa.get(t.data) ?? []
+    const igual = (t.categoria === 'descanso' || t.categoria === 'trilho') && t.estado === 'realizado'
+      ? linhas.find((l) => l.t.categoria === t.categoria && l.t.estado === 'realizado' && Number(l.t.km ?? 0) === Number(t.km ?? 0) && Boolean(l.t.nadou) === Boolean(t.nadou) && !l.caes.includes(t.cao_id))
+      : undefined
+    if (igual) igual.caes.push(t.cao_id)
+    else linhas.push({ t, caes: [t.cao_id] })
+    mapa.set(t.data, linhas)
+  }
+  const ordem = { treino: 0, trilho: 1, descanso: 2 } as Record<string, number>
+  for (const linhas of mapa.values()) linhas.sort((a, b) => (a.t.estado === 'cancelado' ? 1 : 0) - (b.t.estado === 'cancelado' ? 1 : 0) || ordem[a.t.categoria ?? 'treino'] - ordem[b.t.categoria ?? 'treino'])
+  return [...mapa.entries()]
+}
+
+function LinhaDiario({ l, caes, competencias }: { l: Linha; caes: Cao[]; competencias: Competencia[] }) {
+  const { t } = l
+  const cat = t.categoria ?? 'treino'
+  const nomes = l.caes.map((id) => caes.find((c) => c.id === id)).filter((c): c is Cao => Boolean(c))
+  const exercicios = pontas(competencias, (t.treino_competencias ?? []).map((c) => c.competencia_id)).map((id) => nomeCurto(competencias, id)).filter(Boolean)
+  const cancelado = t.estado === 'cancelado'
+  return (
+    <Link to={`/agility/treino/${t.id}`} className={`linha-diario cat-${cat} ${cancelado ? 'cancelada' : ''}`}>
+      <span className="linha-caes">
+        {nomes.map((c, i) => <span key={c.id}>{i > 0 && <span className="detalhe"> e </span>}<strong style={{ color: c.cor_calendario }}>{c.nome}</strong></span>)}
+      </span>
+      <span className={`etiqueta etiqueta-${cat}`}>{cancelado ? 'Cancelado' : NOMES_CATEGORIA[cat]}</span>
+      <span className="linha-texto">
+        {cat === 'trilho' && [t.km != null ? `${String(t.km).replace('.', ',')} km` : null, t.nadou ? 'nadou' : null].filter(Boolean).join(' · ')}
+        {cat === 'treino' && (exercicios.length > 0 ? exercicios.join(' · ') : t.tipo)}
+        {cancelado && t.observacoes && <span className="detalhe"> — {t.observacoes}</span>}
+        {t.treinador && <span className="detalhe"> · com {t.treinador}</span>}
+      </span>
+      {!cancelado && <Estrelas valor={t.estrelas} tamanho={15} />}
+    </Link>
   )
 }

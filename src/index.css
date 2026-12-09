@@ -565,3 +565,29 @@ a.chip { text-decoration: none; }
 .botao-nao.ativo { background: #fef2f2; }
 .plano-hoje-mudou { display: flex; flex-direction: column; gap: 8px; }
 .plano-hoje-mudou input { padding: 10px; font-size: 15px; border: 1px solid var(--linha); border-radius: 10px; }
+
+/* ---------- Diário de Agility (agrupado por dia) ---------- */
+.filtro-tipo { margin-bottom: 12px; }
+.mais-filtros { margin-bottom: 18px; }
+.mais-filtros summary { cursor: pointer; color: var(--agility); font-weight: 600; font-size: 14px; padding: 4px 0; }
+.mais-filtros .filtros { margin-top: 10px; background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra); }
+.mais-filtros .caixa { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--texto); grid-column: 1 / -1; }
+.mais-filtros .acoes { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; }
+.resumo-diario { color: var(--suave); font-size: 14px; margin-bottom: 14px; }
+.diario-dia { margin-bottom: 16px; }
+.diario-dia h3 { font-size: 15px; margin: 0 0 6px 4px; color: var(--texto); }
+.diario-linhas { padding: 4px 0; }
+.linha-diario { display: grid; grid-template-columns: 140px 84px 1fr auto; gap: 10px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--linha); }
+.linha-diario:first-child { border-top: 0; }
+.linha-diario:hover { background: #f8fafc; }
+.linha-diario .etiqueta { justify-self: start; }
+.linha-texto { font-size: 14px; color: #334155; }
+.linha-diario.cancelada { opacity: .55; }
+.linha-diario.cancelada .etiqueta { text-decoration: line-through; }
+.etiqueta-treino { background: var(--agility-claro); color: var(--agility-escuro); }
+.ver-cancelados { font-size: 14px; }
+@media (max-width: 640px) {
+  .linha-diario { grid-template-columns: auto 1fr auto; padding: 10px 12px; }
+  .linha-diario .linha-texto { grid-column: 1 / -1; }
+  .linha-diario .linha-texto:empty { display: none; }
+}
