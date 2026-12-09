@@ -7,7 +7,7 @@ import type { Cao, Competicao } from '../lib/tipos'
 import { tituloProva } from './Competicoes'
 
 /** O aviso aparece quando faltam estes dias (ou menos) para a prova planeada. */
-export const DIAS_AVISO_INSCRICAO = 30
+export const DIAS_AVISO_INSCRICAO = 10
 /** O aviso deixa de aparecer quando faltam menos do que estes dias (as inscrições já fecharam). */
 export const DIAS_FIM_INSCRICAO = 4
 
