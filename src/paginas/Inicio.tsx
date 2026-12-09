@@ -13,7 +13,10 @@ import { IcMais, IcTrofeu } from '../componentes/Icones'
 import { AvisoFitness } from '../componentes/AvisoFitness'
 import { AvisoDescanso } from '../componentes/AvisoDescanso'
 import { AvisoInscricao } from '../componentes/AvisoInscricao'
-import { AvisoSaude } from '../componentes/SaudeMaquete'
+import { AvisoSaude } from '../componentes/AvisoSaude'
+import { ResumoGrid } from '../componentes/GridsTreinos'
+import { useGrids } from '../lib/grids'
+import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
 
 function saudacao() {
@@ -32,6 +35,8 @@ export default function Inicio() {
   const [provasSemana, setProvasSemana] = useState<Competicao[]>([])
   const [proximas, setProximas] = useState<Competicao[] | null>(null)
   const [fitnessSemana, setFitnessSemana] = useState<SessaoFitness[]>([])
+  const [gridsSemana, setGridsSemana] = useState<TreinoGrid[]>([])
+  const exerciciosGrids = useGrids()
   const [recarregar, setRecarregar] = useState(0)
 
   useEffect(() => {
@@ -44,6 +49,8 @@ export default function Inicio() {
       .then(({ data }) => setProximas((data as Competicao[]) ?? []))
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setFitnessSemana((data as SessaoFitness[]) ?? []))
+    supabase.from('treinos_grids').select('*').gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
+      .then(({ data }) => setGridsSemana((data as TreinoGrid[]) ?? []))
   }, [inicioSemana, fimSemana, recarregar])
 
   async function cancelarTreino(id: string, motivo: string) {
@@ -73,7 +80,8 @@ export default function Inicio() {
             const treinosHoje = treinosSemana.filter((t) => t.cao_id === c.id && t.data === hoje && t.estado !== 'cancelado')
             const fitnessHoje = fitnessSemana.filter((f) => f.cao_id === c.id && f.data === hoje && f.estado !== 'cancelado')
             const provasHoje = provasSemana.filter((p) => p.cao_id === c.id && p.data === hoje)
-            const nada = treinosHoje.length + fitnessHoje.length + provasHoje.length === 0
+            const gridsHoje = gridsSemana.filter((g) => g.cao_id === c.id && g.data === hoje && g.estado !== 'cancelado')
+            const nada = treinosHoje.length + fitnessHoje.length + provasHoje.length + gridsHoje.length === 0
             return (
               <section key={c.id} className="cartao cao-equipa" style={{ borderTopColor: c.cor_calendario }}>
                 <Link to={`/agility/${c.id}`} className="cao-equipa-topo">
@@ -92,6 +100,7 @@ export default function Inicio() {
                       {treinosHoje.map((t) => t.estado === 'planeado' && t.categoria !== 'descanso'
                         ? <PlanoHoje key={t.id} t={t} competencias={competencias} aoCancelar={(motivo) => cancelarTreino(t.id, motivo)} />
                         : <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
+                      {gridsHoje.map((g) => <ResumoGrid key={g.id} t={g} exercicios={exerciciosGrids} mostrarData={false} />)}
                       {fitnessHoje.map((f) => <ResumoFitness key={f.id} s={f} mostrarData={false} />)}
                       {provasHoje.map((p) => <ResumoCompeticao key={p.id} c={p} mostrarData={false} />)}
                     </div>
@@ -99,7 +108,7 @@ export default function Inicio() {
                 </div>
                 <div className="acoes cao-equipa-acoes">
                   <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-agility pequeno"><IcMais tamanho={16} /> Treino</Link>
-                  <Link to="/agility/grids/novo" className="botao botao-agility pequeno"><IcMais tamanho={16} /> Grids</Link>
+                  <Link to={`/agility/grids/novo?cao=${c.id}&data=${hoje}`} className="botao botao-agility pequeno"><IcMais tamanho={16} /> Grids</Link>
                   <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno"><IcMais tamanho={16} /> Fitness</Link>
                   <Link to={`/agility/${c.id}/semana`} className="botao botao-secundario pequeno">Semana</Link>
                 </div>
@@ -124,6 +133,9 @@ export default function Inicio() {
                 {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso').map((t) => (
                   <span key={t.id} className={`dia-ponto ${t.estado}`} style={{ background: t.estado === 'realizado' ? caoDe(t.cao_id)?.cor_calendario : undefined, borderColor: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: ${t.estado}`} />
                 ))}
+                {gridsSemana.filter((g) => g.data === d.iso && g.estado !== 'cancelado').map((g) => (
+                  <span key={g.id} className={`dia-ponto ${g.estado}`} style={{ background: g.estado === 'realizado' ? caoDe(g.cao_id)?.cor_calendario : undefined, borderColor: caoDe(g.cao_id)?.cor_calendario }} title={`${nomeCao(g.cao_id)}: grids ${g.estado}`} />
+                ))}
                 {fitnessSemana.filter((f) => f.data === d.iso && f.estado !== 'cancelado' && f.categoria !== 'descanso').map((f) => (
                   <span key={f.id} className={`dia-ponto fitness ${f.estado}`} style={{ background: f.estado === 'realizado' ? caoDe(f.cao_id)?.cor_calendario : undefined, borderColor: caoDe(f.cao_id)?.cor_calendario }} title={`${nomeCao(f.cao_id)}: fitness ${f.estado}`} />
                 ))}
@@ -140,10 +152,10 @@ export default function Inicio() {
         <section className="cartao painel">
           <div className="cabecalho-secao">
             <h2><IcTrofeu tamanho={20} /> Próximas competições</h2>
-            <Link to="/agility/competicoes" className="link">Ver todas</Link>
+            <Link to="/provas" className="link">Ver todas</Link>
           </div>
           {proximas === null ? null : proximas.length === 0 ? (
-            <Vazio titulo="Sem competições marcadas" acao={<Link to="/agility/competicao/nova" className="botao botao-agility pequeno">Marcar prova</Link>} />
+            <Vazio titulo="Sem competições marcadas" acao={<Link to="/provas/nova" className="botao botao-agility pequeno">Marcar prova</Link>} />
           ) : (
             <div className="lista-treinos">{proximas.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao />)}</div>
           )}

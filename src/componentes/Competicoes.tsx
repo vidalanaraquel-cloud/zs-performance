@@ -44,7 +44,7 @@ export function ResumoCompeticao({ c, cao, mostrarData = true, mostrarCao = fals
   const mangas = [...(c.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem)
   const detalhes = [c.tipo_prova, c.grau ? `Grau ${c.grau}` : null, c.categoria].filter(Boolean).join(' · ')
   return (
-    <Link to={`/agility/prova/${c.evento_id ?? c.id}`} className={`resumo-treino resumo-competicao estado-${c.estado}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
+    <Link to={`/provas/prova/${c.evento_id ?? c.id}`} className={`resumo-treino resumo-competicao estado-${c.estado}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
       <div className="resumo-topo">
         <span className="icone-prova"><IcTrofeu tamanho={16} /></span>
         {mostrarData && <strong>{dataCurta(c.data)}</strong>}
@@ -73,7 +73,7 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
   const p = dias[0]
   const estados = Array.from(new Set(dias.map((d) => d.estado)))
   return (
-    <Link to={`/agility/prova/${p.evento_id ?? p.id}`} className={`resumo-treino resumo-competicao estado-${estados.length === 1 ? estados[0] : 'misto'}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
+    <Link to={`/provas/prova/${p.evento_id ?? p.id}`} className={`resumo-treino resumo-competicao estado-${estados.length === 1 ? estados[0] : 'misto'}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
       <div className="resumo-topo">
         <span className="icone-prova"><IcTrofeu tamanho={16} /></span>
         <strong>{tituloProva(p)}</strong>

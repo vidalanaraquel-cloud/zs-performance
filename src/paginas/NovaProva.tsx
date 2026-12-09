@@ -45,12 +45,12 @@ export default function NovaProva() {
     })))
     if (error) { setErro(traduzirErro(error)); setAGuardar(false); return }
     // Se a prova já aconteceu, abre-a logo para pôr os resultados
-    navegar(dias[0] <= hojeISO() ? `/agility/prova/${evento_id}` : `/agility/competicoes?cao=${cao.id}`)
+    navegar(dias[0] <= hojeISO() ? `/provas/prova/${evento_id}` : `/provas?cao=${cao.id}`)
   }
 
   return (
     <div className="pagina estreita">
-      <Link to="/agility/competicoes" className="voltar"><IcVoltar tamanho={18} /> Competições</Link>
+      <Link to="/provas" className="voltar"><IcVoltar tamanho={18} /> Provas</Link>
       <h1 className="titulo-pagina cor-texto-agility">Nova prova</h1>
       <form className="formulario" onSubmit={guardar}>
         <section className="cartao formulario">
@@ -87,7 +87,7 @@ export default function NovaProva() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-          <Link to="/agility/competicoes" className="botao botao-secundario">Voltar sem guardar</Link>
+          <Link to="/provas" className="botao botao-secundario">Voltar sem guardar</Link>
         </div>
       </form>
     </div>

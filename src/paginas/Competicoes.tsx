@@ -76,7 +76,7 @@ export default function Competicoes() {
     )
   }
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
-  const novaLigacao = `/agility/competicao/nova${filtroCao ? `?cao=${filtroCao}` : ''}`
+  const novaLigacao = `/provas/nova${filtroCao ? `?cao=${filtroCao}` : ''}`
 
   return (
     <div className="pagina">
@@ -155,13 +155,13 @@ export default function Competicoes() {
                 {epocas.map((e) => {
                   const atual = e.inicio <= hoje && hoje <= e.fim
                   return (
-                    <Link key={e.id} to={`/agility/epoca/${e.id}${filtroCao ? `?cao=${filtroCao}` : ''}`} className={`separador-epoca ${atual ? 'atual' : ''}`}>
+                    <Link key={e.id} to={`/provas/epoca/${e.id}${filtroCao ? `?cao=${filtroCao}` : ''}`} className={`separador-epoca ${atual ? 'atual' : ''}`}>
                       <strong>{e.nome}</strong>
                       <span className="detalhe">{formatarData(e.inicio)} a {formatarData(e.fim)}{atual ? ' · atual' : ''}</span>
                     </Link>
                   )
                 })}
-                <Link to="/agility/epoca/nova" className="separador-epoca nova"><IcMais tamanho={18} /> Nova época</Link>
+                <Link to="/provas/epoca/nova" className="separador-epoca nova"><IcMais tamanho={18} /> Nova época</Link>
               </div>
             </section>
           )}

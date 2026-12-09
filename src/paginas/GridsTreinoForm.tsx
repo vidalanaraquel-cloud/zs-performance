@@ -1,0 +1,155 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { useCaes } from '../lib/dados'
+import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
+import type { TreinoGrid } from '../lib/gridsTreinos'
+import { hojeISO, somarDias } from '../lib/datas'
+import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { Estrelas } from '../componentes/Treinos'
+import { FichaGrid } from '../componentes/Grids'
+import { caesIniciais } from '../componentes/FiltroCaes'
+
+/** Registar ou planear um treino de Grids: cão, dia, exercício, passo e estrelas. Tudo com toques. */
+export default function GridsTreinoForm() {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const navegar = useNavigate()
+  const caes = useCaes(true)
+  const exercicios = useGrids()
+  const hoje = hojeISO()
+  const [original, setOriginal] = useState<TreinoGrid | null>(null)
+  const [caoIds, setCaoIds] = useState<string[]>([])
+  const [data, setData] = useState(params.get('data') ?? hoje)
+  const [outroDia, setOutroDia] = useState(false)
+  const [exId, setExId] = useState<string | null>(null)
+  const [passo, setPasso] = useState<string | null>(null)
+  const [estrelas, setEstrelas] = useState<number | null>(null)
+  const [nota, setNota] = useState('')
+  const [aGuardar, setAGuardar] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!id) return
+    supabase.from('treinos_grids').select('*').eq('id', id).single().then(({ data: t, error }) => {
+      if (error) return setErro(traduzirErro(error))
+      const g = t as TreinoGrid
+      setOriginal(g); setCaoIds([g.cao_id]); setData(g.data); setExId(g.exercicio_id); setPasso(g.passo); setEstrelas(g.estrelas); setNota(g.nota ?? '')
+      if (![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(g.data)) setOutroDia(true)
+    })
+  }, [id, hoje])
+
+  // Registo novo: o cão de onde se veio (ou o primeiro)
+  useEffect(() => {
+    if (id || !caes || caoIds.length) return
+    const primeiro = params.get('cao')
+    setCaoIds(primeiro ? [primeiro] : caesIniciais(caes, null).slice(0, 1))
+  }, [caes, id, params, caoIds.length])
+
+  if (erro && id && !original) return <div className="pagina"><Erro mensagem={erro} /></div>
+  if (!caes || !exercicios || (id && !original)) return <div className="pagina"><Carregando /></div>
+
+  const futuro = data > hoje
+  const ex = exercicios.find((e) => e.id === exId)
+  const passos = ex?.passos ?? []
+  const cao = caes.find((c) => c.id === caoIds[0])
+  const alternarCao = (c: string) => {
+    if (id) return setCaoIds([c])
+    setCaoIds(caoIds.includes(c) ? caoIds.filter((x) => x !== c) : [...caoIds, c])
+  }
+  const DIAS = [{ n: 'Ontem', d: somarDias(hoje, -1) }, { n: 'Hoje', d: hoje }, { n: 'Amanhã', d: somarDias(hoje, 1) }]
+
+  async function guardar(estadoForcado?: 'cancelado') {
+    if (caoIds.length === 0) return setErro('Escolha o cão.')
+    if (!exId) return setErro('Escolha o exercício.')
+    setAGuardar(true); setErro(null)
+    const estado = estadoForcado ?? (futuro ? 'planeado' : 'realizado')
+    const linha = { data, estado, exercicio_id: exId, passo, estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
+    const { error } = id
+      ? await supabase.from('treinos_grids').update({ ...linha, cao_id: caoIds[0] }).eq('id', id)
+      : await supabase.from('treinos_grids').insert(caoIds.map((c) => ({ ...linha, cao_id: c })))
+    setAGuardar(false)
+    if (error) return setErro(traduzirErro(error))
+    navegar('/agility/grids', { replace: true })
+  }
+
+  async function apagar() {
+    if (!id || !window.confirm('Apagar este treino de Grids?')) return
+    const { error } = await supabase.from('treinos_grids').delete().eq('id', id)
+    if (error) return setErro(traduzirErro(error))
+    navegar('/agility/grids', { replace: true })
+  }
+
+  return (
+    <div className="pagina estreita">
+      <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
+      <h1 className="titulo-pagina cor-texto-agility">{futuro ? 'Planear Grids' : 'Treino de Grids'}</h1>
+      <div className="formulario">
+        <section className="cartao formulario">
+          <fieldset><legend>{!id && caes.length > 1 ? 'Cão (pode escolher os dois)' : 'Cão'}</legend>
+            <div className="chips">
+              {caes.map((c) => (
+                <button key={c.id} type="button" aria-pressed={caoIds.includes(c.id)} className={`chip chip-grande ${caoIds.includes(c.id) ? 'ativo' : ''}`} onClick={() => alternarCao(c.id)}>{c.nome}</button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset><legend>Quando?</legend>
+            <div className="chips">
+              {DIAS.map((x) => (
+                <button key={x.n} type="button" aria-pressed={!outroDia && data === x.d} className={`chip ${!outroDia && data === x.d ? 'ativo' : ''}`} onClick={() => { setOutroDia(false); setData(x.d) }}>{x.n}</button>
+              ))}
+              <button type="button" aria-pressed={outroDia} className={`chip ${outroDia ? 'ativo' : ''}`} onClick={() => setOutroDia(true)}>Outro dia</button>
+            </div>
+            {outroDia && <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />}
+          </fieldset>
+
+          <fieldset><legend>Exercício</legend>
+            {agruparGrids(exercicios.filter((e) => e.ativo || e.id === exId)).map((c) => (
+              <div key={c.curso} className="grids-curso">
+                {agruparGrids(exercicios).length > 1 && <span className="detalhe">{c.curso}</span>}
+                <div className="chips">
+                  {c.exercicios.map((e) => (
+                    <button key={e.id} type="button" aria-pressed={exId === e.id} className={`chip ${exId === e.id ? 'ativo' : ''}`} onClick={() => { setExId(e.id); setPasso(null) }}>{nomeCurtoGrid(e)}</button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </fieldset>
+
+          {ex && passos.length > 0 && (
+            <fieldset><legend>Passo</legend>
+              <div className="chips">
+                {passos.map((p) => (
+                  <button key={p.nome} type="button" aria-pressed={passo === p.nome} className={`chip chip-sub ${passo === p.nome ? 'ativo' : ''}`} onClick={() => setPasso(passo === p.nome ? null : p.nome)}>{p.nome}</button>
+                ))}
+              </div>
+              <details className="grids-esquema">
+                <summary>Ver esquema · distâncias e alturas</summary>
+                <FichaGrid e={ex} cat={catDoCao(cao?.categoria_competicao)} />
+              </details>
+            </fieldset>
+          )}
+
+          {!futuro && (
+            <fieldset><legend>Como correu?</legend>
+              <Estrelas valor={estrelas} aoMudar={setEstrelas} tamanho={34} rotulo="Como correu" />
+            </fieldset>
+          )}
+
+          <label>Nota (opcional)
+            <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: já não toca na 3.ª barra" />
+          </label>
+        </section>
+
+        <Erro mensagem={erro} />
+        <div className="acoes">
+          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={() => guardar()}>{futuro ? 'Guardar plano' : 'Guardar'}</button>
+          {original?.estado === 'planeado' && !futuro && <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => guardar('cancelado')}>Não fiz</button>}
+          {id && <button type="button" className="botao botao-perigo" onClick={apagar}><IcLixo tamanho={16} /> Apagar</button>}
+        </div>
+      </div>
+    </div>
+  )
+}

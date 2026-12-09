@@ -9,7 +9,7 @@ import { formatarData, hojeISO, idade, segundaDe, somarDias } from '../lib/datas
 import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO } from '../componentes/Competicoes'
-import { SecaoSaude } from '../componentes/SaudeMaquete'
+import { SecaoSaude } from '../componentes/Saude'
 import { IcCalendario, IcDiario, IcEditar, IcFitness, IcMais, IcTrofeu, IcVoltar } from '../componentes/Icones'
 
 export default function CaoPerfil() {
@@ -91,9 +91,9 @@ export default function CaoPerfil() {
           <span className="atalho-icone"><IcDiario /></span>
           <span><strong>Diário de treinos</strong><span className="detalhe">Consultar treinos anteriores</span></span>
         </Link>
-        <Link to={`/agility/competicoes?cao=${cao.id}`} className="cartao atalho">
+        <Link to={`/provas?cao=${cao.id}`} className="cartao atalho">
           <span className="atalho-icone"><IcTrofeu /></span>
-          <span><strong>Competições</strong><span className="detalhe">{proximas.length ? `Próxima: ${formatarData(proximas[0].data)}` : 'Provas e resultados'}</span></span>
+          <span><strong>Provas</strong><span className="detalhe">{proximas.length ? `Próxima: ${formatarData(proximas[0].data)}` : 'Provas e resultados'}</span></span>
         </Link>
       </div>
 
@@ -111,13 +111,13 @@ export default function CaoPerfil() {
 
       <section className="secao">
         <div className="cabecalho-secao">
-          <h2>Competições</h2>
-          <Link to={`/agility/competicao/nova?cao=${cao.id}`} className="link">+ Nova prova</Link>
+          <h2>Provas</h2>
+          <Link to={`/provas/nova?cao=${cao.id}`} className="link">+ Nova prova</Link>
         </div>
         {!provas ? <Carregando /> : proximas.length + ultimasProvas.length === 0 ? <Vazio titulo={`Ainda sem provas para ${cao.nome}`} /> : (
           <div className="lista-treinos">
             {[...proximas, ...ultimasProvas].map((p) => <ResumoCompeticao key={p.id} c={p} />)}
-            <Link to={`/agility/competicoes?cao=${cao.id}`} className="link ver-mais">Ver todas</Link>
+            <Link to={`/provas?cao=${cao.id}`} className="link ver-mais">Ver todas</Link>
           </div>
         )}
       </section>

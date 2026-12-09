@@ -52,7 +52,7 @@ export default function ProvaEvento() {
   if (erro && !comum) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
   if (!comum || !caes) return <div className="pagina"><Carregando /></div>
   const cao = caes.find((c) => c.id === comum.cao_id)
-  const voltarPara = `/agility/competicoes?cao=${comum.cao_id}`
+  const voltarPara = `/provas?cao=${comum.cao_id}`
 
   const mudarDia = (k: string, d: Partial<Dia['linha']>) => setDias(dias.map((x) => (x.chave === k ? { ...x, linha: { ...x.linha, ...d } } : x)))
   const mudarMangas = (k: string, f: (ms: MangaRascunho[]) => MangaRascunho[]) => setDias(dias.map((x) => (x.chave === k ? { ...x, mangas: f(x.mangas) } : x)))

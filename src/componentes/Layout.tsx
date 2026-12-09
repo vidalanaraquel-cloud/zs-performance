@@ -50,12 +50,8 @@ function MenuPerfil() {
   )
 }
 
-// MAQUETE: ?menu=b esconde a Evolução do menu de baixo e põe-na no topo
-const VARIANTE_B = new URLSearchParams(window.location.search).get('menu') === 'b'
-
 export default function Layout() {
   const { pathname } = useLocation()
-  const areasBaixo = VARIANTE_B ? AREAS.filter((a) => a.para !== '/evolucao') : AREAS
   return (
     <div className="app">
       <aside className="barra-lateral">
@@ -78,7 +74,6 @@ export default function Layout() {
           <span className="marca-texto">Z's Performance</span>
         </Link>
         <div className="topo-espaco" />
-        {VARIANTE_B && <Link to="/evolucao" className="botao-perfil botao-topo-evolucao" aria-label="Evolução"><IcEvolucao /></Link>}
         <MenuPerfil />
       </header>
 
@@ -86,8 +81,8 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <nav className={`nav-baixo itens-${areasBaixo.length}`}>
-        {areasBaixo.map(({ para, nome, Icone, cor }) => (
+      <nav className={`nav-baixo itens-${AREAS.length}`}>
+        {AREAS.map(({ para, nome, Icone, cor }) => (
           <NavLink key={para} to={para} end={para === '/'} className={({ isActive }) => `nav-baixo-item cor-${cor} ${ativo(para, pathname, isActive) ? 'active' : ''}`}>
             <Icone /> <span>{nome}</span>
           </NavLink>

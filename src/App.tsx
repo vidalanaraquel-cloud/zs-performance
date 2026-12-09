@@ -26,12 +26,12 @@ import FitnessPrograma from './paginas/FitnessPrograma'
 import FitnessExercicios from './paginas/FitnessExercicios'
 import FitnessExercicio from './paginas/FitnessExercicio'
 import FitnessPlataformas from './paginas/FitnessPlataformas'
-import Grids from './paginas/Grids'
+import GridsTreinos from './paginas/GridsTreinos'
+import GridsTreinoForm from './paginas/GridsTreinoForm'
 import GridExercicio from './paginas/GridExercicio'
 import Evolucao from './paginas/Evolucao'
 import Calendario from './paginas/Calendario'
-import { SaudeFormMaquete } from './componentes/SaudeMaquete'
-import { GridsFormMaquete, GridsPaginaMaquete } from './componentes/GridsMaquete'
+import SaudeForm from './paginas/SaudeForm'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -41,6 +41,14 @@ function NovoTreino() {
 function NovaSessaoFitness() {
   const { search } = useLocation()
   return <FitnessForm key={search} />
+}
+function SaudeChave() {
+  const { pathname } = useLocation()
+  return <SaudeForm key={pathname} />
+}
+function NovoGrids() {
+  const { search } = useLocation()
+  return <GridsTreinoForm key={search} />
 }
 function NovaCompeticao() {
   const { search } = useLocation()
@@ -62,18 +70,19 @@ function Rotas() {
         <Route path="agility/diario" element={<Diario />} />
         <Route path="agility/treino/novo" element={<NovoTreino />} />
         <Route path="agility/treino/:tid" element={<TreinoForm />} />
-        <Route path="agility/competicoes" element={<Competicoes />} />
-        <Route path="agility/competicao/nova" element={<NovaCompeticao />} />
-        <Route path="agility/prova/:chave" element={<ProvaEvento />} />
-        <Route path="agility/grids" element={<GridsPaginaMaquete />} />
-        <Route path="agility/grids/novo" element={<GridsFormMaquete />} />
-        <Route path="agility/grids/biblioteca" element={<Grids />} />
-        <Route path="agility/grid/:id" element={<GridExercicio />} />
-        <Route path="agility/epoca/nova" element={<EpocaForm />} />
-        <Route path="agility/epoca/:id" element={<Epoca />} />
-        <Route path="agility/epoca/:id/editar" element={<EpocaForm />} />
         <Route path="provas" element={<Competicoes />} />
-        <Route path="agility/:id/saude/novo" element={<SaudeFormMaquete />} />
+        <Route path="provas/nova" element={<NovaCompeticao />} />
+        <Route path="provas/prova/:chave" element={<ProvaEvento />} />
+        <Route path="agility/competicoes" element={<Navigate to="/provas" replace />} />
+        <Route path="agility/grids" element={<GridsTreinos />} />
+        <Route path="agility/grids/novo" element={<NovoGrids />} />
+        <Route path="agility/grids/treino/:id" element={<GridsTreinoForm />} />
+        <Route path="agility/grid/:id" element={<GridExercicio />} />
+        <Route path="provas/epoca/nova" element={<EpocaForm />} />
+        <Route path="provas/epoca/:id" element={<Epoca />} />
+        <Route path="provas/epoca/:id/editar" element={<EpocaForm />} />
+        <Route path="agility/:id/saude/novo" element={<SaudeChave />} />
+        <Route path="agility/:id/saude/:rid" element={<SaudeChave />} />
         <Route path="agility/:id/semana" element={<SemanaCao />} />
         <Route path="agility/:id" element={<CaoPerfil />} />
         <Route path="agility/:id/editar" element={<CaoForm />} />

@@ -1,0 +1,128 @@
+import { diasEntre } from './evolucao'
+import { formatarData, somarDias } from './datas'
+
+export type TipoSaude = 'vacina' | 'desparasitacao' | 'fisioterapia' | 'outro'
+
+/** Uma vez que se fez (vacina, desparasitação, sessão de fisioterapia…). */
+export type RegistoSaude = {
+  id: string
+  cao_id: string
+  tipo: TipoSaude
+  nome: string
+  data: string
+  /** '' = não repete; '1s','2s','4s' semanas; '1m','3m','6m' meses; '1a','3a' anos */
+  repetir: string
+  nota: string | null
+  criado_em: string
+}
+
+export const TIPOS_SAUDE: { id: TipoSaude; nome: string; icone: string }[] = [
+  { id: 'vacina', nome: 'Vacina', icone: '💉' },
+  { id: 'desparasitacao', nome: 'Desparasitação', icone: '🐛' },
+  { id: 'fisioterapia', nome: 'Fisioterapia', icone: '🩺' },
+  { id: 'outro', nome: 'Outro', icone: '📋' },
+]
+export const iconeSaude = (t: TipoSaude) => TIPOS_SAUDE.find((x) => x.id === t)?.icone ?? '📋'
+
+/** Sugestões de "Qual?" para cada tipo (pode escrever outra). */
+export const QUAIS: Record<TipoSaude, string[]> = {
+  vacina: ['Raiva', 'Polivalente', 'Leptospirose', 'Tosse do canil', 'Leishmaniose'],
+  desparasitacao: ['Interna', 'Externa (pipeta)', 'Externa (coleira)', 'Comprimido'],
+  fisioterapia: ['Fisioterapia'],
+  outro: [],
+}
+
+/** Opções de "Repetir a cada" para cada tipo, e a que vem escolhida. */
+export const REPETIR: Record<TipoSaude, string[]> = {
+  vacina: ['', '6m', '1a', '3a'],
+  desparasitacao: ['', '1m', '3m', '6m'],
+  fisioterapia: ['', '1s', '2s', '4s'],
+  outro: ['', '1m', '3m', '1a'],
+}
+export const REPETIR_PRE: Record<TipoSaude, string> = { vacina: '1a', desparasitacao: '3m', fisioterapia: '4s', outro: '' }
+
+/** Quantos dias antes da data aparece o aviso na A Team (vacinas: tempo para marcar o veterinário). */
+export const ANTECEDENCIA: Record<TipoSaude, number> = { vacina: 14, desparasitacao: 3, fisioterapia: 3, outro: 3 }
+
+export function nomeRepetir(r: string, curto = false): string {
+  if (!r) return 'Não repete'
+  const n = Number(r.slice(0, -1))
+  const u = r.slice(-1)
+  const palavra = u === 's' ? (n === 1 ? 'semana' : 'semanas') : u === 'm' ? (n === 1 ? 'mês' : 'meses') : (n === 1 ? 'ano' : 'anos')
+  if (curto) return `${n} ${palavra}`
+  if (n === 1) return u === 's' ? 'todas as semanas' : u === 'm' ? 'todos os meses' : 'todos os anos'
+  return `a cada ${n} ${palavra}`
+}
+
+function somarMeses(iso: string, meses: number): string {
+  const [a, m, d] = iso.split('-').map(Number)
+  const total = a * 12 + (m - 1) + meses
+  const na = Math.floor(total / 12)
+  const nm = total % 12 + 1
+  const ultimo = new Date(Date.UTC(na, nm, 0)).getUTCDate()
+  return `${na}-${String(nm).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`
+}
+
+/** A próxima data, a partir do dia em que se fez e de "repetir". */
+export function proximaData(data: string, repetir: string): string | null {
+  if (!repetir) return null
+  const n = Number(repetir.slice(0, -1))
+  const u = repetir.slice(-1)
+  if (u === 's') return somarDias(data, n * 7)
+  if (u === 'm') return somarMeses(data, n)
+  return somarMeses(data, n * 12)
+}
+
+export type EstadoSaude = 'atraso' | 'breve' | 'emdia' | 'sem'
+
+/** Um "item" = a última vez de cada coisa (ex.: Vacina · Raiva) de um cão, com a próxima data e o estado. */
+export type ItemSaude = { ultimo: RegistoSaude; vezes: number; proxima: string | null; estado: EstadoSaude; dias: number | null }
+
+const chave = (r: Pick<RegistoSaude, 'cao_id' | 'tipo' | 'nome'>) => `${r.cao_id}|${r.tipo}|${r.nome.trim().toLowerCase()}`
+
+export function itensSaude(registos: RegistoSaude[], hoje: string): ItemSaude[] {
+  const grupos = new Map<string, RegistoSaude[]>()
+  for (const r of registos) grupos.set(chave(r), [...(grupos.get(chave(r)) ?? []), r])
+  const itens: ItemSaude[] = []
+  for (const lista of grupos.values()) {
+    const ultimo = [...lista].sort((a, b) => b.data.localeCompare(a.data) || b.criado_em.localeCompare(a.criado_em))[0]
+    const proxima = proximaData(ultimo.data, ultimo.repetir)
+    const dias = proxima ? diasEntre(hoje, proxima) : null
+    const estado: EstadoSaude = dias == null ? 'sem' : dias < 0 ? 'atraso' : dias <= ANTECEDENCIA[ultimo.tipo] ? 'breve' : 'emdia'
+    itens.push({ ultimo, vezes: lista.length, proxima, estado, dias })
+  }
+  const peso = { atraso: 0, breve: 1, emdia: 2, sem: 3 }
+  return itens.sort((a, b) => peso[a.estado] - peso[b.estado] || (a.proxima ?? '9').localeCompare(b.proxima ?? '9') || b.ultimo.data.localeCompare(a.ultimo.data))
+}
+
+export function tituloSaude(r: Pick<RegistoSaude, 'tipo' | 'nome'>): string {
+  if (r.tipo === 'vacina') return `Vacina · ${r.nome}`
+  if (r.tipo === 'desparasitacao') return `Desparasitação · ${r.nome}`
+  return r.nome
+}
+
+/** "Em atraso desde 01/12", "Faltam 12 dias (21/12)", "É hoje". */
+export function textoPrazo(item: ItemSaude): string {
+  if (item.proxima == null || item.dias == null) return ''
+  const d = formatarData(item.proxima).slice(0, 5)
+  if (item.dias < 0) return `Em atraso desde ${d}`
+  if (item.dias === 0) return `É hoje (${d})`
+  if (item.dias === 1) return `É amanhã (${d})`
+  return `${d} · faltam ${item.dias} dias`
+}
+
+/** "Lembrar mais tarde" no aviso: esconde esse aviso durante uns dias (só neste aparelho). */
+const ADIAR = 'zs-saude-adiar'
+export const DIAS_ADIAR = 3
+export function adiados(hoje: string): Record<string, string> {
+  try {
+    const todos = JSON.parse(localStorage.getItem(ADIAR) ?? '{}') as Record<string, string>
+    return Object.fromEntries(Object.entries(todos).filter(([, ate]) => ate > hoje))
+  } catch { return {} }
+}
+export function adiar(r: RegistoSaude, hoje: string) {
+  const todos = adiados(hoje)
+  todos[chave(r)] = somarDias(hoje, DIAS_ADIAR)
+  localStorage.setItem(ADIAR, JSON.stringify(todos))
+}
+export const chaveSaude = chave

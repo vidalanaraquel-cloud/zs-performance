@@ -23,6 +23,7 @@ export default function Evolucao() {
   const [exercicios, setExercicios] = useState<ExercicioFitness[] | null>(null)
   const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
+  const [grids, setGrids] = useState<{ cao_id: string; data: string; estado: string }[] | null>(null)
   const [periodo, setPeriodo] = useState<'epoca' | 'mes'>('epoca')
   const [erro, setErro] = useState<string | null>(null)
   const hoje = hojeISO()
@@ -36,11 +37,12 @@ export default function Evolucao() {
     supabase.from('fitness_exercicios').select('*').then(({ data }) => setExercicios((data as ExercicioFitness[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).order('data').limit(3000)
       .then(({ data, error }) => { avisar(error); setProvas((data as Competicao[]) ?? []) })
+    supabase.from('treinos_grids').select('cao_id, data, estado').lte('data', hoje).limit(5000).then(({ data }) => setGrids(data ?? []))
     supabase.from('epocas').select('*').then(({ data }) => setEpocas((data as Epoca[]) ?? []))
   }, [hoje])
 
   const caes = useMemo(() => (caesTodos ?? []).filter((c) => !filtro || c.id === filtro), [caesTodos, filtro])
-  const pronto = caesTodos && treinos && sessoes && exercicios && provas && epocas && competencias.length > 0
+  const pronto = caesTodos && grids && treinos && sessoes && exercicios && provas && epocas && competencias.length > 0
   if (!pronto) return <div className="pagina"><Cabecalho /><Erro mensagem={erro} />{!erro && <Carregando />}</div>
   if (caesTodos.length === 0) return <div className="pagina"><Cabecalho /><Vazio titulo="Ainda não tem cães registados" /></div>
 
@@ -58,6 +60,7 @@ export default function Evolucao() {
     const comEstrelas = feitos.filter((t) => t.estrelas)
     return {
       agility: feitos.length,
+      grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
       fitness: noIntervalo(sessoes.filter((x) => x.cao_id === cao.id)).filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso').length,
       descansos: tP.filter((t) => t.categoria === 'descanso' && t.estado !== 'cancelado').length,
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
@@ -66,7 +69,7 @@ export default function Evolucao() {
     }
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
-  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Descansos'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média'], ['cancelados', 'Cancelados']]
+  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Descansos'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média'], ['cancelados', 'Cancelados']]
 
   // ---------- 3. Provas da época (por cão) ----------
   const provasDe = (cao: Cao) => {
@@ -129,7 +132,7 @@ export default function Evolucao() {
                 const faltam = diasEntre(hoje, p.data)
                 return (
                   <li key={p.id} className={faltam <= 21 ? 'urgente' : ''}>
-                    <Link to={`/agility/competicoes?cao=${p.cao_id}`}>{tituloProva(p)}</Link>
+                    <Link to={`/provas?cao=${p.cao_id}`}>{tituloProva(p)}</Link>
                     <span className="detalhe">{caes.length > 1 ? `${nomeCao(p.cao_id)} · ` : ''}{formatarData(p.data)} · {faltam === 0 ? 'é hoje' : `faltam ${faltam} ${plural(faltam, 'dia', 'dias')}`}</span>
                   </li>
                 )
