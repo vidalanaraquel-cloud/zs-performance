@@ -643,3 +643,10 @@ a.chip { text-decoration: none; }
 .linha-diario .marca-planeado { justify-self: start; }
 .marca-planeado.inscrita { background: #dcfce7; color: #166534; }
 .cal-dia { scroll-margin-top: 84px; }
+.cal-marcas { gap: 0 3px; max-width: 46px; line-height: 1; }
+.cal-letra { font-size: 13px; font-weight: 800; line-height: 1; color: #475569; }
+.cal-letra.descanso { font-size: 15px; }
+.cal-letra.plan { opacity: .4; }
+.cal-legenda { display: block; }
+.cal-legenda p { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 4px; }
+.cal-legenda p > span { display: inline-flex; align-items: center; gap: 5px; }
