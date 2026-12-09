@@ -772,5 +772,5 @@ a.chip { text-decoration: none; }
 .fichas-grids-botao { display: flex; margin-top: 10px; }
 .fichas-grids-botao .botao { flex: 1; min-height: 48px; font-size: 16px; }
 .paises-provas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-.paises-provas span { flex: 1 1 140px; background: var(--fundo); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.paises-provas span { flex: 0 1 auto; white-space: nowrap; background: var(--fundo); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
 .paises-provas strong { font-size: 18px; margin: 0 2px; }

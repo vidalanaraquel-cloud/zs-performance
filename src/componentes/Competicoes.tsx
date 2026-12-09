@@ -129,36 +129,36 @@ export function QuadroPontos({ provas, titulo = 'Pontos' }: { provas: Competicao
   )
 }
 
-/** Contas das provas feitas: quantas em Portugal (CN e outras) e quantas em Espanha, e as mangas. */
+/** Contas das provas feitas: por tipo de prova (CN, Espanha, Joker…) e as mangas. */
 export function contarProvas(realizadas: Competicao[]) {
-  const espanha = realizadas.filter((p) => p.tipo_prova === 'Espanha').length
-  const portugal = realizadas.filter((p) => p.tipo_prova !== 'Espanha')
-  const tiposPt = new Map<string, number>()
-  for (const p of portugal) {
-    const t = p.tipo_prova === 'Campeonato Nacional' ? 'CN' : p.tipo_prova || 'sem tipo'
-    tiposPt.set(t, (tiposPt.get(t) ?? 0) + 1)
-  }
+  const ORDEM = ['Campeonato Nacional', 'Espanha', 'Joker', 'Seletiva', 'Open', 'Outra']
+  const tipos = new Map<string, number>()
+  for (const p of realizadas) { const t = p.tipo_prova || 'Sem tipo'; tipos.set(t, (tipos.get(t) ?? 0) + 1) }
+  const posicao = (t: string) => (ORDEM.includes(t) ? ORDEM.indexOf(t) : 99)
   const mangas = realizadas.flatMap((p) => p.competicao_mangas ?? [])
   return {
-    espanha,
-    portugal: portugal.length,
-    tiposPt: [...tiposPt.entries()],
+    porTipo: [...tipos.entries()].sort((a, b) => posicao(a[0]) - posicao(b[0])),
     mangas: mangas.length,
-    zerados: mangas.filter((m) => m.qualificacao === 'excelente_zerado').length,
-    excelentes: mangas.filter((m) => m.qualificacao === 'excelente').length,
+    zerados: mangas.filter((m) => !m.eliminado && m.qualificacao === 'excelente_zerado').length,
+    excelentes: mangas.filter((m) => !m.eliminado && m.qualificacao === 'excelente').length,
     eliminados: mangas.filter((m) => m.eliminado).length,
   }
 }
 
-/** Linha "Portugal 2 (CN) · Espanha 5" por baixo dos contadores. */
+const NOME_TIPO: Record<string, [string, string]> = {
+  'Campeonato Nacional': ['🇵🇹 CN', '🇵🇹 CN'], Espanha: ['🇪🇸 Espanha', '🇪🇸 Espanha'], Joker: ['Joker', 'Joker'],
+  Seletiva: ['Seletiva', 'Seletivas'], Open: ['Open', 'Open'], Outra: ['Outra', 'Outras'], 'Sem tipo': ['sem tipo', 'sem tipo'],
+}
+
+/** Linha "2 CN · 5 Espanha · 1 Joker" por baixo dos contadores. */
 export function PaisesProvas({ c }: { c: ReturnType<typeof contarProvas> }) {
-  if (c.portugal + c.espanha === 0) return null
-  const soCN = c.tiposPt.length === 1 && c.tiposPt[0][0] === 'CN'
-  const detalhePt = c.portugal === 0 ? '' : soCN ? ' CN' : ` (${c.tiposPt.map(([t, n]) => `${n} ${t}`).join(', ')})`
+  if (c.porTipo.length === 0) return null
   return (
     <div className="paises-provas">
-      <span>🇵🇹 Portugal <strong>{c.portugal}</strong>{detalhePt}</span>
-      <span>🇪🇸 Espanha <strong>{c.espanha}</strong></span>
+      {c.porTipo.map(([t, n]) => {
+        const nome = NOME_TIPO[t] ?? [t, t]
+        return <span key={t}><strong>{n}</strong> {n === 1 ? nome[0] : nome[1]}</span>
+      })}
     </div>
   )
 }

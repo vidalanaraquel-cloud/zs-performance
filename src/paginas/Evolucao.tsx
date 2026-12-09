@@ -7,7 +7,7 @@ import { formatarData, hojeISO } from '../lib/datas'
 import { DIAS_ESQUECIDO_AGILITY, DIAS_ESQUECIDO_FITNESS, ZONAS, diasEntre, epocaAtual, folhasAtivas, haQuanto, mesAtual, zonasDe } from '../lib/evolucao'
 import type { Cao, Competicao, Epoca, ExercicioFitness, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
-import { QuadroPontos, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
+import { PaisesProvas, QuadroPontos, contarProvas, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 
 const virgula = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
@@ -80,6 +80,7 @@ export default function Evolucao() {
     return {
       ps, mangas: mangas.length,
       zerados: mangas.filter((m) => !m.eliminado && m.qualificacao === 'excelente_zerado').length,
+      excelentes: mangas.filter((m) => !m.eliminado && m.qualificacao === 'excelente').length,
       eliminados: mangas.filter((m) => m.eliminado).length,
       recusas: mangas.reduce((x, m) => x + (m.recusas ?? 0), 0),
       faltas: [...faltas.entries()].sort((x, y) => y[1] - x[1]),
@@ -182,9 +183,9 @@ export default function Evolucao() {
                     <span><strong>{d.ps.length}</strong> {plural(d.ps.length, 'prova', 'provas')}</span>
                     <span><strong>{d.mangas}</strong> {plural(d.mangas, 'manga', 'mangas')}</span>
                     <span><strong>{d.zerados}</strong> Excelente{d.zerados === 1 ? '' : 's'} Zerado{d.zerados === 1 ? '' : 's'}</span>
-                    <span><strong>{d.eliminados}</strong> {plural(d.eliminados, 'eliminação', 'eliminações')}</span>
-                    {d.recusas > 0 && <span><strong>{d.recusas}</strong> {plural(d.recusas, 'recusa', 'recusas')}</span>}
+                    <span><strong>{d.excelentes}</strong> {plural(d.excelentes, 'Excelente', 'Excelentes')}</span>
                   </div>
+                  <PaisesProvas c={contarProvas(d.ps)} />
                   <QuadroPontos provas={d.ps} titulo={`Pontos de ${c.nome}`} />
                   <h4 className="titulo-bloco">O que dá faltas</h4>
                   {d.faltas.length === 0 ? <p className="detalhe">Sem faltas registadas por obstáculo.</p> : (
