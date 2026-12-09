@@ -1,0 +1,103 @@
+import { nomeCurto, pontas } from '../lib/dados'
+import { limparTitulo } from '../lib/fitness'
+import { NOMES_CATEGORIA, NOMES_QUALIFICACAO, type Cao, type Competencia, type Competicao, type SessaoFitness, type Treino } from '../lib/tipos'
+import { Estrelas } from './Treinos'
+import { tituloProva } from './Competicoes'
+import { LinhaDiario, agruparPorDia, type LinhaAgrupada } from './Diario'
+
+/** As linhas de cada diário (Agility, Fitness, Provas), usadas também no Calendário. */
+
+export type Linha = LinhaAgrupada<Treino>
+
+/** Junta no mesmo dia os descansos e trilhos iguais dos dois cães numa só linha. */
+export function agruparDiasTreino(lista: Treino[]): [string, Linha[]][] {
+  const dias = agruparPorDia(lista, (t) => (t.categoria === 'descanso' || t.categoria === 'trilho') && t.estado === 'realizado'
+    ? `${t.categoria}|${Number(t.km ?? 0)}|${Boolean(t.nadou)}` : null)
+  const ordem = { treino: 0, trilho: 1, descanso: 2 } as Record<string, number>
+  for (const [, linhas] of dias) linhas.sort((a, b) => (a.item.estado === 'cancelado' ? 1 : 0) - (b.item.estado === 'cancelado' ? 1 : 0) || ordem[a.item.categoria ?? 'treino'] - ordem[b.item.categoria ?? 'treino'])
+  return dias
+}
+
+export function LinhaTreino({ l, caes, competencias }: { l: Linha; caes: Cao[]; competencias: Competencia[] }) {
+  const t = l.item
+  const cat = t.categoria ?? 'treino'
+  const exercicios = pontas(competencias, (t.treino_competencias ?? []).map((c) => c.competencia_id)).map((id) => nomeCurto(competencias, id)).filter(Boolean)
+  const cancelado = t.estado === 'cancelado'
+  return (
+    <LinhaDiario para={`/agility/treino/${t.id}`} caoIds={l.caes} caes={caes} classe={`cat-${cat}`} cancelado={cancelado} planeado={t.estado === 'planeado'}
+      etiqueta={NOMES_CATEGORIA[cat]} classeEtiqueta={`etiqueta-${cat}`}
+      texto={<>
+        {cat === 'trilho' && [t.km != null ? `${String(t.km).replace('.', ',')} km` : null, t.nadou ? 'nadou' : null].filter(Boolean).join(' · ')}
+        {cat === 'treino' && (exercicios.length > 0 ? exercicios.join(' · ') : t.tipo)}
+        {cancelado && t.observacoes && <span className="detalhe"> — {t.observacoes}</span>}
+        {t.treinador && <span className="detalhe"> · com {t.treinador}</span>}
+      </>}
+      fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
+  )
+}
+
+/** De "Treino 7.1 · Circuito total" tira o nível, o número e o tipo. */
+export function lerTitulo(s: SessaoFitness): { nivel: number | null; numero: string | null; tipo: string | null } {
+  const m = /^Treino (\d+)\.(\d+)(?: · (.*))?$/.exec(limparTitulo(s.titulo) ?? '')
+  return m ? { nivel: Number(m[1]), numero: `${m[1]}.${m[2]}`, tipo: m[3] ?? null } : { nivel: null, numero: null, tipo: null }
+}
+
+export const exercicios = (s: SessaoFitness) => (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem).map((l) => l.nome)
+
+/** "Nível 7 · 7.1", "Treino livre" ou o título guardado. */
+export function nomeTreino(s: SessaoFitness): string {
+  if (s.categoria === 'tecnica') return 'Técnica (5 min)'
+  const { nivel, numero } = lerTitulo(s)
+  if (nivel != null) return `Nível ${nivel} · ${numero}`
+  return limparTitulo(s.titulo) ?? 'Treino livre'
+}
+
+export function LinhaFitness({ l, caes }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[] }) {
+  const s = l.item
+  const cancelado = s.estado === 'cancelado'
+  const { nivel, tipo } = lerTitulo(s)
+  const livre = s.categoria === 'treino' && nivel == null
+  const exs = exercicios(s)
+  return (
+    <LinhaDiario para={`/fitness/sessao/${s.id}`} caoIds={l.caes} caes={caes} classe="cat-fitness" cancelado={cancelado} planeado={s.estado === 'planeado'}
+      etiqueta="Fitness" classeEtiqueta="etiqueta-fitness"
+      texto={<>
+        {nomeTreino(s)}
+        {!cancelado && tipo && <span className="detalhe"> · {tipo}</span>}
+        {!cancelado && livre && exs.length > 0 && <span className="detalhe"> · {exs.join(', ')}</span>}
+        {cancelado && s.motivo && <span className="detalhe"> — {s.motivo}</span>}
+      </>}
+      fim={<Estrelas valor={s.estrelas} tamanho={15} />} />
+  )
+}
+
+/** Fitness: junta os dois cães quando fizeram (ou vão fazer) o mesmo treino, com as mesmas estrelas. */
+export function agruparDiasFitness(lista: SessaoFitness[]) {
+  const d = agruparPorDia(lista, (s) => s.estado === 'cancelado' ? null
+    : `${s.estado}|${s.modelo_id ?? `livre:${exercicios(s).join('|')}`}|${s.estrelas ?? ''}`)
+  for (const [, linhas] of d) linhas.sort((a, b) => (a.item.estado === 'cancelado' ? 1 : 0) - (b.item.estado === 'cancelado' ? 1 : 0))
+  return d
+}
+
+/** Provas: junta os dois cães na mesma prova do mesmo dia (enquanto não há resultados). */
+export function agruparDiasProvas(lista: Competicao[]) {
+  return agruparPorDia(lista, (c) => c.estado === 'realizada' ? null : `${c.evento_id ?? c.id}|${c.estado}`)
+}
+
+/** Linha de uma prova: "Open de Lisboa · Inscrita ✓" ou, depois, as qualificações das mangas. */
+export function LinhaProva({ l, caes }: { l: LinhaAgrupada<Competicao>; caes: Cao[] }) {
+  const c = l.item
+  const futura = c.estado === 'planeada' || c.estado === 'inscrita'
+  const cancelada = c.estado === 'cancelada' || c.estado === 'nao_foi'
+  const mangas = [...(c.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem)
+  const resultado = mangas.map((m) => m.eliminado ? 'Eliminado' : m.qualificacao ? NOMES_QUALIFICACAO[m.qualificacao] : null).filter(Boolean).join(' · ')
+  return (
+    <LinhaDiario para={`/agility/prova/${c.evento_id ?? c.id}`} caoIds={l.caes} caes={caes} classe="cat-prova" cancelado={cancelada}
+      etiqueta="Prova" classeEtiqueta="etiqueta-prova"
+      texto={<>
+        {tituloProva(c)}
+        {c.estado === 'realizada' && resultado && <span className="detalhe"> · {resultado}</span>}
+      </>}
+      fim={futura ? <span className={`marca-planeado ${c.estado}`}>{c.estado === 'inscrita' ? 'Inscrita ✓' : 'planeada'}</span> : <Estrelas valor={c.estrelas} tamanho={15} />} />
+  )
+}
