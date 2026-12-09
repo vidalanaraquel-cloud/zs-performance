@@ -12,6 +12,8 @@ import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcMais, IcTrofeu } from '../componentes/Icones'
 import { AvisoFitness } from '../componentes/AvisoFitness'
 import { AvisoDescanso } from '../componentes/AvisoDescanso'
+import { AvisoInscricao } from '../componentes/AvisoInscricao'
+import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -58,6 +60,8 @@ export default function Inicio() {
       <p className="subtitulo">{saudacao()}, Ana! Toque num cão para ver tudo dele.</p>
       {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFitness caes={caes} />}
+      {caes && caes.length > 0 && <AvisoInscricao caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
+      {caes && caes.length > 0 && <AvisoTreinoEsquecido caes={caes} />}
 
       {caes === null || treinosSemana === null ? <Carregando /> : caes.length === 0 ? (
         <Vazio titulo="Ainda não tem cães registados" texto="Comece por criar o perfil do Zybú e do Otto." acao={<LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Criar o primeiro cão</LinkBotao>} />
