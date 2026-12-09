@@ -4,14 +4,15 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
-import { descendentes, nomeCaminho, pontas, useCaes, useCompetencias } from '../lib/dados'
+import { pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO, segundaDe } from '../lib/datas'
-import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type Competencia, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
+import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas } from '../componentes/Treinos'
 import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
+import { exerciciosDe, LinhaExercicio, nosDe, novoExercicio, type ExercicioTreino } from '../componentes/Exercicios'
 
 type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaSessao }
 type FotoNova = { chave: string; ficheiro: File; previa: string }
@@ -27,41 +28,6 @@ function Miniatura({ caminho, aoRemover }: { caminho: string; aoRemover: () => v
 }
 
 const texto = (v: string | null | undefined) => (v ?? '').trim() || null
-
-type PropsNivel = {
-  pai: string | null
-  competencias: Competencia[]
-  escolhida: (id: string) => boolean
-  alternar: (id: string) => void
-  nota: (id: string) => string
-  mudarNota: (id: string, v: string) => void
-  nivel: number
-}
-
-/** Balões de um nível. Ao escolher um balão que tem mais opções, elas aparecem logo por baixo. */
-function NivelEscolhas({ pai, competencias, escolhida, alternar, nota, mudarNota, nivel }: PropsNivel) {
-  const opcoes = competencias.filter((c) => (pai ? c.pai_id === pai : !c.pai_id) && (c.ativa || escolhida(c.id)))
-  if (opcoes.length === 0) return null
-  const abertas = opcoes.filter((c) => escolhida(c.id) && (c.com_texto || competencias.some((x) => x.pai_id === c.id && x.ativa)))
-  return (
-    <>
-      <div className="chips">
-        {opcoes.map((c) => (
-          <button type="button" key={c.id} aria-pressed={escolhida(c.id)} className={`chip ${nivel > 0 ? 'chip-sub' : ''} ${escolhida(c.id) ? 'ativo' : ''}`} onClick={() => alternar(c.id)}>{c.nome}</button>
-        ))}
-      </div>
-      {abertas.map((c) => (
-        <div key={c.id} className={`sub-escolhas nivel-${Math.min(nivel, 3)}`}>
-          <span className="sub-titulo">{c.nome}</span>
-          <NivelEscolhas pai={c.id} competencias={competencias} escolhida={escolhida} alternar={alternar} nota={nota} mudarNota={mudarNota} nivel={nivel + 1} />
-          {c.com_texto && (
-            <input value={nota(c.id)} onChange={(e) => mudarNota(c.id, e.target.value)} placeholder="Escreva uma linha" aria-label={`Nota de ${c.nome}`} />
-          )}
-        </div>
-      ))}
-    </>
-  )
-}
 
 export default function TreinoForm() {
   const { tid } = useParams()
@@ -84,7 +50,15 @@ export default function TreinoForm() {
     })(),
     categoria: 'treino',
   })
+  // Estrelas e notas de cada escolha (por id da escolha)
   const [comps, setComps] = useState<TreinoCompetencia[]>([])
+  // A lista "Exercício 1, Exercício 2…" (cada um é um caminho na árvore)
+  const [exs, setExs] = useState<ExercicioTreino[] | null>(tid ? null : [novoExercicio()])
+  const [idsCarregados, setIdsCarregados] = useState<string[] | null>(null)
+  // Vindo do A Team: ✓ "foi isto" (feito=1) ou ✗ "treinei outra coisa" (mudou=1)
+  const vemFeito = params.has('feito')
+  const vemMudou = params.has('mudou')
+  const rapido = vemFeito || vemMudou
   const [gridIds, setGridIds] = useState<string[]>([])
   const grids = useGrids()
   const [anexos, setAnexos] = useState<Anexo[]>([])
@@ -106,12 +80,21 @@ export default function TreinoForm() {
     supabase.from('treinos_agility').select('*, treino_competencias(id, competencia_id, estrelas, nota)').eq('id', tid).single().then(({ data, error }) => {
       if (error) { setErro(traduzirErro(error)); return }
       const { treino_competencias, ...resto } = data as Treino
-      setT(resto)
-      setComps(treino_competencias ?? [])
+      const feitoAgora = (vemFeito || vemMudou) && resto.estado === 'planeado' && resto.data <= hojeISO()
+      setT(feitoAgora ? { ...resto, estado: 'realizado' } : resto)
+      setComps(vemMudou ? [] : treino_competencias ?? [])
+      setIdsCarregados(vemMudou ? [] : (treino_competencias ?? []).map((c) => c.competencia_id))
     })
     supabase.from('treino_grids').select('exercicio_id, ordem').eq('treino_id', tid).order('ordem').then(({ data }) => setGridIds((data ?? []).map((g) => g.exercicio_id as string)))
     supabase.from('anexos').select('*').eq('treino_agility_id', tid).order('criado_em').then(({ data }) => setAnexos(data ?? []))
-  }, [tid])
+  }, [tid, vemFeito, vemMudou])
+
+  // Quando já há escolhas e a árvore, monta a lista de exercícios
+  useEffect(() => {
+    if (exs || !idsCarregados || (idsCarregados.length && competencias.length === 0)) return
+    const lista = exerciciosDe(competencias, idsCarregados)
+    setExs(lista.length ? lista : [novoExercicio()])
+  }, [exs, idsCarregados, competencias])
 
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
@@ -131,7 +114,7 @@ export default function TreinoForm() {
   useEffect(() => () => previas.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
   if (erro && !t) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
-  if (!t || !caes) return <div className="pagina"><Carregando /></div>
+  if (!t || !caes || !exs) return <div className="pagina"><Carregando /></div>
 
   const mudar = <K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) => setT({ ...t, [campo]: valor })
   const cao = caes.find((c) => c.id === t.cao_id)
@@ -147,28 +130,27 @@ export default function TreinoForm() {
     if (data < hoje && estado === 'planeado') estado = 'realizado'
     setT({ ...t, data, estado })
   }
-  const voltarPara = t.cao_id ? `/agility/${t.cao_id}/semana?s=${segundaDe(t.data)}` : '/agility'
-  const escolhida = (id: string) => comps.some((c) => c.competencia_id === id)
-  const ids = comps.map((c) => c.competencia_id)
-  const aAvaliar = pontas(competencias, ids)
+  const voltarPara = rapido ? '/' : t.cao_id ? `/agility/${t.cao_id}/semana?s=${segundaDe(t.data)}` : '/agility'
+  const ids = nosDe(exs)
+  const escolhida = (id: string) => ids.includes(id)
+  const infoDe = (id: string) => comps.find((c) => c.competencia_id === id)
   // A opção "Grids" (primeiro nível) abre a lista de exercícios de grids
   const compGrids = competencias.find((c) => !c.pai_id && c.nome.trim().toLowerCase() === 'grids')
   const comGrids = Boolean(compGrids && escolhida(compGrids.id))
   const catCao = catDoCao(cao?.categoria_competicao)
   const alternarGrid = (gid: string) => setGridIds(gridIds.includes(gid) ? gridIds.filter((x) => x !== gid) : [...gridIds, gid])
 
-  function alternarComp(id: string) {
-    if (escolhida(id)) {
-      // Tirar um balão tira também tudo o que está dentro dele
-      const fora = new Set([id, ...descendentes(competencias, id)])
-      setComps(comps.filter((c) => !fora.has(c.competencia_id)))
-    } else {
-      setComps([...comps, { competencia_id: id, estrelas: null, nota: null }])
-    }
-  }
   function mudarComp(id: string, dados: Partial<TreinoCompetencia>) {
-    setComps(comps.map((c) => (c.competencia_id === id ? { ...c, ...dados } : c)))
+    setComps(comps.some((c) => c.competencia_id === id)
+      ? comps.map((c) => (c.competencia_id === id ? { ...c, ...dados } : c))
+      : [...comps, { competencia_id: id, estrelas: null, nota: null, ...dados }])
   }
+  const tirarEx = (k: string) => setExs(exs.filter((x) => x.chave !== k))
+  // Só um exercício aberto de cada vez: abrir um fecha os outros (e tira os vazios)
+  const abrirOuMudar = (k: string, ex: ExercicioTreino) => setExs(exs
+    .filter((x) => x.chave === k || x.caminho.length > 0)
+    .map((x) => (x.chave === k ? ex : ex.aberto ? { ...x, aberto: false } : x)))
+  const juntarEx = () => setExs([...exs.filter((x) => x.caminho.length > 0).map((x) => ({ ...x, aberto: false })), novoExercicio()])
 
   function juntarFotos(lista: FileList | null) {
     if (!lista) return
@@ -188,7 +170,7 @@ export default function TreinoForm() {
       // O descanso é sempre um dia "feito": conta no planeamento e nos balanços
       const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : t.estado
       const realizado = estado === 'realizado' && cat === 'treino'
-      const escolhas = cat === 'treino' ? comps : []
+      const escolhas = cat === 'treino' ? ids.map((id) => ({ competencia_id: id, estrelas: infoDe(id)?.estrelas ?? null, nota: infoDe(id)?.nota ?? null })) : []
       const dados = {
         data: t.data,
         estado,
@@ -263,7 +245,7 @@ export default function TreinoForm() {
         if (error) throw error
         await apagarFotoSeLivre(a.caminho)
       }
-      navegar(paraCaes.length > 1 && t.data === hoje ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(t.data)}`)
+      navegar(rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(t.data)}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -281,13 +263,32 @@ export default function TreinoForm() {
 
   const fotos = anexos
 
+  const blocoGrids = grids && (
+    <div className="grids-treino">
+      {grids.length === 0 ? <p className="detalhe">Ainda sem exercícios. <Link to="/agility/grids" className="link">Abrir Grids</Link></p>
+        : agruparGrids(grids.filter((g) => g.ativo || gridIds.includes(g.id))).map((c) => (
+          <div key={c.curso}>
+            <span className="curso-titulo">{c.curso}</span>
+            <div className="chips">
+              {c.exercicios.map((g) => (
+                <button type="button" key={g.id} aria-pressed={gridIds.includes(g.id)} className={`chip chip-sub ${gridIds.includes(g.id) ? 'ativo' : ''}`} onClick={() => alternarGrid(g.id)}>{nomeCurtoGrid(g)}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+    </div>
+  )
+
   return (
     <div className="pagina estreita">
-      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? `Semana de ${cao.nome}` : 'Agility'}</Link>
+      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {rapido ? 'A Team' : cao ? `Semana de ${cao.nome}` : 'Agility'}</Link>
       <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? 'Treino realizado' : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : 'Planear treino'}</h1>
 
       <form className="formulario" onSubmit={guardar}>
-        <section className="cartao formulario">
+        {rapido && t.id && (
+          <p className="rapido-topo">{cao?.nome} · {t.data === hoje ? 'hoje' : t.data} · <button type="button" className="link" onClick={() => mudar('estado', 'cancelado')}>Foi cancelado</button></p>
+        )}
+        <section className="cartao formulario" hidden={rapido && Boolean(t.id) && t.estado !== 'cancelado'}>
           <div className="duas-colunas">
             {t.id ? (
               <label>Cão *
@@ -341,8 +342,8 @@ export default function TreinoForm() {
         )}
 
         {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
-          <h2>Plano da sessão</h2>
-          <div className="com-treinador">
+          <h2>{t.estado === 'realizado' ? 'Exercícios' : 'Plano da sessão'}</h2>
+          <div className="com-treinador" hidden={rapido && !t.treinador}>
             <button type="button" aria-pressed={comTreinador ?? Boolean(t.treinador)} className={`chip ${(comTreinador ?? Boolean(t.treinador)) ? 'ativo' : ''}`}
               onClick={() => setComTreinador(!(comTreinador ?? Boolean(t.treinador)))}>Seminário / com treinador</button>
             {(comTreinador ?? Boolean(t.treinador)) && (
@@ -353,23 +354,26 @@ export default function TreinoForm() {
             )}
           </div>
           <fieldset>
-            <legend>O que vai treinar?</legend>
-            <NivelEscolhas pai={null} competencias={competencias} escolhida={escolhida} alternar={alternarComp} nivel={0}
-              nota={(id) => comps.find((c) => c.competencia_id === id)?.nota ?? ''} mudarNota={(id, v) => mudarComp(id, { nota: v })} />
-            {comGrids && grids && (
-              <div className="sub-escolhas nivel-0 grids-treino">
-                <span className="sub-titulo">Grids</span>
-                {grids.length === 0 ? <p className="detalhe">Ainda sem exercícios. <Link to="/agility/grids" className="link">Abrir Grids</Link></p>
-                  : agruparGrids(grids.filter((g) => g.ativo || gridIds.includes(g.id))).map((c) => (
-                    <div key={c.curso}>
-                      <span className="curso-titulo">{c.curso}</span>
-                      <div className="chips">
-                        {c.exercicios.map((g) => (
-                          <button type="button" key={g.id} aria-pressed={gridIds.includes(g.id)} className={`chip chip-sub ${gridIds.includes(g.id) ? 'ativo' : ''}`} onClick={() => alternarGrid(g.id)}>{nomeCurtoGrid(g)}</button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+            <legend>{t.estado === 'realizado' ? 'O que treinou?' : 'O que vai treinar?'}</legend>
+            <div className="lista-exercicios">
+              {exs.map((ex, i) => {
+                const ponta = ex.caminho[ex.caminho.length - 1]
+                return (
+                  <LinhaExercicio key={ex.chave} n={i + 1} ex={ex} competencias={competencias}
+                    aoMudar={(novo) => abrirOuMudar(ex.chave, novo)} aoTirar={() => tirarEx(ex.chave)}
+                    nota={(id) => infoDe(id)?.nota ?? ''} mudarNota={(id, v) => mudarComp(id, { nota: v })}
+                    estrelas={t.estado === 'realizado' && ponta && pontas(competencias, ids).includes(ponta)
+                      ? { valor: infoDe(ponta)?.estrelas ?? null, aoMudar: (v) => mudarComp(ponta, { estrelas: v }) } : undefined}
+                    temExtra={(id) => id === compGrids?.id}
+                    extra={(id) => id === compGrids?.id && grids ? blocoGrids : null} />
+                )
+              })}
+            </div>
+            <button type="button" className="botao botao-secundario juntar-exercicio" onClick={juntarEx}>
+              + Exercício {exs.filter((x) => x.caminho.length > 0).length + 1}
+            </button>
+            {comGrids && gridIds.length > 0 && grids && !exs.some((x) => x.aberto && x.caminho[x.caminho.length - 1] === compGrids?.id) && (
+              <div className="grids-escolhidos">
                 {gridIds.map((gid) => grids.find((g) => g.id === gid)).filter((g) => g !== undefined).map((g) => (
                   <details key={g.id}>
                     <summary>Ver esquema · {nomeCurtoGrid(g)}</summary>
@@ -383,46 +387,34 @@ export default function TreinoForm() {
 
         {t.categoria === 'treino' && t.estado === 'realizado' && (
           <section className="cartao formulario borda-realizado">
-            <h2>Diário do treino</h2>
-            <div className="duas-colunas">
+            <h2>Avaliação</h2>
+            <div className="campo">
+              <span>Como correu o treino todo?</span>
+              <Estrelas valor={t.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação global" />
+            </div>
+            <details className="mais-notas" open={Boolean(t.duracao_min || t.exercicios_realizados || t.correu_bem || t.correu_menos_bem || t.dificuldades || t.observacoes)}>
+              <summary>Mais notas (opcional)</summary>
               <label>Duração (minutos)
                 <input type="number" inputMode="numeric" min={1} max={600} value={t.duracao_min ?? ''} onChange={(e) => mudar('duracao_min', e.target.value ? Number(e.target.value) : null)} />
               </label>
-              <div className="campo">
-                <span>Avaliação global</span>
-                <Estrelas valor={t.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação global" />
-              </div>
-            </div>
-            {aAvaliar.length > 0 && (
-              <fieldset>
-                <legend>Avaliação de cada parte</legend>
-                <ul className="lista-avaliacao">
-                  {aAvaliar.map((id) => (
-                    <li key={id}>
-                      <div className="avaliacao-linha">
-                        <strong>{nomeCaminho(competencias, id)}</strong>
-                        <Estrelas valor={comps.find((c) => c.competencia_id === id)?.estrelas ?? null} tamanho={22} aoMudar={(v) => mudarComp(id, { estrelas: v })} rotulo="Estrelas" />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
-            )}
-            <label>Exercícios realizados
-              <textarea rows={3} value={t.exercicios_realizados ?? ''} onChange={(e) => mudar('exercicios_realizados', e.target.value)} />
-            </label>
-            <label>O que correu bem
-              <textarea rows={2} value={t.correu_bem ?? ''} onChange={(e) => mudar('correu_bem', e.target.value)} />
-            </label>
-            <label>O que correu menos bem
-              <textarea rows={2} value={t.correu_menos_bem ?? ''} onChange={(e) => mudar('correu_menos_bem', e.target.value)} />
-            </label>
-            <label>Dificuldades
-              <textarea rows={2} value={t.dificuldades ?? ''} onChange={(e) => mudar('dificuldades', e.target.value)} />
-            </label>
-            <label>Observações
-              <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} />
-            </label>
+              <label>O que correu bem
+                <textarea rows={2} value={t.correu_bem ?? ''} onChange={(e) => mudar('correu_bem', e.target.value)} />
+              </label>
+              <label>O que correu menos bem
+                <textarea rows={2} value={t.correu_menos_bem ?? ''} onChange={(e) => mudar('correu_menos_bem', e.target.value)} />
+              </label>
+              <label>Dificuldades
+                <textarea rows={2} value={t.dificuldades ?? ''} onChange={(e) => mudar('dificuldades', e.target.value)} />
+              </label>
+              <label>Observações
+                <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} />
+              </label>
+              {t.exercicios_realizados && (
+                <label>Exercícios realizados (nota antiga)
+                  <textarea rows={2} value={t.exercicios_realizados ?? ''} onChange={(e) => mudar('exercicios_realizados', e.target.value)} />
+                </label>
+              )}
+            </details>
           </section>
         )}
 

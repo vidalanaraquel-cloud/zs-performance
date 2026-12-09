@@ -528,3 +528,40 @@ a.chip { text-decoration: none; }
 .cartao-cao h2 a { text-decoration: none; }
 .feito-hoje strong { color: var(--agility-escuro); }
 @media (max-width: 760px) { .separadores-agility a { font-size: 15px; padding: 11px 4px; } }
+
+/* ---------- Exercício 1, Exercício 2… (escolha passo a passo) ---------- */
+[hidden] { display: none !important; }
+.lista-exercicios { display: flex; flex-direction: column; gap: 10px; }
+.exercicio { border: 1px solid var(--linha); border-radius: 12px; background: #fff; }
+.exercicio.fechado { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; flex-wrap: wrap; }
+.exercicio.aberto { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--agility-claro); border-color: var(--agility); border-left-width: 4px; }
+.exercicio-topo { display: flex; justify-content: space-between; align-items: center; }
+.exercicio-n { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--agility-escuro); }
+.exercicio-nome { flex: 1 1 180px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 0; background: none; padding: 4px 0; font: inherit; color: var(--texto); cursor: pointer; }
+.exercicio-nome strong { font-size: 15px; }
+.exercicio .estrelas { flex: 0 0 auto; }
+.migalhas { display: flex; flex-wrap: wrap; gap: 6px; }
+.migalha { border: 0; background: var(--agility); color: #fff; padding: 6px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+.migalha span { opacity: .75; margin-left: 2px; }
+.exercicio.aberto input { padding: 8px 10px; font-size: 15px; background: #fff; }
+.exercicio-pronto { align-self: flex-start; }
+.juntar-exercicio { align-self: flex-start; margin-top: 4px; }
+.grids-treino { display: flex; flex-direction: column; gap: 8px; }
+.grids-escolhidos { margin-top: 8px; }
+.mais-notas { display: flex; flex-direction: column; gap: 12px; }
+.mais-notas summary { cursor: pointer; font-weight: 600; color: var(--suave); padding: 4px 0; }
+.mais-notas[open] { display: flex; }
+.mais-notas[open] > label { margin-top: 10px; }
+.rapido-topo { margin: -4px 0 0; color: var(--suave); }
+
+/* ---------- A Team: plano de hoje com ✓ / ✗ ---------- */
+.plano-hoje { border: 1px solid var(--linha); border-left: 4px solid #0284c7; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #f8fbff; }
+.plano-hoje-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.plano-hoje ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.plano-hoje-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.botao-sim, .botao-nao { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border-radius: 12px; font-size: 16px; font-weight: 700; border: 2px solid; text-decoration: none; cursor: pointer; }
+.botao-sim { background: #16a34a; border-color: #16a34a; color: #fff; }
+.botao-nao { background: #fff; border-color: #dc2626; color: #dc2626; }
+.botao-nao.ativo { background: #fef2f2; }
+.plano-hoje-mudou { display: flex; flex-direction: column; gap: 8px; }
+.plano-hoje-mudou input { padding: 10px; font-size: 15px; border: 1px solid var(--linha); border-radius: 10px; }

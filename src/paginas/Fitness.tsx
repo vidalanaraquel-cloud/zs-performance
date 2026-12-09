@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
-import { proximoModelo, SELECAO_FITNESS, tituloModelo, treinosFeitos, useProgramas } from '../lib/fitness'
-import { hojeISO } from '../lib/datas'
+import { SELECAO_FITNESS } from '../lib/fitness'
+import { hojeISO, somarDias } from '../lib/datas'
 import type { SessaoFitness } from '../lib/tipos'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoFitness } from '../componentes/Fitness'
@@ -12,19 +12,18 @@ import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 
 export default function Fitness() {
   const caes = useCaes(true)
-  const { modelos } = useProgramas()
-  const [feitas, setFeitas] = useState<Pick<SessaoFitness, 'cao_id' | 'modelo_id' | 'estado'>[] | null>(null)
+  const [deHoje, setDeHoje] = useState<SessaoFitness[] | null>(null)
   const [recentes, setRecentes] = useState<SessaoFitness[] | null>(null)
   const hoje = hojeISO()
   const [filtro, setFiltro] = useFiltroCao()
 
   useEffect(() => {
-    supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('estado', 'realizado').eq('categoria', 'treino').then(({ data }) => setFeitas(data ?? []))
+    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('data', hoje).eq('categoria', 'treino').then(({ data }) => setDeHoje((data as SessaoFitness[]) ?? []))
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).neq('categoria', 'descanso').lte('data', hoje).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(30)
       .then(({ data }) => setRecentes((data as SessaoFitness[]) ?? []))
   }, [hoje])
 
-  if (!caes || !modelos || !feitas) return <div className="pagina"><Carregando /></div>
+  if (!caes || !deHoje) return <div className="pagina"><Carregando /></div>
 
   return (
     <div className="pagina">
@@ -36,7 +35,7 @@ export default function Fitness() {
           <LinkBotao para="/fitness/plataformas" cor="secundario">Plataformas</LinkBotao>
         </div>
       </div>
-      <p className="subtitulo">A preparação física de cada cão. Cada um segue o programa ao seu ritmo.</p>
+      <p className="subtitulo">A preparação física de cada cão.</p>
 
       {caes.length === 0 ? (
         <Vazio titulo="Ainda não tem cães registados" acao={<LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Criar o primeiro cão</LinkBotao>} />
@@ -45,22 +44,17 @@ export default function Fitness() {
         <FiltroCaes caes={caes} atual={filtro} aoMudar={setFiltro} cor="fitness" />
         <div className="grelha-caes">
           {caes.filter((c) => !filtro || c.id === filtro).map((c) => {
-            const prox = proximoModelo(modelos, feitas, c.id)
-            const n = treinosFeitos(modelos, feitas, c.id)
+            const hojeCao = deHoje.filter((f) => f.cao_id === c.id && f.estado !== 'cancelado')
+            const planeadoHoje = hojeCao.find((f) => f.estado === 'planeado')
             return (
               <section key={c.id} className="cartao cartao-cao cartao-fitness">
                 <FotoCao caminho={c.foto_caminho} nome={c.nome} tamanho={72} />
                 <div>
                   <h2 style={{ color: c.cor_calendario }}>{c.nome}</h2>
-                  {modelos.length === 0 ? <p className="detalhe">Ainda sem programa</p> : prox ? (
-                    <>
-                      <p><span className="detalhe">Próximo treino:</span><br /><strong>{tituloModelo(prox)}</strong></p>
-                      <p className="detalhe">{n} de {modelos.length} treinos feitos</p>
-                    </>
-                  ) : <p><strong>Programa completo! 🎉</strong></p>}
+                  <p className="detalhe">{hojeCao.some((f) => f.estado === 'realizado') ? '✓ Hoje já treinou' : planeadoHoje ? 'Há fitness planeado para hoje' : 'Hoje ainda sem fitness'}</p>
                   <div className="acoes">
-                    <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>
-                    <Link to={`/agility/${c.id}/semana`} className="botao botao-secundario pequeno">Semana</Link>
+                    <Link to={planeadoHoje ? `/fitness/sessao/${planeadoHoje.id}` : `/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>
+                    <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
                 </div>
               </section>

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
-import { proximoModelo, SELECAO_FITNESS, tituloModelo, useExercicios, usePlataformas, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS, tituloModelo, useExercicios, usePlataformas, useProgramas } from '../lib/fitness'
 import { hojeISO, segundaDe } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -48,11 +48,9 @@ export default function FitnessForm() {
   const [fichaAberta, setFichaAberta] = useState<string | null>(null)
   const [plataformasAbertas, setPlataformasAbertas] = useState<string | null>(null)
   const [modo, setModo] = useState<'programa' | 'livre'>('programa')
-  const [escolheuTreino, setEscolheuTreino] = useState(Boolean(sid))
   const [novoExercicio, setNovoExercicio] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
-  const sugerido = useRef<string>('')
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
 
@@ -78,18 +76,6 @@ export default function FitnessForm() {
     setS((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
   }
 
-  // Sessão nova: sugere o próximo treino do programa deste cão (cada cão ao seu ritmo).
-  const caoId = s?.cao_id
-  useEffect(() => {
-    if (sid || escolheuTreino || !caoId || !modelos || modelos.length === 0 || sugerido.current === caoId) return
-    sugerido.current = caoId
-    supabase.from('sessoes_fitness').select('cao_id, modelo_id, estado').eq('cao_id', caoId).eq('estado', 'realizado').then(({ data }) => {
-      const m = proximoModelo(modelos, data ?? [], caoId)
-      setS((atual) => (atual ? { ...atual, modelo_id: m?.id ?? null } : atual))
-      setLinhas(linhasDoModelo(m ?? undefined))
-    })
-  }, [sid, escolheuTreino, caoId, modelos])
-
   if (erro && !s) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
   if (!s || !caes || !modelos || !programas || !exercicios || !plataformas) return <div className="pagina"><Carregando /></div>
 
@@ -102,14 +88,12 @@ export default function FitnessForm() {
   function escolherModo(m: 'programa' | 'livre') {
     if (!s || m === modo) return
     setModo(m)
-    setEscolheuTreino(true)
     setS({ ...s, modelo_id: null })
     setLinhas([])
     setFichaAberta(null)
   }
   function escolherModelo(id: string) {
     if (!s) return
-    setEscolheuTreino(true)
     setS({ ...s, modelo_id: id || null })
     setLinhas(linhasDoModelo(modelos?.find((m) => m.id === id)))
     setFichaAberta(null)
@@ -269,10 +253,11 @@ export default function FitnessForm() {
               <input type="date" required value={s.data} onChange={(e) => mudarData(e.target.value)} />
             </label>
           </div>
+          {s.categoria !== 'treino' && (
           <fieldset>
             <legend>O que é?</legend>
             <div className="segmentos" role="radiogroup">
-              {(s.categoria === 'tecnica' ? [...CATEGORIAS_FITNESS, 'tecnica' as CategoriaFitness] : CATEGORIAS_FITNESS).map((c) => (
+              {[...CATEGORIAS_FITNESS, s.categoria].map((c) => (
                 <button type="button" key={c} role="radio" aria-checked={s.categoria === c} className={`catf-${c} ${s.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>
                   {NOMES_CATEGORIA_FITNESS[c]}
                 </button>
@@ -280,6 +265,7 @@ export default function FitnessForm() {
             </div>
             {s.categoria === 'descanso' && <p className="detalhe">Dia de descanso do fitness. Conta nos balanços; não há mais nada a preencher.</p>}
           </fieldset>
+          )}
         </section>
 
         {s.categoria === 'treino' && !cancelado && (

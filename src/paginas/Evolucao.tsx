@@ -55,8 +55,8 @@ export default function Evolucao() {
   const trilhos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'trilho')
   const km = trilhos.reduce((s, t) => s + Number(t.km ?? 0), 0)
   const nados = trilhos.filter((t) => t.nadou).length
+  // Descanso só existe no Agility (no Fitness ou se treinou ou não)
   const descansos = tP.filter((t) => t.categoria === 'descanso' && t.estado !== 'cancelado').length
-    + noIntervalo(doFiltro(sessoes)).filter((s) => s.categoria === 'descanso' && s.estado !== 'cancelado').length
   const cancelados = tP.filter((t) => t.estado === 'cancelado').length
   const fitFeitas = noIntervalo(doFiltro(sessoes)).filter((s) => s.estado === 'realizado' && s.categoria !== 'descanso').length
   const comEstrelas = feitos.filter((t) => t.estrelas)

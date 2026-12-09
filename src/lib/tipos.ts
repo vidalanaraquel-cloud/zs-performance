@@ -174,7 +174,7 @@ export type Epoca = {
 export type CategoriaFitness = 'treino' | 'tecnica' | 'descanso'
 export const NOMES_CATEGORIA_FITNESS: Record<CategoriaFitness, string> = { treino: 'Treino', tecnica: 'Técnica (5 min)', descanso: 'Descanso' }
 /** O que se pode escolher numa sessão nova (a Técnica saiu a pedido da Ana; as antigas continuam a abrir). */
-export const CATEGORIAS_FITNESS: CategoriaFitness[] = ['treino', 'descanso']
+export const CATEGORIAS_FITNESS: CategoriaFitness[] = ['treino']
 
 /** Uma plataforma (ou outro material) que se escolhe em cada exercício. */
 export type Plataforma = { id: string; nome: string; ordem: number; ativo: boolean }
