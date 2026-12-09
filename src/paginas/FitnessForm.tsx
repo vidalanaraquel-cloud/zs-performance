@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
-import { SELECAO_FITNESS, tituloModelo, useExercicios, usePlataformas, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS, tituloModelo, useExercicios, useNiveisExercicios, usePlataformas, useProgramas } from '../lib/fitness'
 import { hojeISO, segundaDe } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -28,6 +28,7 @@ export default function FitnessForm() {
   const caes = useCaes()
   const { programas, modelos } = useProgramas()
   const exercicios = useExercicios()
+  const niveisEx = useNiveisExercicios()
   const plataformas = usePlataformas()
   const hoje = hojeISO()
 
@@ -295,7 +296,11 @@ export default function FitnessForm() {
               <label>Acrescentar exercício
                 <select value={novoExercicio} onChange={(e) => acrescentarExercicio(e.target.value)}>
                   <option value="">Escolher…</option>
-                  {exercicios.filter((x) => x.ativo).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+                  {gruposPorNivel(exercicios.filter((x) => x.ativo), niveisEx).map(([titulo, lista]) => (
+                    <optgroup key={titulo} label={titulo}>
+                      {lista.map(({ x, outros }) => <option key={x.id} value={x.id}>{x.nome}{outros.length ? ` (também Nível ${outros.join(', ')})` : ''}</option>)}
+                    </optgroup>
+                  ))}
                 </select>
               </label>
             )}
@@ -354,4 +359,16 @@ export default function FitnessForm() {
       </form>
     </div>
   )
+}
+
+/** Exercícios agrupados pelo primeiro nível em que aparecem ("Nível 1", "Nível 2"…; os outros no fim). */
+function gruposPorNivel<T extends { id: string }>(lista: T[], niveis: Map<string, number[]> | null): [string, { x: T; outros: number[] }[]][] {
+  const grupos = new Map<number, { x: T; outros: number[] }[]>()
+  for (const x of lista) {
+    const ns = niveis?.get(x.id) ?? []
+    const n = ns.length ? ns[0] : Infinity
+    grupos.set(n, [...(grupos.get(n) ?? []), { x, outros: ns.slice(1) }])
+  }
+  return [...grupos.entries()].sort((a, b) => a[0] - b[0])
+    .map(([n, l]) => [n === Infinity ? (grupos.size > 1 ? 'Outros exercícios' : 'Exercícios') : `Nível ${n}`, l])
 }
