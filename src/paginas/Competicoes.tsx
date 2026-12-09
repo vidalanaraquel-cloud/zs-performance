@@ -105,7 +105,6 @@ export default function Competicoes() {
                 <span><strong>{contas.mangas}</strong> {contas.mangas === 1 ? 'manga' : 'mangas'}</span>
                 <span><strong>{contas.zerados}</strong> {contas.zerados === 1 ? 'Excelente Zerado' : 'Excelentes Zerados'}</span>
                 <span><strong>{contas.excelentes}</strong> {contas.excelentes === 1 ? 'Excelente' : 'Excelentes'}</span>
-                <span><strong>{contas.eliminados}</strong> {contas.eliminados === 1 ? 'eliminação' : 'eliminações'}</span>
               </div>
               <PaisesProvas c={contas} />
             </section>
