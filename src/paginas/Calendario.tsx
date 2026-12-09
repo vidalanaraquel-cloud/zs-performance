@@ -15,7 +15,7 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const diaMes = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CURTOS[Number(iso.slice(5, 7)) - 1]}`
 
-const LETRA: Record<string, string> = { treino: 'A', trilho: 'T', descanso: '–' }
+const LETRA: Record<string, string> = { treino: 'A', trilho: 'T', descanso: '–', grids: 'G' }
 
 type Dados = { treinos: Treino[]; fitness: SessaoFitness[]; provas: Competicao[] }
 
@@ -150,6 +150,7 @@ function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: 
         <h3>{iso === hoje ? `Hoje · ${dataCurta(iso).split(', ')[1]}` : dataCurta(iso)}</h3>
         <div className="cal-mais">
           <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility" aria-label={futuro ? 'Planear Agility' : 'Registar Agility'}>+ Agility</Link>
+          <Link to={`/agility/grids/novo?${q}`} className="cal-botao agility">+ Grids</Link>
           <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness" aria-label={futuro ? 'Planear Fitness' : 'Registar Fitness'}>+ Fitness</Link>
         </div>
       </div>
@@ -199,6 +200,7 @@ function Legenda({ caes }: { caes: Cao[] }) {
     <div className="cal-legenda">
       <p>
         <span><b className="cal-letra">A</b> Agility</span>
+        <span><b className="cal-letra">G</b> Grids</span>
         <span><b className="cal-letra">F</b> Fitness</span>
         <span><span className="cal-prova"><IcMontanha tamanho={14} /></span> Trilho</span>
         <span><b className="cal-letra">–</b> Descanso</span>

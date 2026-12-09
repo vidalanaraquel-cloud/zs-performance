@@ -31,6 +31,7 @@ import GridExercicio from './paginas/GridExercicio'
 import Evolucao from './paginas/Evolucao'
 import Calendario from './paginas/Calendario'
 import { SaudeFormMaquete } from './componentes/SaudeMaquete'
+import { GridsFormMaquete, GridsPaginaMaquete } from './componentes/GridsMaquete'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -64,7 +65,9 @@ function Rotas() {
         <Route path="agility/competicoes" element={<Competicoes />} />
         <Route path="agility/competicao/nova" element={<NovaCompeticao />} />
         <Route path="agility/prova/:chave" element={<ProvaEvento />} />
-        <Route path="agility/grids" element={<Grids />} />
+        <Route path="agility/grids" element={<GridsPaginaMaquete />} />
+        <Route path="agility/grids/novo" element={<GridsFormMaquete />} />
+        <Route path="agility/grids/biblioteca" element={<Grids />} />
         <Route path="agility/grid/:id" element={<GridExercicio />} />
         <Route path="agility/epoca/nova" element={<EpocaForm />} />
         <Route path="agility/epoca/:id" element={<Epoca />} />
