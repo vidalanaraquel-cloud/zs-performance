@@ -62,3 +62,22 @@ export function folhasAtivas(lista: Competencia[]): Competencia[] {
   const visivel = (c: Competencia): boolean => !c.pai_id || (ids.has(c.pai_id) && visivel(ativas.find((x) => x.id === c.pai_id)!))
   return ativas.filter((c) => visivel(c) && !ativas.some((f) => f.pai_id === c.id))
 }
+
+/** Um "grupo" da árvore de Agility (ex.: Salto, Passarela, Grids): é a este nível que aparecem os avisos de treino esquecido. */
+export type GrupoAgility = { grupo: Competencia; partes: Competencia[]; ids: Set<string> }
+
+/**
+ * Os grupos principais da árvore de Agility.
+ * Uma escolha de topo com sub-escolhas (ex.: Técnica) dá um grupo por cada sub-escolha (Salto, Passarela…);
+ * uma escolha de topo sem sub-escolhas (ex.: Grids, Discriminação) é ela própria um grupo.
+ */
+export function gruposAgility(lista: Competencia[]): GrupoAgility[] {
+  const ativas = lista.filter((c) => c.ativa)
+  const filhos = (id: string) => ativas.filter((c) => c.pai_id === id)
+  const descendentes = (c: Competencia, n = 0): Competencia[] => (n > 10 ? [] : [c, ...filhos(c.id).flatMap((f) => descendentes(f, n + 1))])
+  const fazer = (g: Competencia): GrupoAgility => ({ grupo: g, partes: filhos(g.id), ids: new Set(descendentes(g).map((c) => c.id)) })
+  return ativas.filter((c) => !c.pai_id).flatMap((topo) => {
+    const f = filhos(topo.id)
+    return f.length ? f.map(fazer) : [fazer(topo)]
+  })
+}
