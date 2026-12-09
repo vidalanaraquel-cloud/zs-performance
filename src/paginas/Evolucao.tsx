@@ -7,7 +7,7 @@ import { formatarData, hojeISO } from '../lib/datas'
 import { DIAS_ESQUECIDO_AGILITY, DIAS_ESQUECIDO_FITNESS, ZONAS, diasEntre, epocaAtual, folhasAtivas, haQuanto, mesAtual, zonasDe } from '../lib/evolucao'
 import type { Cao, Competicao, Epoca, ExercicioFitness, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
-import { QuadroPontos, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
+import { PaisesProvas, QuadroPontos, contarProvas, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 
 const virgula = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
@@ -185,6 +185,7 @@ export default function Evolucao() {
                     <span><strong>{d.eliminados}</strong> {plural(d.eliminados, 'eliminação', 'eliminações')}</span>
                     {d.recusas > 0 && <span><strong>{d.recusas}</strong> {plural(d.recusas, 'recusa', 'recusas')}</span>}
                   </div>
+                  <PaisesProvas c={contarProvas(d.ps)} />
                   <QuadroPontos provas={d.ps} titulo={`Pontos de ${c.nome}`} />
                   <h4 className="titulo-bloco">O que dá faltas</h4>
                   {d.faltas.length === 0 ? <p className="detalhe">Sem faltas registadas por obstáculo.</p> : (
