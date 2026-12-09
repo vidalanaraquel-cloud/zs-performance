@@ -157,6 +157,8 @@ export type Competicao = {
   correu_bem: string | null
   correu_menos_bem: string | null
   notas: string | null
+  /** A Ana já respondeu ao aviso "descanso depois da prova". */
+  descanso_decidido?: boolean
   criado_em: string
   competicao_mangas?: Manga[]
 }
