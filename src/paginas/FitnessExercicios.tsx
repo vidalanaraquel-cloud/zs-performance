@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
-import { useExercicios } from '../lib/fitness'
+import { textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcMais, IcVoltar } from '../componentes/Icones'
 
 export default function FitnessExercicios() {
   const lista = useExercicios()
+  const niveis = useNiveisExercicios()
   if (!lista) return <div className="pagina"><Carregando /></div>
   return (
     <div className="pagina estreita">
@@ -19,6 +20,7 @@ export default function FitnessExercicios() {
             <li key={e.id}>
               <Link to={`/fitness/exercicio/${e.id}`} className={`cartao ficha-resumo ${e.ativo ? '' : 'inativo'}`}>
                 <strong>{e.nome}</strong>
+                {textoNiveis(niveis?.get(e.id)) && <span className="detalhe">{textoNiveis(niveis?.get(e.id))}</span>}
                 {e.o_que_trabalha && <span className="detalhe">Trabalha: {e.o_que_trabalha}</span>}
               </Link>
             </li>
