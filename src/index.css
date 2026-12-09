@@ -651,3 +651,20 @@ a.chip { text-decoration: none; }
 .cal-legenda p { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 4px; }
 .cal-legenda p > span { display: inline-flex; align-items: center; gap: 5px; }
 .cal-marcas { max-width: 54px; align-items: center; }
+
+/* ---------- Aviso: dias sem Fitness ---------- */
+.aviso-fitness { background: #fff7ed; border: 1px solid #fdba74; border-left: 5px solid var(--fitness); border-radius: var(--raio); padding: 14px 16px; margin: 0; box-shadow: var(--sombra); }
+.aviso-fitness h2 { font-size: 17px; color: var(--fitness-escuro); margin-bottom: 10px; }
+.aviso-fitness-linhas { display: flex; flex-direction: column; gap: 10px; }
+.aviso-fitness-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 12px; padding: 10px 12px; }
+.aviso-fitness-linha > div { display: flex; flex-direction: column; gap: 2px; }
+.aviso-fitness-linha strong { font-size: 16px; }
+.aviso-fitness-linha span { font-size: 14px; color: var(--suave); }
+.aviso-fitness-linha .botao { flex: none; min-height: 44px; }
+
+/* ---------- Aviso: descanso depois da prova ---------- */
+.aviso-descanso { background: #f0fdfa; border: 1px solid #99f6e4; border-left: 5px solid var(--agility); border-radius: var(--raio); padding: 14px 16px; margin: 0; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 10px; }
+.aviso-descanso h2 { font-size: 17px; color: var(--agility-escuro); }
+.aviso-descanso .chip-grande { padding: 10px 14px; font-size: 15px; min-height: 44px; }
+.aviso-descanso .chip:disabled { opacity: .7; }
+.aviso-descanso .acoes .botao { min-height: 44px; }

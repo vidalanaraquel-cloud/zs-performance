@@ -9,6 +9,7 @@ import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoFitness } from '../componentes/Fitness'
 import { IcCalendario, IcDiario, IcMais } from '../componentes/Icones'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
+import { AvisoFitness } from '../componentes/AvisoFitness'
 
 export default function Fitness() {
   const caes = useCaes(true)
@@ -43,6 +44,7 @@ export default function Fitness() {
       ) : (
         <>
         <FiltroCaes caes={caes} atual={filtro} aoMudar={setFiltro} cor="fitness" />
+        <AvisoFitness caes={caes.filter((c) => !filtro || c.id === filtro)} />
         <div className="grelha-caes">
           {caes.filter((c) => !filtro || c.id === filtro).map((c) => {
             const hojeCao = deHoje.filter((f) => f.cao_id === c.id && f.estado !== 'cancelado')

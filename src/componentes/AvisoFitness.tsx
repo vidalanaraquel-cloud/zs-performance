@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { hojeISO } from '../lib/datas'
+import { diasEntre } from '../lib/evolucao'
+import type { Cao } from '../lib/tipos'
+import { IcMais } from './Icones'
+
+/** Ao fim de quantos dias sem Fitness feito aparece o aviso (contando com hoje). */
+export const DIAS_SEM_FITNESS = 3
+
+type Falta = { cao: Cao; dias: number | null }
+
+/**
+ * Aviso "há X dias sem Fitness": para cada cão, procura o último Fitness FEITO
+ * (planeados e cancelados não contam). Se já passaram 3 dias ou mais, ou se nunca fez, avisa.
+ */
+export function AvisoFitness({ caes }: { caes: Cao[] }) {
+  const hoje = hojeISO()
+  const [faltas, setFaltas] = useState<Falta[]>([])
+  const chave = caes.map((c) => c.id).join(',')
+
+  useEffect(() => {
+    let ativo = true
+    Promise.all(caes.map(async (cao) => {
+      const { data, error } = await supabase.from('sessoes_fitness').select('data')
+        .eq('cao_id', cao.id).eq('estado', 'realizado').neq('categoria', 'descanso').lte('data', hoje)
+        .order('data', { ascending: false }).limit(1)
+      if (error) return null
+      const ultima = (data as { data: string }[] | null)?.[0]?.data
+      const dias = ultima ? diasEntre(ultima, hoje) : null
+      return dias === null || dias >= DIAS_SEM_FITNESS ? { cao, dias } : null
+    })).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
+    return () => { ativo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, hoje])
+
+  if (faltas.length === 0) return null
+  const nomes = faltas.map((f) => f.cao.nome)
+  const titulo = nomes.length === 1 ? `${nomes[0]} está sem Fitness` : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]} estão sem Fitness`
+
+  return (
+    <section className="aviso-fitness" role="alert">
+      <h2>⚠️ {titulo}</h2>
+      <div className="aviso-fitness-linhas">
+        {faltas.map(({ cao, dias }) => (
+          <div key={cao.id} className="aviso-fitness-linha">
+            <div>
+              <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>
+              <span>{dias === null ? 'Ainda não fez Fitness' : `Há ${dias} dias sem Fitness`}</span>
+            </div>
+            <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness"><IcMais tamanho={18} /> Fitness hoje</Link>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}

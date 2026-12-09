@@ -10,6 +10,8 @@ import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componente
 import { formatarData, hojeISO, idade, numeroSemana, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcMais, IcTrofeu } from '../componentes/Icones'
+import { AvisoFitness } from '../componentes/AvisoFitness'
+import { AvisoDescanso } from '../componentes/AvisoDescanso'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -27,6 +29,7 @@ export default function Inicio() {
   const [provasSemana, setProvasSemana] = useState<Competicao[]>([])
   const [proximas, setProximas] = useState<Competicao[] | null>(null)
   const [fitnessSemana, setFitnessSemana] = useState<SessaoFitness[]>([])
+  const [recarregar, setRecarregar] = useState(0)
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('ativo', true).order('criado_em').then(({ data }) => setCaes(data ?? []))
@@ -38,7 +41,7 @@ export default function Inicio() {
       .then(({ data }) => setProximas((data as Competicao[]) ?? []))
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setFitnessSemana((data as SessaoFitness[]) ?? []))
-  }, [inicioSemana, fimSemana])
+  }, [inicioSemana, fimSemana, recarregar])
 
   async function cancelarTreino(id: string, motivo: string) {
     const { error } = await supabase.from('treinos_agility').update({ estado: 'cancelado', observacoes: motivo.trim() || null }).eq('id', id)
@@ -53,6 +56,8 @@ export default function Inicio() {
     <div className="pagina">
       <h1 className="titulo-pagina">A Team</h1>
       <p className="subtitulo">{saudacao()}, Ana! Toque num cão para ver tudo dele.</p>
+      {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
+      {caes && caes.length > 0 && <AvisoFitness caes={caes} />}
 
       {caes === null || treinosSemana === null ? <Carregando /> : caes.length === 0 ? (
         <Vazio titulo="Ainda não tem cães registados" texto="Comece por criar o perfil do Zybú e do Otto." acao={<LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Criar o primeiro cão</LinkBotao>} />
