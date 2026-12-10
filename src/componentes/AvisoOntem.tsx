@@ -24,7 +24,7 @@ const LINK_FEITO: Record<Tabela, (id: string) => string> = {
  *  - ontem havia um treino PLANEADO por marcar → "O treino planeado aconteceu?"
  *      ✓ Foi feito (abre o registo) · Cancelado ✓ (+ motivo de um toque) · Descanso ✓
  *  - ontem não há NADA registado → "Ontem não treinou. Foi…"
- *      Descanso ✓ · Treino cancelado ✓ (+ motivo; fica "descanso forçado") · ✗ Treinou (regista o que fez)
+ *      Descanso ✓ · Treino cancelado ✓ (+ motivo; fica "descanso forçado") · Treinou ✓ (regista o que fez)
  * Um dia sem treino conta sempre como descanso nos balanços; o motivo só serve para a Evolução
  * mostrar quantos descansos foram forçados e porquê.
  * Só pergunta a cães que já têm registos antes de ontem (para não perguntar antes de usar a app).
@@ -146,7 +146,7 @@ export function AvisoOntem({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => v
               <div className="ontem-botoes">
                 <button type="button" className="ontem-op op-descanso" disabled={aGuardar} onClick={() => vazioDescanso([c], null)}>Descanso <span className="ontem-visto">✓</span></button>
                 <button type="button" className={`ontem-op op-cancelado ${aCancelar === c.id ? 'ativo' : ''}`} disabled={aGuardar} onClick={() => setACancelar(aCancelar === c.id ? null : c.id)}>Treino cancelado <span className="ontem-visto">✓</span></button>
-                <Link to={`/agility/treino/novo?cao=${c.id}&data=${ontem}&estado=realizado`} className="ontem-op op-treinou">✗ Treinou</Link>
+                <Link to={`/agility/treino/novo?cao=${c.id}&data=${ontem}&estado=realizado`} className="ontem-op op-feito">Treinou <span className="ontem-visto">✓</span></Link>
               </div>
               {aCancelar === c.id && <EscolherMotivo aGuardar={aGuardar} pergunta="Porque não treinou?" aoEscolher={(m, t) => vazioDescanso([c], m, t)} />}
             </div>
