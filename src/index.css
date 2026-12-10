@@ -962,3 +962,14 @@ a.chip { text-decoration: none; }
 .exportar-seccao small { font-size: 13px; color: var(--suave); }
 .exportar-botao { width: 100%; padding: 16px; font-size: 17px; margin-top: 4px; }
 .exportar-feito { margin-top: 12px; text-align: center; color: var(--sucesso); font-weight: 600; }
+/* Agility: "Há mais tempo sem treinar" por cão (igual ao Fitness) */
+.quadro-atraso-agility .quadro-atraso-titulo { color: var(--agility-escuro); }
+.quadro-atraso-dica { font-size: 13px; color: var(--suave); margin-top: -2px; }
+.quadro-atraso li.sem-registo { background: #f8fafc; color: var(--suave); }
+.quadro-atraso li.sem-registo .quadro-atraso-dias { font-style: italic; }
+.quadro-atraso-prazo { font-size: 12px; font-weight: 400; color: var(--suave); }
+.quadro-atraso-mais { align-self: flex-start; font-size: 14px; padding: 4px 0; }
+.cartao-agility .quadro-atraso { margin-top: 12px; }
+.cartao-agility { flex-wrap: wrap; }
+.cartao-agility > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.quadro-atraso-etapa { font-size: 13px; font-weight: 600; color: var(--agility-escuro); }
