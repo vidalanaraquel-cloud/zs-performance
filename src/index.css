@@ -294,7 +294,10 @@ textarea { resize: vertical; }
 .filtros input, .filtros select { padding: 9px 10px; font-size: 15px; }
 .filtros .filtro-texto { grid-column: 1 / -1; }
 .filtros .limpar { justify-self: start; padding-bottom: 10px; }
-.dia-pontos { display: flex; gap: 3px; min-height: 8px; margin-top: 2px; }
+.dia-pontos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1px 4px; min-height: 14px; margin-top: 2px; }
+.dia-letra { font-size: 13px; font-weight: 800; line-height: 1; }
+.dia-letra.planeado { opacity: .45; }
+.dia.hoje .dia-letra.planeado { opacity: .6; }
 .dia-ponto { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--agility); background: transparent; }
 .dia.hoje .dia-ponto { border-color: #fff !important; }
 .dia.hoje .dia-ponto.realizado { background: #fff !important; }
