@@ -7,7 +7,7 @@ import type { TreinoGrid } from '../lib/gridsTreinos'
 import { hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
-import { Estrelas } from '../componentes/Treinos'
+import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { FichaGrid } from '../componentes/Grids'
 import { caesIniciais } from '../componentes/FiltroCaes'
 
@@ -26,6 +26,8 @@ export default function GridsTreinoForm() {
   const [exId, setExId] = useState<string | null>(null)
   const [passo, setPasso] = useState<string | null>(null)
   const [estrelas, setEstrelas] = useState<number | null>(null)
+  // Os dois cães no mesmo registo: estrelas de cada um
+  const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
   const [nota, setNota] = useState('')
   const [aGuardar, setAGuardar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -68,7 +70,7 @@ export default function GridsTreinoForm() {
     const linha = { data, estado, exercicio_id: exId, passo, estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
     const { error } = id
       ? await supabase.from('treinos_grids').update({ ...linha, cao_id: caoIds[0] }).eq('id', id)
-      : await supabase.from('treinos_grids').insert(caoIds.map((c) => ({ ...linha, cao_id: c })))
+      : await supabase.from('treinos_grids').insert(caoIds.map((c) => ({ ...linha, cao_id: c, estrelas: estado !== 'realizado' ? null : caoIds.length > 1 ? estrelasCaes[c] ?? null : estrelas })))
     setAGuardar(false)
     if (error) return setErro(traduzirErro(error))
     navegar('/agility/grids', { replace: true })
@@ -134,7 +136,9 @@ export default function GridsTreinoForm() {
 
           {!futuro && (
             <fieldset><legend>Como correu?</legend>
-              <Estrelas valor={estrelas} aoMudar={setEstrelas} tamanho={34} rotulo="Como correu" />
+              {!id && caoIds.length > 1
+                ? <EstrelasPorCao tamanho={30} rotulo="Como correu" linhas={caoIds.map((cid) => caes.find((c) => c.id === cid)).filter((c) => c !== undefined).map((c) => ({ cao: c, valor: estrelasCaes[c.id] ?? null, aoMudar: (v) => setEstrelasCaes({ ...estrelasCaes, [c.id]: v }) }))} />
+                : <Estrelas valor={estrelas} aoMudar={setEstrelas} tamanho={34} rotulo="Como correu" />}
             </fieldset>
           )}
 
