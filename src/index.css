@@ -862,3 +862,33 @@ a.chip { text-decoration: none; }
 .quadro-atraso li { flex-direction: column; gap: 2px; }
 .quadro-atraso-linha { display: flex; justify-content: space-between; gap: 10px; }
 .quadro-atraso-sugeridos { font-size: 13px; font-weight: 400; color: #92400e; }
+
+/* Pergunta do dia seguinte e motivos de um toque (10/12) */
+.ontem-bloco { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.ontem-bloco + .ontem-bloco { border-top: 1px dashed #cbd5e1; padding-top: 10px; }
+.ontem-nome strong { font-size: 17px; }
+.ontem-botoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ontem-botoes.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ontem-op { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 8px 8px; border-radius: 12px; border: 2px solid; font-size: 14.5px; font-weight: 700; text-align: center; text-decoration: none; background: #fff; cursor: pointer; line-height: 1.15; }
+.ontem-op:disabled { opacity: .6; }
+.ontem-op { min-width: 0; }
+.ontem-op .ontem-visto { font-size: 18px; flex-shrink: 0; }
+.op-descanso { border-color: var(--agility); color: var(--agility-escuro); }
+.op-feito { border-color: #16a34a; background: #16a34a; color: #fff; }
+.op-cancelado { border-color: #d97706; color: #b45309; }
+.op-cancelado.ativo { background: #fffbeb; }
+.op-treinou { border-color: #94a3b8; color: #334155; }
+.ontem-nota { font-size: 13px; margin: 0; }
+.motivos { display: flex; flex-direction: column; gap: 8px; }
+.motivos-pergunta { font-weight: 600; font-size: 15px; }
+.motivos-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.motivo { min-height: 46px; padding: 8px 10px; border-radius: 12px; border: 1px solid #d6dae0; background: #fff; font-size: 14px; font-weight: 600; color: #334155; text-align: left; cursor: pointer; }
+.motivo.ativo { border-color: #d97706; background: #fffbeb; color: #92400e; box-shadow: inset 0 0 0 1px #d97706; }
+.motivo-outro { display: flex; gap: 8px; }
+.motivo-outro input { flex: 1; }
+.descanso-tipo { margin-top: 8px; display: flex; flex-direction: column; gap: 12px; }
+.barras-motivos { display: flex; flex-direction: column; gap: 10px; }
+.barra-motivo { display: grid; grid-template-columns: 1fr 90px 44px; align-items: center; gap: 8px; font-size: 15px; }
+.barra-fundo { height: 12px; border-radius: 99px; background: #f1f5f9; overflow: hidden; }
+.barra-cheia { display: block; height: 100%; background: #d97706; border-radius: 99px; }
+.barra-motivo strong { text-align: right; }

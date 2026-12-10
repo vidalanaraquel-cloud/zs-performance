@@ -12,6 +12,7 @@ export type TreinoGrid = {
   passo: string | null
   estrelas: number | null
   nota: string | null
+  motivo_tipo?: string | null
   criado_em: string
 }
 

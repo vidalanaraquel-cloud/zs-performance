@@ -1,3 +1,5 @@
+import { EscolherMotivo } from './Motivos'
+import { textoMotivo, type MotivoTipo } from '../lib/motivos'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Cao, Competencia, EstadoTreino, Treino } from '../lib/tipos'
@@ -56,7 +58,8 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
         <div className="resumo-topo">
           {mostrarData && <strong>{dataCurta(t.data)}</strong>}
           {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
-          <span className="etiqueta etiqueta-descanso">Descanso</span>
+          <span className="etiqueta etiqueta-descanso">{t.motivo_tipo ? 'Descanso forçado' : 'Descanso'}</span>
+          {t.motivo_tipo && <span className="detalhe">{textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         </div>
       </Link>
     )
@@ -88,10 +91,9 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
 }
 
 /** A Team: treino planeado para hoje. Mostra o plano e pergunta "foi isto?" (✓) ou "mudou" (✗). */
-export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competencias: Competencia[]; aoCancelar: (motivo: string) => Promise<void> }) {
+export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competencias: Competencia[]; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void> }) {
   const [mudou, setMudou] = useState(false)
   const [aCancelar, setACancelar] = useState(false)
-  const [motivo, setMotivo] = useState('')
   const [aGuardar, setAGuardar] = useState(false)
   const escolhidas = (t.treino_competencias ?? []).map((tc) => tc.competencia_id)
   const plano = pontas(competencias, escolhidas).map((id) => nomeCaminho(competencias, id))
@@ -119,11 +121,8 @@ export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competen
         </div>
       ) : (
         <div className="plano-hoje-mudou">
-          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo (opcional): chuva, cão cansado…" aria-label="Motivo" autoFocus />
-          <div className="plano-hoje-botoes">
-            <button type="button" className="botao-nao ativo" disabled={aGuardar} onClick={async () => { setAGuardar(true); await aoCancelar(motivo); setAGuardar(false) }}>{aGuardar ? 'A guardar…' : 'Marcar cancelado'}</button>
-            <button type="button" className="link" onClick={() => setACancelar(false)}>Voltar</button>
-          </div>
+          <EscolherMotivo aGuardar={aGuardar} pergunta="Porque foi cancelado?" aoEscolher={async (m, texto) => { setAGuardar(true); await aoCancelar(m, texto); setAGuardar(false) }} />
+          <button type="button" className="link" onClick={() => setACancelar(false)}>Voltar</button>
         </div>
       )}
     </div>

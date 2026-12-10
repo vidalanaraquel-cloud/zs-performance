@@ -9,6 +9,8 @@ import { hojeISO, segundaDe } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
+import { EscolherMotivo } from '../componentes/Motivos'
+import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { exerciciosEmAtrasoDoModelo, juntarAtrasos, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
@@ -153,6 +155,7 @@ export default function FitnessForm() {
         como_correu: cat !== 'descanso' && feito ? texto(s.como_correu) : null,
         nota: cat === 'tecnica' && estado !== 'cancelado' ? texto(s.nota) : null,
         motivo: estado === 'cancelado' ? texto(s.motivo) : null,
+        motivo_tipo: estado === 'cancelado' ? s.motivo_tipo ?? null : null,
       }
       // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
       for (const caoDoRegisto of paraCaes) {
@@ -409,9 +412,8 @@ export default function FitnessForm() {
 
         {s.categoria !== 'descanso' && cancelado && (
           <section className="cartao formulario">
-            <label>Motivo
-              <input value={s.motivo ?? ''} onChange={(e) => mudar('motivo', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
-            </label>
+            <EscolherMotivo pergunta="Porque não fez?" valor={s.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
+            <input value={s.motivo ?? ''} onChange={(e) => mudar('motivo', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />
           </section>
         )}
 
