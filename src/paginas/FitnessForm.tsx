@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
+import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, tituloModelo, useExercicios, useNiveisExercicios, usePlataformas, useProgramas } from '../lib/fitness'
 import { hojeISO, segundaDe } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
@@ -54,6 +55,7 @@ export default function FitnessForm() {
   const [aGuardar, setAGuardar] = useState(false)
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
+  const [perguntar, setPerguntar] = useState(false)
   // Vários cães no mesmo registo: estrelas de cada cão
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
 
@@ -115,11 +117,20 @@ export default function FitnessForm() {
   const modelo = modelos.find((m) => m.id === s.modelo_id)
   const caesDoRegisto = !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
 
-  async function guardar(e: FormEvent) {
+  // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
+  function aoSubmeter(e: FormEvent) {
     e.preventDefault()
     if (!s) return
-    const paraCaes = s.id ? [s.cao_id] : escolhidos ?? []
+    if (!s.id && (escolhidos?.length ?? 0) > 1) return setPerguntar(true)
+    guardar()
+  }
+
+  async function guardar(resposta?: RespostaCaes) {
+    setPerguntar(false)
+    if (!s) return
+    const paraCaes = s.id ? [s.cao_id] : resposta?.caes ?? escolhidos ?? []
     if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
+    const idsPorCao: Record<string, string> = {}
     setAGuardar(true); setErro(null)
     try {
       const cat = s.categoria
@@ -141,7 +152,7 @@ export default function FitnessForm() {
       }
       // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
       for (const caoDoRegisto of paraCaes) {
-      const estrelas = cat !== 'descanso' && feito ? (paraCaes.length > 1 ? estrelasCaes[caoDoRegisto] ?? null : s.estrelas ?? null) : null
+      const estrelas = cat !== 'descanso' && feito ? (caesDoRegisto ? estrelasCaes[caoDoRegisto] ?? null : s.estrelas ?? null) : null
       const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas }
       let id = s.id
       if (id) {
@@ -152,6 +163,7 @@ export default function FitnessForm() {
         if (error) throw error
         id = data.id as string
       }
+      idsPorCao[caoDoRegisto] = id
       // Exercícios: substitui os antigos pelos que estão no ecrã
       const { error: e1 } = await supabase.from('sessao_fitness_linhas').delete().eq('sessao_id', id)
       if (e1) throw e1
@@ -164,6 +176,7 @@ export default function FitnessForm() {
         if (e2) throw e2
       }
       }
+      if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/fitness/sessao/${idsPorCao[resposta.ajustar]}?ajustar=1`)
       navegar(paraCaes.length > 1 ? (s.data === hoje ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(s.data)}`) : `/agility/${paraCaes[0]}/semana?s=${segundaDe(s.data)}`)
     } catch (err) {
       setErro(traduzirErro(err))
@@ -245,7 +258,8 @@ export default function FitnessForm() {
       <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? `Semana de ${cao.nome}` : 'Fitness'}</Link>
       <h1 className="titulo-pagina cor-texto-fitness">{titulo}</h1>
 
-      <form className="formulario" onSubmit={guardar}>
+      {params.has('ajustar') && s.id && <AvisoAjustar nome={cao?.nome} />}
+      <form className="formulario" onSubmit={aoSubmeter}>
         <section className="cartao formulario">
           <div className="duas-colunas">
             {s.id ? (
@@ -363,6 +377,7 @@ export default function FitnessForm() {
           {s.id && <button type="button" className="botao botao-perigo" onClick={apagar}>Apagar</button>}
         </div>
       </form>
+      {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} cor="fitness" aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
     </div>
   )
 }

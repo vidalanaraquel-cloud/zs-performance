@@ -10,6 +10,7 @@ import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { FichaGrid } from '../componentes/Grids'
 import { caesIniciais } from '../componentes/FiltroCaes'
+import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 
 /** Registar ou planear um treino de Grids: cão, dia, exercício, passo e estrelas. Tudo com toques. */
 export default function GridsTreinoForm() {
@@ -30,6 +31,7 @@ export default function GridsTreinoForm() {
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
   const [nota, setNota] = useState('')
   const [aGuardar, setAGuardar] = useState(false)
+  const [perguntar, setPerguntar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
@@ -62,17 +64,29 @@ export default function GridsTreinoForm() {
   }
   const DIAS = [{ n: 'Ontem', d: somarDias(hoje, -1) }, { n: 'Hoje', d: hoje }, { n: 'Amanhã', d: somarDias(hoje, 1) }]
 
-  async function guardar(estadoForcado?: 'cancelado') {
+  // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
+  function aoGuardar() {
+    if (caoIds.length === 0) return setErro('Escolha o cão.')
+    if (!exId) return setErro('Escolha o exercício.')
+    if (!id && caoIds.length > 1) return setPerguntar(true)
+    guardar()
+  }
+
+  async function guardar(estadoForcado?: 'cancelado', resposta?: RespostaCaes) {
+    setPerguntar(false)
     if (caoIds.length === 0) return setErro('Escolha o cão.')
     if (!exId) return setErro('Escolha o exercício.')
     setAGuardar(true); setErro(null)
     const estado = estadoForcado ?? (futuro ? 'planeado' : 'realizado')
     const linha = { data, estado, exercicio_id: exId, passo, estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
-    const { error } = id
-      ? await supabase.from('treinos_grids').update({ ...linha, cao_id: caoIds[0] }).eq('id', id)
-      : await supabase.from('treinos_grids').insert(caoIds.map((c) => ({ ...linha, cao_id: c, estrelas: estado !== 'realizado' ? null : caoIds.length > 1 ? estrelasCaes[c] ?? null : estrelas })))
+    const paraCaes = resposta?.caes ?? caoIds
+    const { data: novos, error } = id
+      ? await supabase.from('treinos_grids').update({ ...linha, cao_id: caoIds[0] }).eq('id', id).select('id, cao_id')
+      : await supabase.from('treinos_grids').insert(paraCaes.map((c) => ({ ...linha, cao_id: c, estrelas: estado !== 'realizado' ? null : caoIds.length > 1 ? estrelasCaes[c] ?? null : estrelas }))).select('id, cao_id')
     setAGuardar(false)
     if (error) return setErro(traduzirErro(error))
+    const ajustar = resposta?.ajustar && (novos as { id: string; cao_id: string }[] | null)?.find((n) => n.cao_id === resposta.ajustar)
+    if (ajustar) return navegar(`/agility/grids/treino/${ajustar.id}?ajustar=1`, { replace: true })
     navegar('/agility/grids', { replace: true })
   }
 
@@ -87,6 +101,7 @@ export default function GridsTreinoForm() {
     <div className="pagina estreita">
       <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
       <h1 className="titulo-pagina cor-texto-agility">{futuro ? 'Planear Grids' : 'Treino de Grids'}</h1>
+      {params.has('ajustar') && id && <AvisoAjustar nome={cao?.nome} />}
       <div className="formulario">
         <section className="cartao formulario">
           <fieldset><legend>{!id && caes.length > 1 ? 'Cão (pode escolher os dois)' : 'Cão'}</legend>
@@ -149,11 +164,12 @@ export default function GridsTreinoForm() {
 
         <Erro mensagem={erro} />
         <div className="acoes">
-          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={() => guardar()}>{futuro ? 'Guardar plano' : 'Guardar'}</button>
+          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={aoGuardar}>{futuro ? 'Guardar plano' : 'Guardar'}</button>
           {original?.estado === 'planeado' && !futuro && <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => guardar('cancelado')}>Não fiz</button>}
           {id && <button type="button" className="botao botao-perigo" onClick={apagar}><IcLixo tamanho={16} /> Apagar</button>}
         </div>
       </div>
+      {perguntar && <ConfirmarCaes caes={caoIds.map((cid) => caes.find((c) => c.id === cid)).filter((c) => c !== undefined)} aoResponder={(r) => guardar(undefined, r)} aoFechar={() => setPerguntar(false)} />}
     </div>
   )
 }

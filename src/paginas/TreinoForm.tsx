@@ -12,6 +12,7 @@ import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
+import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { exerciciosDe, LinhaExercicio, nosDe, novoExercicio, type ExercicioTreino } from '../componentes/Exercicios'
 
 type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaSessao }
@@ -100,6 +101,7 @@ export default function TreinoForm() {
 
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
+  const [perguntar, setPerguntar] = useState(false)
   useEffect(() => {
     if (tid || !caes || escolhidos) return
     const ids = caesIniciais(caes, params.get('cao'))
@@ -166,11 +168,20 @@ export default function TreinoForm() {
     setFotosNovas([...fotosNovas, ...novas])
   }
 
-  async function guardar(e: FormEvent) {
+  // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
+  function aoSubmeter(e: FormEvent) {
     e.preventDefault()
+    if (!t) return
+    if (!t.id && (escolhidos?.length ?? 0) > 1) return setPerguntar(true)
+    guardar()
+  }
+
+  async function guardar(resposta?: RespostaCaes) {
+    setPerguntar(false)
     if (!utilizador || !t) return
-    const paraCaes = t.id ? [t.cao_id] : escolhidos ?? []
+    const paraCaes = t.id ? [t.cao_id] : resposta?.caes ?? escolhidos ?? []
     if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
+    const idsPorCao: Record<string, string> = {}
     setAGuardar(true); setErro(null)
     try {
       const cat = t.categoria
@@ -201,7 +212,7 @@ export default function TreinoForm() {
       for (const f of fotosNovas) caminhosNovos.push(await enviarFoto(utilizador.id, 'treinos', f.ficheiro))
 
       // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
-      const porCao = paraCaes.length > 1
+      const porCao = Boolean(caesDoRegisto)
       for (const caoDoRegisto of paraCaes) {
       // Estrelas: as do cão (registo para vários cães) ou as únicas que há
       const estrelaFinal = (chave: string, unica: number | null | undefined) => (porCao ? estrelaDe(caoDoRegisto, chave) : unica ?? null)
@@ -215,6 +226,7 @@ export default function TreinoForm() {
         if (error) throw error
         id = data.id as string
       }
+      idsPorCao[caoDoRegisto] = id
 
       // Competências: apaga as que saíram e grava as escolhidas
       const ids = escolhas.map((c) => c.competencia_id)
@@ -256,6 +268,7 @@ export default function TreinoForm() {
         if (error) throw error
         await apagarFotoSeLivre(a.caminho)
       }
+      if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/agility/treino/${idsPorCao[resposta.ajustar]}?ajustar=1`)
       navegar(rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(t.data)}`)
     } catch (err) {
       setErro(traduzirErro(err))
@@ -295,7 +308,8 @@ export default function TreinoForm() {
       <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {rapido ? 'A Team' : cao ? `Semana de ${cao.nome}` : 'Agility'}</Link>
       <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? 'Treino realizado' : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : 'Planear treino'}</h1>
 
-      <form className="formulario" onSubmit={guardar}>
+      {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
+      <form className="formulario" onSubmit={aoSubmeter}>
         {rapido && t.id && (
           <p className="rapido-topo">{cao?.nome} · {t.data === hoje ? 'hoje' : t.data} · <button type="button" className="link" onClick={() => mudar('estado', 'cancelado')}>Foi cancelado</button></p>
         )}
@@ -464,6 +478,7 @@ export default function TreinoForm() {
           {t.id && <button type="button" className="botao botao-perigo" onClick={apagarTreino}>Apagar</button>}
         </div>
       </form>
+      {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
     </div>
   )
 }
