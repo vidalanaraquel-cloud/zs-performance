@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, nomeCurto, useCaes, useCompetencias } from '../lib/dados'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
-import { DIAS_ESQUECIDO_AGILITY, DIAS_ESQUECIDO_FITNESS, ZONAS, anoInteiro, diasEntre, epocaAtual, folhasAtivas, haQuanto, mesAtual, zonasDe } from '../lib/evolucao'
+import { anoInteiro, epocaAtual, mesAtual } from '../lib/evolucao'
 import { MOTIVOS } from '../lib/motivos'
 import { DESCANSO_POR_30_DIAS, resumoDescanso, type DiaEsforco } from '../lib/descanso'
 import { somarDias } from '../lib/datas'
@@ -131,12 +131,6 @@ export default function Evolucao() {
       <Erro mensagem={erro} />
 
       <section className="cartao secao-evolucao">
-        <h2>O que está esquecido</h2>
-        <p className="detalhe">Só treinos: técnicas sem treino há mais de {DIAS_ESQUECIDO_AGILITY / 7} semanas e partes do corpo sem Fitness há mais de {DIAS_ESQUECIDO_FITNESS / 7} semanas.</p>
-        {caes.map((c) => <EsquecidoCao key={c.id} cao={c} mostrarNome={caes.length > 1} treinos={treinos} sessoes={sessoes} exercicios={exercicios} competencias={competencias} hoje={hoje} />)}
-      </section>
-
-      <section className="cartao secao-evolucao">
         <div className="cabecalho-secao">
           <h2>Resumo</h2>
           <div className="chips filtro-evolucao">
@@ -249,60 +243,3 @@ function LinhaEstrelas({ nome, media, n }: { nome: string; media: number; n: num
   return <li><span>{nome}</span><span className="detalhe">★ {virgula(media)} · {n} {plural(n, 'treino', 'treinos')}</span></li>
 }
 
-/** Para um cão: técnicas de Agility e partes do corpo do Fitness esquecidas há muito tempo. */
-function EsquecidoCao({ cao, mostrarNome, treinos, sessoes, exercicios, competencias, hoje }: {
-  cao: Cao; mostrarNome: boolean; treinos: Treino[]; sessoes: SessaoFitness[]; exercicios: ExercicioFitness[]; competencias: ReturnType<typeof useCompetencias>; hoje: string
-}) {
-  // Última vez que treinou cada escolha (os treinos vêm do mais recente para o mais antigo)
-  const ultimo = new Map<string, string>()
-  for (const t of treinos) {
-    if (t.cao_id !== cao.id || t.estado !== 'realizado') continue
-    for (const tc of t.treino_competencias ?? []) if (!ultimo.has(tc.competencia_id)) ultimo.set(tc.competencia_id, t.data)
-  }
-  const folhas = folhasAtivas(competencias)
-  const esquecidas = folhas.filter((f) => ultimo.has(f.id) && diasEntre(ultimo.get(f.id)!, hoje) > DIAS_ESQUECIDO_AGILITY)
-    .map((f) => ({ f, dias: diasEntre(ultimo.get(f.id)!, hoje) })).sort((a, b) => b.dias - a.dias)
-  const nunca = folhas.filter((f) => !ultimo.has(f.id))
-
-  // Fitness: última vez que trabalhou cada parte do corpo
-  const zonasEx = new Map(exercicios.map((e) => [e.id, zonasDe(e.o_que_trabalha)]))
-  const ultimaZona = new Map<string, string>()
-  for (const s of sessoes) {
-    if (s.cao_id !== cao.id || s.estado !== 'realizado') continue
-    for (const l of s.sessao_fitness_linhas ?? []) for (const z of (l.exercicio_id && zonasEx.get(l.exercicio_id)) || []) if (!ultimaZona.has(z)) ultimaZona.set(z, s.data)
-  }
-  const temFitness = sessoes.some((s) => s.cao_id === cao.id && s.estado === 'realizado' && s.categoria !== 'descanso')
-  const zonas = ZONAS.map((z) => ({ nome: z.nome, data: ultimaZona.get(z.nome) }))
-    .filter((z) => !z.data || diasEntre(z.data, hoje) > DIAS_ESQUECIDO_FITNESS)
-
-  const tudoEmDia = esquecidas.length === 0 && nunca.length === 0 && zonas.length === 0
-  return (
-    <div className="bloco-esquecido">
-      {mostrarNome && <h3 className="nome-cao-bloco" style={{ color: cao.cor_calendario }}>{cao.nome}</h3>}
-      {tudoEmDia && <p className="tudo-bem">Está tudo em dia. Bom trabalho!</p>}
-      {esquecidas.length > 0 && (
-        <ul className="lista-evolucao">
-          {esquecidas.map(({ f, dias }) => (
-            <li key={f.id} className={dias > DIAS_ESQUECIDO_AGILITY * 2 ? 'urgente' : ''}>
-              <span>{nomeCurto(competencias, f.id)}</span>
-              <span className="detalhe">Agility · {haQuanto(dias)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {temFitness ? zonas.length > 0 && (
-        <ul className="lista-evolucao">
-          {zonas.map((z) => (
-            <li key={z.nome}><span>{z.nome}</span><span className="detalhe">Fitness · {z.data ? haQuanto(diasEntre(z.data, hoje)) : 'ainda não trabalhou'}</span></li>
-          ))}
-        </ul>
-      ) : <p className="detalhe">Fitness: ainda sem treinos registados.</p>}
-      {nunca.length > 0 && (
-        <details className="nunca">
-          <summary>Ainda nunca treinou no Agility ({nunca.length})</summary>
-          <div className="chips">{nunca.map((f) => <span key={f.id} className="chip-mini">{nomeCurto(competencias, f.id)}</span>)}</div>
-        </details>
-      )}
-    </div>
-  )
-}

@@ -973,3 +973,7 @@ a.chip { text-decoration: none; }
 .cartao-agility { flex-wrap: wrap; }
 .cartao-agility > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .quadro-atraso-etapa { font-size: 13px; font-weight: 600; color: var(--agility-escuro); }
+.proximo-treino { background: var(--agility-claro); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.proximo-treino strong { color: var(--agility-escuro); font-size: 14px; }
+.proximo-treino ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.proximo-treino li { background: none !important; padding: 0 !important; display: block !important; }

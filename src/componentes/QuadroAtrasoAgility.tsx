@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { dicaCao, type GrupoAtraso } from '../lib/agilityAtraso'
+import { dicaCao, proximoTreino, type GrupoAtraso } from '../lib/agilityAtraso'
 import { textoDias } from '../lib/fitnessAtraso'
 
 /** Quantas linhas se veem antes de "Ver tudo". */
@@ -15,6 +15,12 @@ export function QuadroAtrasoAgility({ grupos, cao }: { grupos: GrupoAtraso[] | u
     <aside className="quadro-atraso quadro-atraso-agility" aria-label="Há mais tempo sem treinar">
       <span className="quadro-atraso-titulo">Há mais tempo sem treinar</span>
       <span className="quadro-atraso-dica">{dicaCao(cao)}</span>
+      <div className="proximo-treino">
+        <strong>💡 Para o próximo treino</strong>
+        <ul>
+          {proximoTreino(grupos).map((p) => <li key={p.grupo}><b>{p.grupo}</b>{p.ideia ? `: ${p.ideia}` : ''}</li>)}
+        </ul>
+      </div>
       <ul>
         {mostrar.map((g) => (
           <li key={g.nome} className={g.atrasado ? 'atrasada' : g.bloqueado || g.dias === null ? 'sem-registo' : ''}>

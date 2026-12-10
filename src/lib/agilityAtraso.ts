@@ -220,3 +220,19 @@ function caminhoDentro(lista: Competencia[], id: string, grupoId: string): strin
   for (let n = 0; c && c.id !== grupoId && n < 10; n++) { nomes.unshift(c.nome); c = lista.find((x) => x.id === c!.pai_id) }
   return nomes.join(' › ')
 }
+
+/**
+ * 2 sugestões para o próximo treino, sempre visíveis no topo do quadro:
+ * primeiro o que está em atraso; depois o que ainda não tem registo e é mais importante
+ * para o nível do cão (o que tem o prazo mais curto); por fim o que foi treinado há mais tempo.
+ */
+export function proximoTreino(grupos: GrupoAtraso[], quantos = 2): { grupo: string; ideia: string | null }[] {
+  const livres = grupos.filter((g) => !g.bloqueado)
+  const peso = (g: GrupoAtraso) => (g.dias ?? 0) / g.prazo
+  const ordem = [
+    ...livres.filter((g) => g.atrasado),
+    ...livres.filter((g) => !g.atrasado && g.dias === null).sort((a, b) => a.prazo - b.prazo),
+    ...livres.filter((g) => !g.atrasado && g.dias !== null).sort((a, b) => peso(b) - peso(a)),
+  ]
+  return ordem.slice(0, quantos).map((g) => ({ grupo: g.nome, ideia: g.sugestoes[0] ?? null }))
+}
