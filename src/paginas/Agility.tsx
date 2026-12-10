@@ -9,7 +9,9 @@ import { ResumoTreino } from '../componentes/Treinos'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
 import { IcMais } from '../componentes/Icones'
-import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
+import { QuadroAtrasoAgility } from '../componentes/QuadroAtrasoAgility'
+import { useAtrasoAgility } from '../lib/agilityAtraso'
+import { useGrids } from '../lib/grids'
 
 export default function Agility() {
   const caes = useCaes(true)
@@ -17,6 +19,8 @@ export default function Agility() {
   const [recentes, setRecentes] = useState<Treino[] | null>(null)
   const [filtro, setFiltro] = useFiltroCao()
   const competencias = useCompetencias()
+  const grids = useGrids()
+  const atrasos = useAtrasoAgility(caes ?? [], competencias, grids)
   const hoje = hojeISO()
   const semana = semanaAtual()
   const inicioSemana = semana[0].iso
@@ -79,13 +83,11 @@ export default function Agility() {
                       <Link to={`/calendario?cao=${c.id}`} className="botao botao-secundario pequeno">Semana</Link>
                     </div>
                   </div>
+                  <QuadroAtrasoAgility grupos={atrasos?.get(c.id)} cao={c} />
                 </section>
               )
             })}
           </div>
-
-          {/* Há muito tempo sem treinar: aqui, onde a Ana vê e planeia (saiu da A Team a pedido dela). */}
-          <div className="esquecido-agility"><AvisoTreinoEsquecido key={filtro} caes={caes.filter((c) => !filtro || c.id === filtro)} /></div>
 
           <section className="secao">
             <div className="cabecalho-secao">

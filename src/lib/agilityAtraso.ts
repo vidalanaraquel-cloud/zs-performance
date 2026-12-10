@@ -1,0 +1,201 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { hojeISO, somarDias } from './datas'
+import { diasEntre, gruposAgility } from './evolucao'
+import { nomeCurtoGrid } from './grids'
+import type { Competencia } from './tipos'
+import type { ExercicioGrid } from './grids'
+
+/**
+ * "Há mais tempo sem treinar" no Agility (igual ao do Fitness): para cada cão, há quantos dias
+ * treinou cada grupo (Salto, Passarela, Slalom… e Grids), o mais esquecido primeiro,
+ * com sugestões das partes do grupo feitas há mais tempo.
+ */
+
+/**
+ * De quantos em quantos dias convém treinar cada grupo, conforme o grau do cão.
+ * Grau 1 (cão jovem): fundamentos primeiro, sobretudo contactos, slalom, grids e motivação.
+ * Grau 3: manter contactos e slalom, e afinar handling, discriminações e pistas para as provas.
+ * O grau 2 fica no meio.
+ */
+const PRAZOS: Record<string, [number, number]> = {
+  //               grau 1, grau 3
+  'passarela': [7, 10],
+  'palicada': [10, 14],
+  'balance': [7, 14],
+  'slalom': [7, 10],
+  'salto': [10, 10],
+  'grids': [7, 14],
+  'motivacao': [10, 21],
+  'softs': [14, 21],
+  'mini sequencia': [14, 10],
+  'discriminacao': [21, 14],
+  'layering': [21, 14],
+  'pista completa': [30, 14],
+  'tunel': [21, 30],
+}
+const PRAZO_OUTROS = 21
+/** Dias a usar a app até um grupo nunca treinado contar como atraso. */
+const DIAS_NUNCA = 21
+
+/** Nas sugestões, o que vem primeiro quando há empate (o mais útil para o grau). */
+const PREFERIDOS: Record<string, [string[], string[]]> = {
+  'salto': [['direcionais', 'recortes', 'frentes'], ['backsides', 'threadle', 'recortes']],
+  'passarela': [['trabalho de entrada', 'direcionais'], ['trabalho de saida', 'discriminacoes']],
+  'palicada': [['trabalho de entrada', 'direcionais'], ['trabalho de saida', 'discriminacoes']],
+  'balance': [['confianca', 'independencia'], ['independencia', 'confianca']],
+  'slalom': [['entradas', 'saidas'], ['entradas', 'saidas']],
+}
+
+/** Nome de uma etapa de progressão: "2x2", "2x2 + 2x2", "4 + 2", "6 + 6"… */
+const ETAPA = /^\d+\s*[x+×]\s*\d+/i
+/** Ideias concretas para os grupos que não têm sub-escolhas. */
+const IDEIAS: Record<string, string[]> = {
+  'motivacao': ['jogo com o brinquedo', 'corridas para o prémio', 'sessões curtas que acabam a ganhar'],
+  'mini sequencia': ['3 a 5 obstáculos com uma mudança de lado'],
+  'pista completa': ['percurso tipo prova, de uma vez, sem parar'],
+  'discriminacao': ['túnel e contacto lado a lado'],
+  'layering': ['mandar à distância numa linha de saltos'],
+}
+const encurtar = (t: string) => t.replace(/Trabalho de saída/g, 'Saída').replace(/Trabalho de entrada/g, 'Entrada')
+const normal = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+export const grauNumero = (g: string | null | undefined) => Number((g ?? '').match(/[123]/)?.[0] ?? 1)
+export function prazoGrupo(nome: string, grau: number): number {
+  const p = PRAZOS[normal(nome)]
+  if (!p) return PRAZO_OUTROS
+  return grau >= 3 ? p[1] : grau === 2 ? Math.round((p[0] + p[1]) / 2) : p[0]
+}
+
+/** Meses de idade (null se não há data de nascimento). */
+export function mesesDeIdade(nascimento: string | null | undefined, hoje = hojeISO()): number | null {
+  if (!nascimento) return null
+  const [a, m, d] = nascimento.split('-').map(Number)
+  const [ha, hm, hd] = hoje.split('-').map(Number)
+  return (ha - a) * 12 + (hm - m) - (hd < d ? 1 : 0)
+}
+/** Até aos 18 meses o cão ainda está a crescer: fundamentos, sessões curtas, saltos baixos. */
+export const MESES_JOVEM = 18
+
+/** Nível usado nos prazos: um cão jovem conta sempre como grau 1. */
+export const nivelDoCao = (c: { grau_competicao: string | null; data_nascimento?: string | null }) => {
+  const meses = mesesDeIdade(c.data_nascimento)
+  return meses !== null && meses < MESES_JOVEM ? 1 : grauNumero(c.grau_competicao)
+}
+
+/** Frase curta com a prioridade do cão (idade e grau). */
+export function dicaCao(c: { grau_competicao: string | null; data_nascimento?: string | null }): string {
+  const meses = mesesDeIdade(c.data_nascimento)
+  if (meses !== null && meses < MESES_JOVEM) return `Cão jovem (${meses} meses): fundamentos, sessões curtas e saltos baixos. Contactos, slalom passo a passo e muita motivação.`
+  return dicaGrau(grauNumero(c.grau_competicao))
+}
+
+/** Frase curta com a prioridade de cada grau. */
+export function dicaGrau(grau: number): string {
+  if (grau >= 3) return 'Grau 3: manter contactos e slalom em dia e afinar handling, discriminações e pistas.'
+  if (grau === 2) return 'Grau 2: consolidar contactos e slalom e começar a trabalhar mais sequências.'
+  return 'Grau 1: fundamentos primeiro: contactos, slalom, grids e muita motivação.'
+}
+
+/** dias = null: ainda sem registo deste grupo. Só fica em atraso se a app já é usada há mais tempo do que o prazo. */
+export type GrupoAtraso = { nome: string; dias: number | null; prazo: number; atrasado: boolean; sugestoes: string[]; etapa?: string }
+
+type Linha = { cao_id: string; data: string; treino_competencias: { competencia_id: string }[] | null }
+type LinhaGrid = { cao_id: string; data: string; exercicio_id: string | null }
+
+export function useAtrasoAgility(caes: { id: string; grau_competicao: string | null; data_nascimento?: string | null }[], competencias: Competencia[], grids: ExercicioGrid[] | null) {
+  const caoIds = caes.map((c) => c.id)
+  const [treinos, setTreinos] = useState<Linha[] | null>(null)
+  const [treinosGrids, setTreinosGrids] = useState<LinhaGrid[] | null>(null)
+  const hoje = hojeISO()
+  const chave = [...caoIds].sort().join(',')
+  useEffect(() => {
+    if (!chave) { setTreinos([]); setTreinosGrids([]); return }
+    let ativo = true
+    const ids = chave.split(',')
+    const desde = somarDias(hoje, -365)
+    supabase.from('treinos_agility').select('cao_id, data, treino_competencias(competencia_id)')
+      .in('cao_id', ids).eq('estado', 'realizado').eq('categoria', 'treino').gte('data', desde).lte('data', hoje)
+      .order('data', { ascending: false }).limit(5000)
+      .then(({ data }) => { if (ativo) setTreinos((data as Linha[]) ?? []) })
+    supabase.from('treinos_grids').select('cao_id, data, exercicio_id')
+      .in('cao_id', ids).eq('estado', 'realizado').gte('data', desde).lte('data', hoje)
+      .order('data', { ascending: false }).limit(5000)
+      .then(({ data }) => { if (ativo) setTreinosGrids((data as LinhaGrid[]) ?? []) })
+    return () => { ativo = false }
+  }, [chave, hoje])
+  if (!treinos || !treinosGrids || competencias.length === 0) return null
+  return new Map(caes.map((c) => [c.id, calcular(c.id, nivelDoCao(c), treinos, treinosGrids, competencias, grids ?? [], hoje)]))
+}
+
+function calcular(caoId: string, grau: number, treinos: Linha[], treinosGrids: LinhaGrid[], competencias: Competencia[], grids: ExercicioGrid[], hoje: string): GrupoAtraso[] {
+  const ultimo = new Map<string, string>()
+  for (const t of treinos) if (t.cao_id === caoId) for (const tc of t.treino_competencias ?? []) if (!ultimo.has(tc.competencia_id)) ultimo.set(tc.competencia_id, t.data)
+  const ultimaDe = (ids: Iterable<string>) => [...ids].map((id) => ultimo.get(id)).filter((d): d is string => !!d).sort().pop()
+  const dias = (d: string | undefined) => (d ? diasEntre(d, hoje) : null)
+  const antiguidade = (d: number | null) => (d === null ? 9999 : d)
+  const ativas = competencias.filter((c) => c.ativa)
+  const g3 = grau >= 3 ? 1 : 0
+  // Desde quando há registos deste cão na app: um grupo "ainda sem registo" não é atraso se a app é recente
+  const datas = [...treinos.filter((t) => t.cao_id === caoId), ...treinosGrids.filter((t) => t.cao_id === caoId)].map((t) => t.data).sort()
+  const diasNaApp = datas.length ? diasEntre(datas[0], hoje) : 0
+
+  // Nunca treinado só passa a aviso depois de umas semanas a usar a app (no início é normal faltar muita coisa)
+  const grupo = (nome: string, d: number | null, sugestoes: string[], etapa?: string): GrupoAtraso => {
+    const prazo = prazoGrupo(nome, grau)
+    return { nome, dias: d, prazo, atrasado: d === null ? diasNaApp >= Math.max(prazo, DIAS_NUNCA) : d >= prazo, sugestoes, etapa }
+  }
+
+  const lista: GrupoAtraso[] = gruposAgility(competencias).map((g) => {
+    // Sugestões: as "pontas" do grupo (ex.: Passarela › Saída › Túnel) feitas há mais tempo; em empate, as mais úteis para o grau
+    const pref = PREFERIDOS[normal(g.grupo.nome)]?.[g3] ?? []
+    const posPref = (nome: string) => { const i = pref.findIndex((p) => normal(nome).includes(p)); return i < 0 ? 99 : i }
+    // Etapas (ex.: slalom 2x2 → 2x2 + 2x2 → 4 + 2…): sugerir a etapa em que o cão está e a seguinte, nunca saltar etapas
+    const etapas = new Set<string>()
+    const sugEtapas: string[] = []
+    const paisEtapas: string[] = []
+    let etapa: string | undefined
+    // (só para cães jovens ou de grau 1; um cão experiente já passou estas etapas)
+    for (const pai of ativas.filter((c) => g.ids.has(c.id))) {
+      const filhos = ativas.filter((c) => c.pai_id === pai.id).sort((a, b) => a.ordem - b.ordem)
+      if (filhos.length < 2 || !filhos.every((f) => ETAPA.test(f.nome))) continue
+      filhos.forEach((f) => etapas.add(f.id))
+      if (grau > 1) { paisEtapas.push(pai.id); continue }
+      let atual = -1
+      filhos.forEach((f, i) => { if (ultimo.has(f.id)) atual = i })
+      const base0 = caminhoDentro(competencias, pai.id, g.grupo.id)
+      const base = base0 ? `${base0} ` : ''
+      etapa = [atual >= 0 ? `Etapa atual: ${base}${filhos[atual].nome}` : null, atual + 1 < filhos.length ? `a seguir: ${filhos[atual + 1].nome}` : null].filter(Boolean).join(' · ')
+      if (atual >= 0) sugEtapas.push(`${base}${filhos[atual].nome} (etapa atual)`)
+      if (atual + 1 < filhos.length) sugEtapas.push(`${base}${filhos[atual + 1].nome}${atual >= 0 ? ' (próxima, quando estiver seguro)' : ''}`)
+    }
+    const pontas = [...[...g.ids].filter((id) => id !== g.grupo.id && !etapas.has(id) && !ativas.some((c) => c.pai_id === id)), ...paisEtapas]
+    const sugestoes = [...sugEtapas, ...pontas.map((id) => {
+      const nome = caminhoDentro(competencias, id, g.grupo.id)
+      return { nome, dias: dias(ultimo.get(id)), pos: Math.min(posPref(nome), ...nome.split(' › ').map(posPref)) }
+    }).sort((a, b) => antiguidade(b.dias) - antiguidade(a.dias) || a.pos - b.pos).map((x) => x.nome)].map(encurtar).slice(0, 3)
+    if (sugestoes.length === 0) sugestoes.push(...(IDEIAS[normal(g.grupo.nome)] ?? []))
+    return grupo(g.grupo.nome, dias(ultimaDe(g.ids)), sugestoes, etapa)
+  })
+
+  // Grids (registados à parte): sugerir o exercício feito há mais tempo (ou o próximo ainda não feito)
+  const doCao = treinosGrids.filter((t) => t.cao_id === caoId)
+  const ultGrid = new Map<string, string>()
+  for (const t of doCao) if (t.exercicio_id && !ultGrid.has(t.exercicio_id)) ultGrid.set(t.exercicio_id, t.data)
+  const feitos = grids.filter((e) => e.ativo && ultGrid.has(e.id)).sort((a, b) => (ultGrid.get(a.id)! < ultGrid.get(b.id)! ? -1 : 1))
+  const proximo = grids.filter((e) => e.ativo && !ultGrid.has(e.id)).sort((a, b) => a.ordem - b.ordem)[0]
+  const sugGrids = [...(proximo ? [`${nomeCurtoGrid(proximo)} (novo)`] : []), ...feitos.slice(0, 2).map(nomeCurtoGrid)].slice(0, 2)
+  lista.push(grupo('Grids', dias(doCao[0]?.data), sugGrids))
+
+  // O mais atrasado em relação ao seu prazo primeiro (nunca treinado = mais atrasado de todos)
+  // Os "ainda sem registo" que não estão em atraso vão para o fim, sem alarme.
+  const peso = (x: GrupoAtraso) => (x.dias === null ? (x.atrasado ? diasNaApp / x.prazo : -1) : x.dias / x.prazo)
+  return lista.sort((a, b) => peso(b) - peso(a))
+}
+
+/** Caminho de uma escolha dentro do seu grupo: "Trabalho de saída › Túnel" (sem "Técnica › Passarela"). */
+function caminhoDentro(lista: Competencia[], id: string, grupoId: string): string {
+  const nomes: string[] = []
+  let c = lista.find((x) => x.id === id)
+  for (let n = 0; c && c.id !== grupoId && n < 10; n++) { nomes.unshift(c.nome); c = lista.find((x) => x.id === c!.pai_id) }
+  return nomes.join(' › ')
+}
