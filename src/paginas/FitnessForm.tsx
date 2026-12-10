@@ -11,6 +11,7 @@ import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { DetalhesFicha } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { juntarAtrasos, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
 type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaFitness }
 type Linha = LinhaSessao & { chave: string }
@@ -58,6 +59,9 @@ export default function FitnessForm() {
   const [perguntar, setPerguntar] = useState(false)
   // Vários cães no mesmo registo: estrelas de cada cão
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
+  // Sugestões "para não treinar sempre o mesmo": só num registo novo
+  const caesSugestao = sid ? [] : (escolhidos ?? [])
+  const atrasos = useAtrasoFitness(caesSugestao, exercicios)
 
   useEffect(() => {
     if (!sid) return
@@ -253,6 +257,48 @@ export default function FitnessForm() {
     )
   }
 
+  /** Caixa "Para não treinar sempre o mesmo": partes do corpo em atraso e exercícios/treinos sugeridos. */
+  function sugestoes() {
+    if (!atrasos || !s) return null
+    const atraso = juntarAtrasos(caesSugestao.map((id) => atrasos.get(id)).filter((a) => a !== undefined))
+    if (!atraso || !atraso.temFitness) return null
+    const puxar = zonasAPuxar(atraso)
+    if (puxar.length === 0) return null
+    const nomesCaes = caesSugestao.map((id) => caes?.find((c) => c.id === id)?.nome).filter(Boolean).join(' e ')
+    const texto = puxar.map((z) => `${z.nome} (${textoDias(z.dias)})`).join(' e ')
+    const exs = modo === 'livre' ? sugerirExercicios(atraso, exercicios ?? [], linhas.map((l) => l.exercicio_id ?? ''), hoje) : []
+    const mods = modo === 'programa' ? sugerirModelos(atraso, modelos ?? [], exercicios ?? [], hoje) : []
+    return (
+      <div className="sugestoes-fitness">
+        <p>💡 <strong>{nomesCaes ? `${nomesCaes}: ` : ''}</strong>há mais tempo sem {texto}.</p>
+        {modo === 'livre' && exs.length > 0 && (
+          <>
+            <span className="quadro-atraso-titulo">Sugeridos (toque para acrescentar)</span>
+            <div className="chips">
+              {exs.map(({ e, zona, dias }) => (
+                <button type="button" key={e.id} className="chip" onClick={() => acrescentarExercicio(e.id)}>
+                  {e.nome}<small>{zona} · {dias === null ? 'nunca feito' : `feito ${textoDias(dias)}`}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {modo === 'programa' && mods.length > 0 && (
+          <>
+            <span className="quadro-atraso-titulo">Treinos sugeridos (toque para escolher)</span>
+            <div className="chips">
+              {mods.map((m) => (
+                <button type="button" key={m.id} className="chip" disabled={s.modelo_id === m.id} onClick={() => escolherModelo(m.id)}>
+                  {tituloModelo(m)}<small>{atraso.ultimoModelo.has(m.id) ? `feito ${textoDias(Math.round((Date.parse(hoje) - Date.parse(atraso.ultimoModelo.get(m.id)!)) / 86400000))}` : 'nunca feito'}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="pagina estreita">
       <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? `Semana de ${cao.nome}` : 'Fitness'}</Link>
@@ -297,6 +343,7 @@ export default function FitnessForm() {
                 </button>
               ))}
             </div>
+            {sugestoes()}
             {modo === 'programa' && (
               <label>Qual treino?
                 <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>

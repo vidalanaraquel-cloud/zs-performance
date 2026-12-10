@@ -841,3 +841,21 @@ a.chip { text-decoration: none; }
 .confirmar-sub { margin: 6px 0 0; font-weight: 600; font-size: 14px; color: var(--suave); }
 .confirmar-voltar { align-self: center; margin-top: 6px; padding: 8px; }
 .aviso-ajustar { margin-bottom: 12px; font-size: 15px; }
+
+/* Fitness: "Há mais tempo sem treinar" e sugestões no registo */
+.cartao-fitness { flex-wrap: wrap; }
+.quadro-atraso { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }
+.quadro-atraso-titulo { font-size: 13px; font-weight: 700; color: var(--fitness-escuro); }
+.quadro-atraso ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.quadro-atraso li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 12px; border-radius: 10px; background: #f1f5f9; font-size: 15px; }
+.quadro-atraso li.atrasada { background: #fff1e6; font-weight: 600; }
+.quadro-atraso li.atrasada .quadro-atraso-dias { color: #b45309; }
+.quadro-atraso-dias { color: var(--suave); white-space: nowrap; }
+.sugestoes-fitness { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #fff7f4; border: 1px dashed var(--fitness); }
+.sugestoes-fitness p { margin: 0; font-size: 14px; }
+.sugestoes-fitness .chip { text-align: left; font-size: 15px; padding: 10px 14px; border-color: var(--fitness); color: var(--fitness-escuro); }
+.sugestoes-fitness .chip small { display: block; font-weight: 400; color: var(--suave); font-size: 12px; }
+.sugestoes-fitness .chip:disabled { opacity: .45; }
+.cartao-fitness > div:not(.foto-cao) { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; flex: 1; }
+.sugestoes-fitness .chip { border-radius: 14px; }
+.cartao-fitness > .foto-cao { flex-shrink: 0; }

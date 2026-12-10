@@ -11,7 +11,7 @@ export const ZONAS: { nome: string; palavras: string[] }[] = [
   { nome: 'Core', palavras: ['core', 'núcleo', 'nucleo', 'central', 'estabilizador'] },
   { nome: 'Parte traseira', palavras: ['traseira', 'glúteo', 'gluteo', 'isquiotibia', 'quadri', 'iliopsoas', 'parte de trás', 'costas'] },
   { nome: 'Parte da frente e ombros', palavras: ['frente', 'ombro', 'bíceps', 'biceps', 'tríceps', 'triceps', 'torácica', 'toracica', 'cotovelo'] },
-  { nome: 'Coordenação', palavras: ['coordena', 'transferência de peso'] },
+  { nome: 'Coordenação', palavras: ['coordena', 'transferência de peso', 'consciência', 'equilíbrio', 'equilibrio'] },
   { nome: 'Flexibilidade', palavras: ['amplitude', 'alonga', 'flexão', 'flexao', 'flexibilidade'] },
 ]
 

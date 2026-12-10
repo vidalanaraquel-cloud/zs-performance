@@ -10,6 +10,9 @@ import { ResumoFitness } from '../componentes/Fitness'
 import { IcCalendario, IcDiario, IcMais } from '../componentes/Icones'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { AvisoFitness } from '../componentes/AvisoFitness'
+import { QuadroAtraso } from '../componentes/QuadroAtraso'
+import { useExercicios } from '../lib/fitness'
+import { useAtrasoFitness } from '../lib/fitnessAtraso'
 
 export default function Fitness() {
   const caes = useCaes(true)
@@ -17,6 +20,8 @@ export default function Fitness() {
   const [recentes, setRecentes] = useState<SessaoFitness[] | null>(null)
   const hoje = hojeISO()
   const [filtro, setFiltro] = useFiltroCao()
+  const exercicios = useExercicios()
+  const atrasos = useAtrasoFitness((caes ?? []).map((c) => c.id), exercicios)
 
   useEffect(() => {
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('data', hoje).eq('categoria', 'treino').then(({ data }) => setDeHoje((data as SessaoFitness[]) ?? []))
@@ -60,6 +65,7 @@ export default function Fitness() {
                     <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
                 </div>
+                <QuadroAtraso atraso={atrasos?.get(c.id)} />
               </section>
             )
           })}
