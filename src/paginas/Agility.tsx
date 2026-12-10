@@ -8,7 +8,7 @@ import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
-import { IcDiario, IcMais } from '../componentes/Icones'
+import { IcMais } from '../componentes/Icones'
 
 export default function Agility() {
   const caes = useCaes(true)
@@ -54,11 +54,6 @@ export default function Agility() {
     <div className="pagina">
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
-        {caes.length > 0 && (
-          <div className="acoes">
-            <LinkBotao para={`/agility/diario${sufixo}`} cor="secundario"><IcDiario tamanho={18} /> Diário</LinkBotao>
-          </div>
-        )}
       </div>
 
       <SeparadoresAgility atual="treinos" cao={filtro} />

@@ -75,7 +75,7 @@ export default function Competicoes() {
   const novaLigacao = `/provas/nova${filtroCao ? `?cao=${filtroCao}` : ''}`
 
   return (
-    <div className="pagina">
+    <div className="pagina tema-provas">
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-provas">Provas</h1>
         <div className="acoes">

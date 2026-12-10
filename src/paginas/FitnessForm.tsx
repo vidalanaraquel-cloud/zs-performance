@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
-import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
+import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, tituloModelo, useExercicios, useNiveisExercicios, usePlataformas, useProgramas } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
@@ -313,11 +313,7 @@ export default function FitnessForm() {
         <section className="cartao formulario">
           <div className="duas-colunas">
             {s.id ? (
-              <label>Cão *
-                <select required value={s.cao_id} onChange={(e) => mudar('cao_id', e.target.value)}>
-                  {caes.filter((c) => c.ativo || c.id === s.cao_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-                </select>
-              </label>
+              <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === s.cao_id)} atual={s.cao_id} aoMudar={(id) => mudar('cao_id', id)} cor="fitness" />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} cor="fitness" />}
             <label>Data *
               <input type="date" required value={s.data} onChange={(e) => mudarData(e.target.value)} />

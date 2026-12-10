@@ -115,7 +115,7 @@ export default function Inicio() {
                 </div>
                 <div className="acoes cao-equipa-acoes">
                   <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-agility pequeno"><IcMais tamanho={16} /> Treino</Link>
-                  <Link to={`/agility/grids/novo?cao=${c.id}&data=${hoje}`} className="botao botao-agility pequeno"><IcMais tamanho={16} /> Grids</Link>
+                  <Link to={`/agility/grids/novo?cao=${c.id}&data=${hoje}`} className="botao botao-grids pequeno"><IcMais tamanho={16} /> Grids</Link>
                   <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno"><IcMais tamanho={16} /> Fitness</Link>
                   <Link to={`/calendario?cao=${c.id}`} className="botao botao-secundario pequeno">Semana</Link>
                 </div>

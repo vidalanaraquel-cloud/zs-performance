@@ -10,7 +10,7 @@ export function SeparadoresAgility({ atual, cao }: { atual: 'treinos' | 'grids' 
   return (
     <nav className="separadores-agility" aria-label="Agility">
       {itens.map((i) => (
-        <Link key={i.id} to={i.para} className={i.id === atual ? 'ativo' : ''} aria-current={i.id === atual ? 'page' : undefined}>{i.nome}</Link>
+        <Link key={i.id} to={i.para} className={`sep-${i.id}${i.id === atual ? ' ativo' : ''}`} aria-current={i.id === atual ? 'page' : undefined}>{i.nome}</Link>
       ))}
     </nav>
   )

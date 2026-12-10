@@ -6,13 +6,13 @@ import { Estrelas, EtiquetaEstado } from './Treinos'
 import { limparTitulo, textoNiveis, useNiveisExercicios } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
-export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean }) {
+export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false, mostrarTipo = true }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean; mostrarTipo?: boolean }) {
   const borda = cao ? { borderLeftColor: cao.cor_calendario } : undefined
   const topo = (
     <>
       {mostrarData && <strong>{dataCurta(s.data)}</strong>}
       {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
-      <span className="etiqueta etiqueta-fitness">Fitness</span>
+      {mostrarTipo && <span className="etiqueta etiqueta-fitness">Fitness</span>}
     </>
   )
   if (s.categoria === 'descanso') {

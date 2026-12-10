@@ -77,7 +77,7 @@ export default function GridExercicio() {
   const titulo = e.nome
 
   return (
-    <div className="pagina estreita">
+    <div className="pagina estreita tema-grids">
       <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
       {!editar ? (
         <>

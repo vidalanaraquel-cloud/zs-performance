@@ -45,6 +45,8 @@ export function EstrelasPorCao({ linhas, tamanho = 26, rotulo }: { linhas: { cao
 }
 
 export function EtiquetaEstado({ estado }: { estado: EstadoTreino }) {
+  // "Realizado" é o normal: só se mostra o que é diferente (Planeado, Cancelado).
+  if (estado === 'realizado') return null
   return <span className={`etiqueta estado-${estado}`}>{NOMES_ESTADO_TREINO[estado]}</span>
 }
 

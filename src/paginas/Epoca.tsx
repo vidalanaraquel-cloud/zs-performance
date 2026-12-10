@@ -66,7 +66,7 @@ export default function Epoca() {
   if (!epoca || !provas || !treinos) return <div className="pagina"><Carregando /></div>
 
   return (
-    <div className="pagina">
+    <div className="pagina tema-provas">
       <Link to="/provas" className="voltar"><IcVoltar tamanho={18} /> Provas</Link>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">{epoca.nome}</h1>

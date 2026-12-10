@@ -38,8 +38,6 @@ export default function Fitness() {
         <div className="acoes">
           <LinkBotao para={`/fitness/diario${filtro ? `?cao=${filtro}` : ''}`} cor="secundario"><IcDiario tamanho={18} /> Diário</LinkBotao>
           <LinkBotao para="/fitness/programa" cor="secundario"><IcCalendario tamanho={18} /> Programa</LinkBotao>
-          <LinkBotao para="/fitness/exercicios" cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
-          <LinkBotao para="/fitness/plataformas" cor="secundario">Plataformas</LinkBotao>
         </div>
       </div>
       <p className="subtitulo">A preparação física de cada cão.</p>
@@ -81,7 +79,7 @@ export default function Fitness() {
         {recentes === null ? <Carregando /> : recentes.filter((s) => !filtro || s.cao_id === filtro).length === 0 ? (
           <Vazio titulo="Ainda sem sessões de fitness" texto="Registe a primeira em Registar hoje, ou planeie na semana de cada cão." />
         ) : (
-          <div className="lista-treinos">{recentes.filter((s) => !filtro || s.cao_id === filtro).slice(0, 10).map((s) => <ResumoFitness key={s.id} s={s} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao={!filtro} />)}</div>
+          <div className="lista-treinos">{recentes.filter((s) => !filtro || s.cao_id === filtro).slice(0, 10).map((s) => <ResumoFitness key={s.id} s={s} mostrarTipo={false} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao={!filtro} />)}</div>
         )}
       </section>
     </div>

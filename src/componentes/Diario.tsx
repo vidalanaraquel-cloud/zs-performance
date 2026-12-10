@@ -54,7 +54,8 @@ export function NomesCaes({ ids, caes }: { ids: string[]; caes: Cao[] }) {
 export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, classe = '', cancelado = false, planeado = false, texto, fim }: {
   para: string; caoIds: string[]; caes: Cao[]; etiqueta: string; classeEtiqueta: string; classe?: string; cancelado?: boolean; planeado?: boolean; texto: ReactNode; fim?: ReactNode
 }) {
-  if (planeado && !cancelado) fim = <span className="marca-planeado">planeado</span>
+  // Planeado vê-se pela caixa tracejada; não é preciso escrever "planeado".
+  if (planeado && !cancelado) fim = undefined
   return (
     <Link to={para} className={`linha-diario ${classe} ${cancelado ? 'cancelada' : ''} ${planeado ? 'planeada' : ''}`}>
       <NomesCaes ids={caoIds} caes={caes} />

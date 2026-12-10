@@ -38,9 +38,9 @@ export default function GridsTreinos() {
   const ultimo = (exId: string) => (treinos ?? []).find((t) => t.exercicio_id === exId && t.estado === 'realizado' && (!filtro || t.cao_id === filtro))?.data
 
   return (
-    <div className="pagina estreita">
+    <div className="pagina estreita tema-grids">
       <div className="cabecalho-pagina">
-        <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
+        <h1 className="titulo-pagina titulo-agility">Agility</h1>
       </div>
       <SeparadoresAgility atual="grids" cao={filtro} />
       {caes && <FiltroCaes caes={caes} atual={filtro} aoMudar={setFiltro} />}

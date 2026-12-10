@@ -10,7 +10,7 @@ import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../co
 import { ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { SecaoSaude } from '../componentes/Saude'
-import { IcCalendario, IcDiario, IcEditar, IcFitness, IcMais, IcTrofeu, IcVoltar } from '../componentes/Icones'
+import { IcCalendario, IcDiario, IcEditar, IcVoltar } from '../componentes/Icones'
 
 export default function CaoPerfil() {
   const { id } = useParams()
@@ -73,14 +73,6 @@ export default function CaoPerfil() {
       </div>
 
       <div className="grelha-atalhos">
-        <Link to={`/agility/treino/novo?cao=${cao.id}&data=${hoje}&estado=realizado`} className="cartao atalho">
-          <span className="atalho-icone"><IcMais /></span>
-          <span><strong>Registar treino de hoje</strong><span className="detalhe">Agility, descanso ou trilho</span></span>
-        </Link>
-        <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${hoje}&estado=realizado`} className="cartao atalho atalho-fitness">
-          <span className="atalho-icone"><IcFitness /></span>
-          <span><strong>Registar fitness de hoje</strong><span className="detalhe">Preparação física</span></span>
-        </Link>
         <Link to={`/calendario?cao=${cao.id}`} className="cartao atalho">
           <span className="atalho-icone"><IcCalendario /></span>
           <span><strong>Semana</strong>
@@ -90,10 +82,6 @@ export default function CaoPerfil() {
         <Link to={`/agility/diario?cao=${cao.id}`} className="cartao atalho">
           <span className="atalho-icone"><IcDiario /></span>
           <span><strong>Diário de treinos</strong><span className="detalhe">Consultar treinos anteriores</span></span>
-        </Link>
-        <Link to={`/provas?cao=${cao.id}`} className="cartao atalho">
-          <span className="atalho-icone"><IcTrofeu /></span>
-          <span><strong>Provas</strong><span className="detalhe">{proximas.length ? `Próxima: ${formatarData(proximas[0].data)}` : 'Provas e resultados'}</span></span>
         </Link>
       </div>
 
@@ -128,7 +116,7 @@ export default function CaoPerfil() {
           <Link to={`/fitness?cao=${cao.id}`} className="link">Abrir Fitness</Link>
         </div>
         {!fitness ? <Carregando /> : fitness.length === 0 ? <Vazio titulo={`Ainda sem fitness registado para ${cao.nome}`} /> : (
-          <div className="lista-treinos">{fitness.map((f) => <ResumoFitness key={f.id} s={f} />)}</div>
+          <div className="lista-treinos">{fitness.map((f) => <ResumoFitness key={f.id} s={f} mostrarTipo={false} />)}</div>
         )}
       </section>
 
@@ -146,12 +134,6 @@ export default function CaoPerfil() {
         )}
       </section>
 
-      <div className="grelha-reservada">
-        <div className="cartao reservado">
-          <h3>Evolução</h3>
-          <p className="detalhe">Chega na etapa 6.</p>
-        </div>
-      </div>
     </div>
   )
 }

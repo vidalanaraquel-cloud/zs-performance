@@ -103,7 +103,7 @@ export default function GridsTreinoForm() {
   }
 
   return (
-    <div className="pagina estreita">
+    <div className="pagina estreita tema-grids">
       <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
       <h1 className="titulo-pagina cor-texto-agility">{futuro ? 'Planear Grids' : 'Treino de Grids'}</h1>
       {params.has('ajustar') && id && <AvisoAjustar nome={cao?.nome} />}
