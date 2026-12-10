@@ -939,3 +939,4 @@ a.chip { text-decoration: none; }
 .tema-provas .barras-fundo span { background: var(--prova); }
 .aviso-cansado { background: var(--descanso-claro); border-color: #cbd5e1; border-left-color: var(--descanso); }
 .aviso-cansado h2 { color: #334155; }
+.esquecido-agility:not(:empty) { margin: 16px 0 4px; }
