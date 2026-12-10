@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { hojeISO, somarDias } from './datas'
+import { diasEntre, ZONAS, zonasDe } from './evolucao'
+import type { ExercicioFitness, ModeloFitness } from './tipos'
+
+/**
+ * "Há mais tempo sem treinar" no Fitness: para cada cão, há quantos dias trabalhou
+ * cada parte do corpo (Core, Parte traseira…) e cada exercício. Serve para sugerir
+ * o que treinar a seguir, para não treinar sempre o mesmo.
+ */
+
+/** A partir de quantos dias uma parte do corpo fica a laranja (em atraso). */
+export const DIAS_ATRASO = 7
+
+export type ZonaAtraso = { nome: string; dias: number | null }
+export type AtrasoCao = {
+  /** Partes do corpo, da que está há mais tempo sem treinar para a mais recente (nunca = primeiro). */
+  zonas: ZonaAtraso[]
+  /** Última data de cada exercício (id → data). */
+  ultimoExercicio: Map<string, string>
+  /** Última data de cada treino do programa (id → data). */
+  ultimoModelo: Map<string, string>
+  temFitness: boolean
+}
+
+type Linha = { exercicio_id: string | null }
+type Sessao = { cao_id: string; data: string; modelo_id: string | null; sessao_fitness_linhas: Linha[] | null }
+
+/** Calcula o atraso de um cão a partir das sessões feitas (as mais recentes primeiro). */
+export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: ExercicioFitness[], hoje: string): AtrasoCao {
+  const zonasEx = new Map(exercicios.map((e) => [e.id, zonasDe(e.o_que_trabalha)]))
+  const ultimaZona = new Map<string, string>()
+  const ultimoExercicio = new Map<string, string>()
+  const ultimoModelo = new Map<string, string>()
+  let temFitness = false
+  for (const s of sessoes) {
+    if (s.cao_id !== caoId) continue
+    temFitness = true
+    if (s.modelo_id && !ultimoModelo.has(s.modelo_id)) ultimoModelo.set(s.modelo_id, s.data)
+    for (const l of s.sessao_fitness_linhas ?? []) {
+      if (!l.exercicio_id) continue
+      if (!ultimoExercicio.has(l.exercicio_id)) ultimoExercicio.set(l.exercicio_id, s.data)
+      for (const z of zonasEx.get(l.exercicio_id) ?? []) if (!ultimaZona.has(z)) ultimaZona.set(z, s.data)
+    }
+  }
+  const zonas = ZONAS.map((z) => {
+    const d = ultimaZona.get(z.nome)
+    return { nome: z.nome, dias: d ? diasEntre(d, hoje) : null }
+  }).sort((a, b) => (b.dias ?? Infinity) - (a.dias ?? Infinity))
+  return { zonas, ultimoExercicio, ultimoModelo, temFitness }
+}
+
+/** Junta vários cães (registo para os dois): conta o que está há mais tempo em qualquer um deles. */
+export function juntarAtrasos(lista: AtrasoCao[]): AtrasoCao | null {
+  if (lista.length === 0) return null
+  if (lista.length === 1) return lista[0]
+  const mais = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.max(a, b))
+  const zonas = lista[0].zonas.map((z) => ({ nome: z.nome, dias: lista.reduce<number | null>((m, a) => mais(m, a.zonas.find((x) => x.nome === z.nome)?.dias ?? null), z.dias) }))
+    .sort((a, b) => (b.dias ?? Infinity) - (a.dias ?? Infinity))
+  const maisAntigo = (mapas: Map<string, string>[]) => {
+    const r = new Map<string, string>()
+    const ids = new Set(mapas.flatMap((m) => [...m.keys()]))
+    // Só conta como "feito" se todos os cães o fizeram; a data é a mais antiga
+    for (const id of ids) if (mapas.every((m) => m.has(id))) r.set(id, mapas.map((m) => m.get(id)!).sort()[0])
+    return r
+  }
+  return { zonas, ultimoExercicio: maisAntigo(lista.map((a) => a.ultimoExercicio)), ultimoModelo: maisAntigo(lista.map((a) => a.ultimoModelo)), temFitness: lista.some((a) => a.temFitness) }
+}
+
+/** As sessões de Fitness feitas nos últimos 6 meses, dos cães pedidos. */
+export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[] | null) {
+  const [sessoes, setSessoes] = useState<Sessao[] | null>(null)
+  const hoje = hojeISO()
+  const chave = [...caoIds].sort().join(',')
+  useEffect(() => {
+    if (!chave) { setSessoes([]); return }
+    let ativo = true
+    supabase.from('sessoes_fitness').select('cao_id, data, modelo_id, sessao_fitness_linhas(exercicio_id)')
+      .in('cao_id', chave.split(',')).eq('estado', 'realizado').neq('categoria', 'descanso')
+      .gte('data', somarDias(hoje, -180)).lte('data', hoje)
+      .order('data', { ascending: false }).order('criado_em', { ascending: false })
+      .then(({ data }) => { if (ativo) setSessoes((data as Sessao[]) ?? []) })
+    return () => { ativo = false }
+  }, [chave, hoje])
+  if (!sessoes || !exercicios) return null
+  return new Map(caoIds.map((id) => [id, calcularAtraso(sessoes, id, exercicios, hoje)]))
+}
+
+/** As partes do corpo a puxar: as 2 que estão há mais tempo, desde que estejam em atraso (ou nunca feitas). */
+export function zonasAPuxar(a: AtrasoCao): ZonaAtraso[] {
+  return a.zonas.filter((z) => z.dias === null || z.dias >= DIAS_ATRASO).slice(0, 2)
+}
+
+/** Exercícios sugeridos: trabalham as partes em atraso e foram feitos há mais tempo (ou nunca). */
+export function sugerirExercicios(a: AtrasoCao, exercicios: ExercicioFitness[], jaEscolhidos: string[], hoje: string, n = 4): { e: ExercicioFitness; zona: string; dias: number | null }[] {
+  const puxar = zonasAPuxar(a)
+  const r: { e: ExercicioFitness; zona: string; dias: number | null }[] = []
+  for (const z of puxar) {
+    const candidatos = exercicios.filter((e) => e.ativo && !jaEscolhidos.includes(e.id) && !r.some((x) => x.e.id === e.id) && zonasDe(e.o_que_trabalha).includes(z.nome))
+      .map((e) => ({ e, zona: z.nome, dias: a.ultimoExercicio.has(e.id) ? diasEntre(a.ultimoExercicio.get(e.id)!, hoje) : null }))
+      // Preferir os que trabalham só esta parte (não "Corpo inteiro"), depois os feitos há mais tempo
+      .sort((x, y) => (y.dias ?? 9999) - (x.dias ?? 9999) || zonasDe(x.e.o_que_trabalha).length - zonasDe(y.e.o_que_trabalha).length)
+    r.push(...candidatos.slice(0, Math.ceil(n / puxar.length)))
+  }
+  return r.slice(0, n)
+}
+
+/** Treinos do programa sugeridos: os que mais trabalham as partes em atraso, feitos há mais tempo (ou nunca). */
+export function sugerirModelos(a: AtrasoCao, modelos: ModeloFitness[], exercicios: ExercicioFitness[], hoje: string, n = 3): ModeloFitness[] {
+  const puxar = zonasAPuxar(a).map((z) => z.nome)
+  if (puxar.length === 0) return []
+  const zonasEx = new Map(exercicios.map((e) => [e.id, zonasDe(e.o_que_trabalha)]))
+  const pontos = (m: ModeloFitness) => (m.fitness_modelo_linhas ?? []).filter((l) => !l.aquecimento)
+    .reduce((t, l) => t + puxar.filter((z) => (l.exercicio_id && zonasEx.get(l.exercicio_id)?.includes(z))).length, 0)
+  const dias = (m: ModeloFitness) => (a.ultimoModelo.has(m.id) ? diasEntre(a.ultimoModelo.get(m.id)!, hoje) : 9999)
+  return modelos.map((m) => ({ m, p: pontos(m), d: dias(m) }))
+    .filter((x) => x.p > 0 && x.d >= DIAS_ATRASO)
+    .sort((x, y) => y.p - x.p || y.d - x.d)
+    .slice(0, n).map((x) => x.m)
+}
+
+/** "há 9 dias", "ainda não" */
+export const textoDias = (dias: number | null) => (dias === null ? 'ainda não treinou' : dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`)
