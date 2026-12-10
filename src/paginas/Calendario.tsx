@@ -156,7 +156,7 @@ function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: 
         <h3>{iso === hoje ? `Hoje · ${dataCurta(iso).split(', ')[1]}` : dataCurta(iso)}</h3>
         <div className="cal-mais">
           <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility" aria-label={futuro ? 'Planear Agility' : 'Registar Agility'}>+ Agility</Link>
-          <Link to={`/agility/grids/novo?${q}`} className="cal-botao agility">+ Grids</Link>
+          <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao agility">+ Grids</Link>
           <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness" aria-label={futuro ? 'Planear Fitness' : 'Registar Fitness'}>+ Fitness</Link>
         </div>
       </div>
