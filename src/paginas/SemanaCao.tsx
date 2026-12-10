@@ -143,7 +143,7 @@ export default function SemanaCao() {
                     {d.iso <= hojeISO()
                       ? <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}&estado=realizado`} className="link" aria-label={`Registar treino em ${d.dia}`}>+ Treino</Link>
                       : <Link to={`/agility/treino/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Planear para ${d.dia}`}>+ Planear</Link>}
-                    <Link to={`/agility/grids/novo?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Grids em ${d.dia}`}>+ Grids</Link>
+                    <Link to={`/agility/grids/novo?cao=${cao.id}&data=${d.iso}&dia=1`} className="link" aria-label={`Grids em ${d.dia}`}>+ Grids</Link>
                     <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${d.iso}`} className="link link-fitness" aria-label={`Fitness em ${d.dia}`}>+ Fitness</Link>
                     <Link to={`/provas/nova?cao=${cao.id}&data=${d.iso}`} className="link" aria-label={`Prova em ${d.dia}`}>+ Prova</Link>
                   </span>

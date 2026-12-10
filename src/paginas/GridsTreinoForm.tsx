@@ -24,10 +24,10 @@ export default function GridsTreinoForm() {
   const [caoIds, setCaoIds] = useState<string[]>([])
   const [data, setData] = useState(params.get('data') ?? hoje)
   const [outroDia, setOutroDia] = useState(false)
-  // Veio de um dia tocado (semana, calendário) ou é um registo antigo de outro dia: mostra só esse dia, com "Mudar"
+  // Veio de um dia tocado na semana ou no calendário (?dia=1) ou é um registo antigo de outro dia: mostra só esse dia, com "Mudar"
   const [diaFixo, setDiaFixo] = useState(() => {
     const d = params.get('data')
-    return !!d && ![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(d)
+    return !!d && (params.has('dia') || ![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(d))
   })
   const [exId, setExId] = useState<string | null>(null)
   const [passo, setPasso] = useState<string | null>(null)
