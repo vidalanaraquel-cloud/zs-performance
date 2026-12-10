@@ -907,8 +907,10 @@ a.chip { text-decoration: none; }
 .cal-vazio-botao:hover { background: #fff; }
 .cal-vazio-acao { color: var(--calendario); font-weight: 600; }
 .cal-vazio-aberto { display: flex; flex-direction: column; gap: 10px; background: #fff; }
-.cal-vazio-op { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cal-vazio-op { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 @media (max-width: 640px) { .cal-vazio-op { grid-template-columns: repeat(2, 1fr); } }
 .cal-botao.prova { background: #fef3c7; color: #92400e; }
+.cal-botao.trilho { background: #ffedd5; color: #b45309; }
+.cal-botao.descanso { background: #ede9fe; color: #6d28d9; border: 0; font-family: inherit; cursor: pointer; }
 .cal-resumo { justify-content: center; margin: 0 0 10px; }
 .cal-botao.grande { justify-content: center; min-height: 48px; font-size: 16px; }

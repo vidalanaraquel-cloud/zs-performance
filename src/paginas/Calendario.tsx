@@ -49,6 +49,7 @@ export default function Calendario() {
 
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [versao, setVersao] = useState(0)
   useEffect(() => {
     let vivo = true
     setDados(null)
@@ -64,7 +65,19 @@ export default function Calendario() {
       setDados({ treinos: (t.data as Treino[]) ?? [], fitness: (f.data as SessaoFitness[]) ?? [], provas: (p.data as Competicao[]) ?? [], grids: (g.data as TreinoGrid[]) ?? [] })
     })
     return () => { vivo = false }
-  }, [de, ate])
+  }, [de, ate, versao])
+
+  // Descanso num toque: grava logo para o cão escolhido (ou para os dois, se "Ambos")
+  async function marcarDescanso(iso: string) {
+    if (!caes || !dados) return
+    const ids = (cao ? [cao] : caes.filter((c) => c.ativo).map((c) => c.id))
+      .filter((id) => !dados.treinos.some((t) => t.cao_id === id && t.data === iso && t.categoria === 'descanso'))
+    if (ids.length === 0) return
+    const estado = iso > hoje ? 'planeado' : 'realizado'
+    const { error } = await supabase.from('treinos_agility').insert(ids.map((cao_id) => ({ cao_id, data: iso, estado, categoria: 'descanso' })))
+    if (error) return setErro(traduzirErro(error))
+    setVersao((v) => v + 1)
+  }
 
   const filtrados = useMemo<Dados | null>(() => dados && {
     treinos: dados.treinos.filter((t) => !cao || t.cao_id === cao),
@@ -135,13 +148,13 @@ export default function Calendario() {
       <Erro mensagem={erro} />
       {!filtrados || !caes ? <Carregando /> : vista === 'semana' ? (
         <div className="cal-semana">
-          {semana.map((d) => <BlocoDia key={d.iso} iso={d.iso} hoje={hoje} cao={cao} linhas={linhasPorDia.get(d.iso)} />)}
+          {semana.map((d) => <BlocoDia key={d.iso} iso={d.iso} hoje={hoje} cao={cao} linhas={linhasPorDia.get(d.iso)} aoDescansar={marcarDescanso} />)}
         </div>
       ) : (
         <>
           <GrelhaMes de={de} ate={ate} mes={inicioMes.slice(0, 7)} hoje={hoje} escolhido={dia} dados={filtrados} caes={caes} aoEscolher={(d) => { mudar({ d }); setTimeout(() => document.querySelector('.cal-dia-escolhido')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} />
           <Legenda caes={caes} />
-          <div className="cal-dia-escolhido"><BlocoDia iso={dia} hoje={hoje} cao={cao} linhas={linhasPorDia.get(dia)} /></div>
+          <div className="cal-dia-escolhido"><BlocoDia iso={dia} hoje={hoje} cao={cao} linhas={linhasPorDia.get(dia)} aoDescansar={marcarDescanso} /></div>
         </>
       )}
     </div>
@@ -149,7 +162,7 @@ export default function Calendario() {
 }
 
 /** Um dia: data, botões grandes para acrescentar, e o que houve / está planeado. */
-function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: string; linhas?: ReactNode[] }) {
+function BlocoDia({ iso, hoje, cao, linhas, aoDescansar }: { iso: string; hoje: string; cao: string; linhas?: ReactNode[]; aoDescansar: (iso: string) => void }) {
   const futuro = iso > hoje
   const estado = futuro ? 'planeado' : 'realizado'
   const q = `data=${iso}&estado=${estado}${cao ? `&cao=${cao}` : ''}`
@@ -165,14 +178,15 @@ function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: 
       </div>
       {linhas && linhas.length > 0
         ? <div className="cartao diario-linhas">{linhas}</div>
-        : <VazioTocavel futuro={futuro} q={q} iso={iso} cao={cao} />}
+        : <VazioTocavel futuro={futuro} q={q} iso={iso} cao={cao} aoDescansar={() => aoDescansar(iso)} />}
     </section>
   )
 }
 
 /** "Nada planeado" / "Nada registado": um toque mostra logo os 3 botões grandes para esse dia. */
-function VazioTocavel({ futuro, q, iso, cao }: { futuro: boolean; q: string; iso: string; cao: string }) {
+function VazioTocavel({ futuro, q, iso, cao, aoDescansar }: { futuro: boolean; q: string; iso: string; cao: string; aoDescansar: () => void }) {
   const [aberto, setAberto] = useState(false)
+  const [aGravar, setAGravar] = useState(false)
   if (!aberto) return (
     <button type="button" className="cal-vazio cal-vazio-botao" onClick={() => setAberto(true)}>
       <span>{futuro ? 'Nada planeado' : 'Nada registado'}</span>
@@ -186,6 +200,8 @@ function VazioTocavel({ futuro, q, iso, cao }: { futuro: boolean; q: string; iso
         <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility grande">Agility</Link>
         <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao agility grande">Grids</Link>
         <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness grande">Fitness</Link>
+        <Link to={`/agility/treino/novo?${q}&categoria=trilho`} className="cal-botao trilho grande">Trilho</Link>
+        <button type="button" className="cal-botao descanso grande" disabled={aGravar} onClick={() => { setAGravar(true); aoDescansar() }}>{aGravar ? 'A gravar…' : 'Descanso'}</button>
         <Link to={`/provas/nova?data=${iso}${cao ? `&cao=${cao}` : ''}`} className="cal-botao prova grande">Prova</Link>
       </div>
     </div>

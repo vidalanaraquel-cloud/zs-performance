@@ -51,7 +51,7 @@ export default function TreinoForm() {
       if (data > hojeISO() && pedido === 'realizado') return 'planeado'
       return pedido
     })(),
-    categoria: 'treino',
+    categoria: (['descanso', 'trilho'].includes(params.get('categoria') ?? '') ? params.get('categoria') : 'treino') as CategoriaSessao,
   })
   // Estrelas e notas de cada escolha (por id da escolha)
   const [comps, setComps] = useState<TreinoCompetencia[]>([])
