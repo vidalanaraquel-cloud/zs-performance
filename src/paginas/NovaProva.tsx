@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { EscolherUmCao } from '../componentes/FiltroCaes'
 import { Escolha, ListaJuizes, grauDoCao, limparJuizes, texto } from '../componentes/Mangas'
 import { TIPOS_PROVA } from '../lib/tipos'
 import { IcVoltar } from '../componentes/Icones'
@@ -50,17 +51,12 @@ export default function NovaProva() {
   }
 
   return (
-    <div className="pagina estreita">
+    <div className="pagina estreita tema-provas">
       <Link to="/provas" className="voltar"><IcVoltar tamanho={18} /> Provas</Link>
       <h1 className="titulo-pagina cor-texto-agility">Nova prova</h1>
       <form className="formulario" onSubmit={guardar}>
         <section className="cartao formulario">
-          <label>Cão *
-            <select required value={caoId} onChange={(e) => setCaoId(e.target.value)}>
-              <option value="" disabled>Escolher…</option>
-              {caes.filter((c) => c.ativo).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
-          </label>
+          <EscolherUmCao caes={caes.filter((c) => c.ativo)} atual={caoId} aoMudar={setCaoId} />
           {cao && (cao.grau_competicao || cao.categoria_competicao) && (
             <p className="detalhe">{[cao.grau_competicao, cao.categoria_competicao].filter(Boolean).join(' · ')} (do perfil de {cao.nome})</p>
           )}

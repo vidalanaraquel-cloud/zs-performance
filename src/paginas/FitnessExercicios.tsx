@@ -9,7 +9,7 @@ export default function FitnessExercicios() {
   if (!lista) return <div className="pagina"><Carregando /></div>
   return (
     <div className="pagina estreita">
-      <Link to="/fitness" className="voltar"><IcVoltar tamanho={18} /> Fitness</Link>
+      <Link to="/fitness/programa" className="voltar"><IcVoltar tamanho={18} /> Programa</Link>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-fitness">Fichas dos exercícios</h1>
         <div className="acoes"><LinkBotao para="/fitness/exercicio/nova" cor="fitness"><IcMais tamanho={18} /> Nova ficha</LinkBotao></div>

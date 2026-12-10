@@ -35,10 +35,19 @@ export function textoManga(m: Manga): string {
 }
 
 export function EtiquetaEstadoCompeticao({ estado, data }: { estado: EstadoCompeticao; data?: string | null }) {
+  if (estado === 'realizada') return null
   return <span className={`etiqueta estado-${estado}`}>{nomeEstadoCompeticao(estado, data)}</span>
 }
 
 export const tituloProva = (c: Competicao) => c.nome || c.local || c.tipo_prova || 'Prova'
+/** Resumo curto para as listas: só o lugar e a qualificação (o resto vê-se ao abrir a prova). */
+export function textoMangaCurto(m: Manga): string {
+  if (m.eliminado) return 'Eliminado'
+  const curto = [m.lugar ? `${m.lugar}.º` : null, m.qualificacao ? NOMES_QUALIFICACAO[m.qualificacao] : null].filter(Boolean).join(' · ')
+  if (curto) return curto
+  const p = penalizacao(m)
+  return p === 0 ? 'Limpo' : p != null ? `${num(p)} de penalização` : ''
+}
 
 /** Linha resumida de uma prova, usada na lista, na semana do cão, no perfil e no Início. */
 export function ResumoCompeticao({ c, cao, mostrarData = true, mostrarCao = false }: { c: Competicao; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean }) {
@@ -59,7 +68,7 @@ export function ResumoCompeticao({ c, cao, mostrarData = true, mostrarCao = fals
       </div>
       {c.estado === 'realizada' && mangas.length > 0 && (
         <ul className="resumo-mangas">
-          {mangas.map((m, i) => <li key={m.id ?? i}><strong>{nomeManga(m)}</strong> {textoManga(m)} <EtiquetaPontos m={m} prova={c} /></li>)}
+          {mangas.map((m, i) => <li key={m.id ?? i}><strong>{nomeManga(m)}</strong> {textoMangaCurto(m)} <EtiquetaPontos m={m} prova={c} /></li>)}
         </ul>
       )}
     </Link>
@@ -94,7 +103,7 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
               {d.estado === 'realizada'
                 ? (d.competicao_mangas ?? []).length
                   ? [...(d.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem).map((m, i) => (
-                    <span key={m.id ?? i}>{i > 0 && ' · '}{nomeManga(m)}: {textoManga(m) || '—'} <EtiquetaPontos m={m} prova={d} /></span>
+                    <span key={m.id ?? i}>{i > 0 && ' · '}{nomeManga(m)}: {textoMangaCurto(m) || '—'} <EtiquetaPontos m={m} prova={d} /></span>
                   ))
                   : 'Realizada'
                 : nomeEstadoCompeticao(d.estado, d.data)}

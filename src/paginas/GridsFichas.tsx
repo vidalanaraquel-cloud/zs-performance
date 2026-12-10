@@ -31,7 +31,7 @@ export default function GridsFichas() {
   const ativos = (exercicios ?? []).filter((e) => e.ativo)
 
   return (
-    <div className="pagina estreita">
+    <div className="pagina estreita tema-grids">
       <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">Fichas dos exercícios</h1>

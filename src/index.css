@@ -1,7 +1,13 @@
 :root {
   --agility: #0f766e; --agility-escuro: #115e59; --agility-claro: #ccfbf1;
-  --fitness: #f26b4f; --fitness-escuro: #d9512f; --fitness-claro: #ffe4dc;
-  --evolucao: #7c3aed; --evolucao-claro: #ede9fe;
+  --fitness: #db2777; --fitness-escuro: #be185d; --fitness-claro: #fce7f3;
+  --evolucao: #3730a3; --evolucao-claro: #e0e7ff;
+  /* Uma cor fixa por tipo (10/12). Nenhum tipo é verde nem laranja: são as cores do Zybú e do Otto. */
+  --cor-agility: #0f766e; --cor-agility-escuro: #115e59;
+  --grids: #7c3aed; --grids-escuro: #6d28d9; --grids-claro: #ede9fe;
+  --prova: #ca8a04; --prova-escuro: #a16207; --prova-texto: #854d0e; --prova-claro: #fef9c3;
+  --trilho: #78350f; --trilho-claro: #f5ebe0;
+  --descanso: #64748b; --descanso-escuro: #475569; --descanso-claro: #f1f5f9;
   --calendario: #2563eb; --calendario-claro: #dbeafe;
   --inicio: #0f172a;
   --fundo: #f5f6f4; --superficie: #ffffff; --texto: #0f172a; --suave: #64748b; --linha: #e5e7eb;
@@ -238,13 +244,13 @@ textarea { resize: vertical; }
 .sub-escolhas input { padding: 8px 10px; font-size: 15px; background: #fff; }
 .sub-titulo { font-size: 13px; font-weight: 700; color: var(--agility-escuro); }
 .segmentos .cat-treino.ativo { color: var(--agility); }
-.segmentos .cat-descanso.ativo { color: #6d28d9; }
-.segmentos .cat-trilho.ativo { color: #b45309; }
-.etiqueta-descanso { background: #ede9fe; color: #6d28d9; }
+.segmentos .cat-descanso.ativo { color: var(--descanso-escuro); }
+.segmentos .cat-trilho.ativo { color: var(--trilho); }
+.etiqueta-descanso { background: var(--descanso-claro); color: var(--descanso-escuro); }
 .etiqueta-treinador { background: #e0e7ff; color: #3730a3; }
 .com-treinador { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .com-treinador input { flex: 1 1 200px; }
-.etiqueta-trilho { background: #fef3c7; color: #92400e; }
+.etiqueta-trilho { background: var(--trilho-claro); color: var(--trilho); }
 .resumo-treino.descanso { border-left-style: dashed; }
 .caixa.nadou { flex-direction: row !important; align-items: center; gap: 10px; align-self: end; padding-bottom: 12px; }
 .caixa.nadou input { width: 22px; height: 22px; accent-color: var(--agility); }
@@ -352,9 +358,9 @@ textarea { resize: vertical; }
 .segmentos .seg-inscrita.ativo { color: #92400e; }
 .segmentos .seg-realizada.ativo { color: #166534; }
 .segmentos .seg-cancelada.ativo { color: var(--texto); }
-.resumo-competicao { background: #fffbeb; }
-.resumo-competicao:hover { background: #fef3c7; }
-.icone-prova { display: inline-flex; color: #b45309; }
+.resumo-competicao { background: #fefce8; }
+.resumo-competicao:hover { background: var(--prova-claro); }
+.icone-prova { display: inline-flex; color: var(--prova); }
 .resumo-mangas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: #334155; }
 .resumo-mangas strong { margin-right: 4px; }
 .cartao-manga { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--linha); border-radius: 12px; background: #fcfcfd; }
@@ -414,16 +420,16 @@ textarea { resize: vertical; }
 .botao-fitness { background: var(--fitness); color: #fff; }
 .botao-fitness:hover:not(:disabled) { background: var(--fitness-escuro); }
 .etiqueta-fitness { background: var(--fitness-claro); color: var(--fitness-escuro); }
-.resumo-treino.fitness { background: #fff7f4; }
+.resumo-treino.fitness { background: #fdf2f8; }
 .resumo-treino.fitness:hover { background: var(--fitness-claro); }
 .resumo-treino.fitness.descanso { border-left-style: dashed; }
 .segmentos .catf-treino.ativo { color: var(--fitness-escuro); }
 .segmentos .catf-tecnica.ativo { color: #0369a1; }
-.segmentos .catf-descanso.ativo { color: #6d28d9; }
+.segmentos .catf-descanso.ativo { color: var(--descanso-escuro); }
 .link-fitness { color: var(--fitness-escuro); }
 .dia-ponto.fitness { border-radius: 2px; }
 .linhas-fitness { display: flex; flex-direction: column; gap: 8px; }
-.linha-fitness { padding: 10px 12px; border-radius: 10px; background: #fff7f4; border: 1px solid var(--fitness-claro); }
+.linha-fitness { padding: 10px 12px; border-radius: 10px; background: #fdf2f8; border: 1px solid var(--fitness-claro); }
 .linha-fitness-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .nome-exercicio { flex: 1; min-width: 160px; text-align: left; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--texto); cursor: pointer; }
 .ver-ficha { font-weight: 400; font-size: .82em; color: var(--fitness-escuro); text-decoration: underline; margin-left: 4px; }
@@ -437,7 +443,7 @@ textarea { resize: vertical; }
 .semana-programa { margin-bottom: 14px; border-top: 4px solid var(--fitness); }
 .semana-programa h3 { margin: 0 0 10px; color: var(--fitness-escuro); }
 .grelha-treinos-programa { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.treino-programa { background: #fff7f4; border-radius: 10px; padding: 10px 12px; }
+.treino-programa { background: #fdf2f8; border-radius: 10px; padding: 10px 12px; }
 .treino-programa ul { margin: 6px 0 0; padding-left: 18px; }
 .treino-programa li { margin: 3px 0; }
 .lista-fichas { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
@@ -598,7 +604,7 @@ a.chip { text-decoration: none; }
 .filtro-calendario .chip.ativo { background: var(--calendario); border-color: var(--calendario); color: #fff; }
 .linha-diario.planeada { background: #f8fafc; }
 .marca-planeado { font-size: 12px; color: #075985; background: #e0f2fe; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
-.etiqueta-prova { background: #fef3c7; color: #92400e; }
+.etiqueta-prova { background: var(--prova-claro); color: var(--prova-texto); }
 .cal-topo { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .cal-topo .filtros-caes { margin-bottom: 0; }
 .cal-topo .chip { padding: 10px 18px; font-size: 15px; }
@@ -655,7 +661,7 @@ a.chip { text-decoration: none; }
 .cal-marcas { max-width: 54px; align-items: center; }
 
 /* ---------- Aviso: dias sem Fitness ---------- */
-.aviso-fitness { background: #fff7ed; border: 1px solid #fdba74; border-left: 5px solid var(--fitness); border-radius: var(--raio); padding: 14px 16px; margin: 0; box-shadow: var(--sombra); }
+.aviso-fitness { background: #fdf2f8; border: 1px solid #fbcfe8; border-left: 5px solid var(--fitness); border-radius: var(--raio); padding: 14px 16px; margin: 0; box-shadow: var(--sombra); }
 .aviso-fitness h2 { font-size: 17px; color: var(--fitness-escuro); margin-bottom: 10px; }
 .aviso-fitness-linhas { display: flex; flex-direction: column; gap: 10px; }
 .aviso-fitness-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 12px; padding: 10px 12px; }
@@ -700,7 +706,7 @@ a.chip { text-decoration: none; }
 .aviso-esquecido-mais { margin-top: 10px; min-height: 40px; }
 
 /* ---------- Provas no menu + Saúde ---------- */
-:root { --provas: #b45309; }
+:root { --provas: var(--prova-escuro); }
 .cor-texto-provas { color: var(--provas); }
 .nav-item.active.cor-provas { color: var(--provas); }
 @media (max-width: 860px) {
@@ -740,7 +746,7 @@ a.chip { text-decoration: none; }
 .grids-biblioteca h3 { font-size: 15px; color: var(--suave); margin-bottom: 4px; }
 .grids-biblioteca-linha { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--linha); }
 .grids-biblioteca-linha strong { font-size: 16px; }
-.grids-esquema { margin-top: 8px; font-size: 14px; color: var(--agility-escuro); font-weight: 600; }
+.grids-esquema { margin-top: 8px; font-size: 14px; color: var(--grids-escuro); font-weight: 600; }
 /* Evolução por cão */
 .bloco-cao { border-left: 5px solid; padding: 4px 0 6px 12px; display: flex; flex-direction: column; gap: 8px; }
 .bloco-cao + .bloco-cao { margin-top: 10px; }
@@ -750,7 +756,7 @@ a.chip { text-decoration: none; }
 .tabela-caes th { text-align: right; font-size: 16px; font-weight: 800; padding: 6px 8px; }
 .tabela-caes td { padding: 9px 8px; border-top: 1px solid var(--linha); color: var(--suave); }
 .tabela-caes td + td { text-align: right; color: var(--texto); font-size: 17px; }
-.etiqueta-grids { background: #ccfbf1; color: #115e59; }
+.etiqueta-grids { background: var(--grids-claro); color: var(--grids-escuro); }
 .resumo-treino.grids .resumo-topo { align-items: center; }
 .saude-toque { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
 .saude-item.saude-sem { border-left-color: #cbd5e1; }
@@ -851,7 +857,7 @@ a.chip { text-decoration: none; }
 .quadro-atraso li.atrasada { background: #fff1e6; font-weight: 600; }
 .quadro-atraso li.atrasada .quadro-atraso-dias { color: #b45309; }
 .quadro-atraso-dias { color: var(--suave); white-space: nowrap; }
-.sugestoes-fitness { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #fff7f4; border: 1px dashed var(--fitness); }
+.sugestoes-fitness { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #fdf2f8; border: 1px dashed var(--fitness); }
 .sugestoes-fitness p { margin: 0; font-size: 14px; }
 .sugestoes-fitness .chip { text-align: left; font-size: 15px; padding: 10px 14px; border-color: var(--fitness); color: var(--fitness-escuro); }
 .sugestoes-fitness .chip small { display: block; font-weight: 400; color: var(--suave); font-size: 12px; }
@@ -909,8 +915,28 @@ a.chip { text-decoration: none; }
 .cal-vazio-aberto { display: flex; flex-direction: column; gap: 10px; background: #fff; }
 .cal-vazio-op { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 @media (max-width: 640px) { .cal-vazio-op { grid-template-columns: repeat(2, 1fr); } }
-.cal-botao.prova { background: #fef3c7; color: #92400e; }
-.cal-botao.trilho { background: #ffedd5; color: #b45309; }
-.cal-botao.descanso { background: #ede9fe; color: #6d28d9; border: 0; font-family: inherit; cursor: pointer; }
+.cal-botao.prova { background: var(--prova-claro); color: var(--prova-texto); }
+.cal-botao.trilho { background: var(--trilho-claro); color: var(--trilho); }
+.cal-botao.descanso { background: var(--descanso-claro); color: var(--descanso-escuro); border: 0; font-family: inherit; cursor: pointer; }
 .cal-resumo { justify-content: center; margin: 0 0 10px; }
 .cal-botao.grande { justify-content: center; min-height: 48px; font-size: 16px; }
+
+/* ---------- Uma cor por tipo (10/12) ---------- */
+/* Páginas de Grids e de Provas: tudo o que usa a cor principal passa a roxo / dourado. */
+.tema-grids { --agility: var(--grids); --agility-escuro: var(--grids-escuro); --agility-claro: var(--grids-claro); }
+.tema-provas { --agility: var(--prova-escuro); --agility-escuro: var(--prova-texto); --agility-claro: var(--prova-claro); }
+.titulo-agility { color: var(--cor-agility) !important; }
+.separadores-agility a { --agility: var(--cor-agility); --agility-escuro: var(--cor-agility-escuro); }
+.separadores-agility a.sep-grids { --agility: var(--grids); --agility-escuro: var(--grids-escuro); }
+.separadores-agility a.sep-grids:hover { background: var(--grids-claro); }
+.botao-grids { background: var(--grids); color: #fff; }
+.botao-grids:hover:not(:disabled) { background: var(--grids-escuro); }
+.cal-botao.grids { background: var(--grids-claro); color: var(--grids-escuro); }
+.cal-mais-botao { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--calendario-claro); color: var(--calendario); font-size: 26px; line-height: 1; font-weight: 600; cursor: pointer; flex: none; }
+.cal-mais-botao.aberto { background: var(--calendario); color: #fff; }
+.cal-mais-op { margin-bottom: 8px; }
+.programa-atalhos { margin: 4px 0 16px; flex-wrap: wrap; }
+.tema-provas .barras-fundo span { background: var(--prova); }
+.aviso-cansado { background: var(--descanso-claro); border-color: #cbd5e1; border-left-color: var(--descanso); }
+.aviso-cansado h2 { color: #334155; }
+.esquecido-agility:not(:empty) { margin: 16px 0 4px; }

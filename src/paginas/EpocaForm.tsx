@@ -56,7 +56,7 @@ export default function EpocaForm() {
   }
 
   return (
-    <div className="pagina estreita">
+    <div className="pagina estreita tema-provas">
       <Link to={id ? `/provas/epoca/${id}` : '/provas'} className="voltar"><IcVoltar tamanho={18} /> {id ? 'Época' : 'Provas'}</Link>
       <h1 className="titulo-pagina cor-texto-agility">{id ? 'Mudar época' : 'Nova época'}</h1>
       {!f ? <Carregando /> : (

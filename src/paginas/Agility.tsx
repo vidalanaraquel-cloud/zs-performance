@@ -8,7 +8,8 @@ import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoTreino } from '../componentes/Treinos'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
-import { IcDiario, IcMais } from '../componentes/Icones'
+import { IcMais } from '../componentes/Icones'
+import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
 
 export default function Agility() {
   const caes = useCaes(true)
@@ -54,11 +55,6 @@ export default function Agility() {
     <div className="pagina">
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
-        {caes.length > 0 && (
-          <div className="acoes">
-            <LinkBotao para={`/agility/diario${sufixo}`} cor="secundario"><IcDiario tamanho={18} /> Diário</LinkBotao>
-          </div>
-        )}
       </div>
 
       <SeparadoresAgility atual="treinos" cao={filtro} />
@@ -87,6 +83,9 @@ export default function Agility() {
               )
             })}
           </div>
+
+          {/* Há muito tempo sem treinar: aqui, onde a Ana vê e planeia (saiu da A Team a pedido dela). */}
+          <div className="esquecido-agility"><AvisoTreinoEsquecido key={filtro} caes={caes.filter((c) => !filtro || c.id === filtro)} /></div>
 
           <section className="secao">
             <div className="cabecalho-secao">

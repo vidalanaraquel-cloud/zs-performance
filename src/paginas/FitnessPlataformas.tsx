@@ -35,7 +35,7 @@ export default function FitnessPlataformas() {
   if (!lista) return <div className="pagina"><Carregando /></div>
   return (
     <div className="pagina estreita">
-      <Link to="/fitness" className="voltar"><IcVoltar tamanho={18} /> Fitness</Link>
+      <Link to="/fitness/programa" className="voltar"><IcVoltar tamanho={18} /> Programa</Link>
       <h1 className="titulo-pagina cor-texto-fitness">Plataformas</h1>
       <p className="subtitulo">Aparecem debaixo de cada exercício para escolheres as que usaste. Para mudar um nome, escreve e sai da caixa (guarda sozinho).</p>
       <Erro mensagem={erro} />

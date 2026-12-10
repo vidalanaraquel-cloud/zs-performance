@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
-import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
+import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
@@ -323,11 +323,7 @@ export default function TreinoForm() {
         <section className="cartao formulario" hidden={rapido && Boolean(t.id) && t.estado !== 'cancelado'}>
           <div className="duas-colunas">
             {t.id ? (
-              <label>Cão *
-                <select required value={t.cao_id} onChange={(e) => mudar('cao_id', e.target.value)}>
-                  {caes.filter((c) => c.ativo || c.id === t.cao_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-                </select>
-              </label>
+              <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === t.cao_id)} atual={t.cao_id} aoMudar={(id) => mudar('cao_id', id)} />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} />}
             <label>Data *
               <input type="date" required value={t.data} onChange={(e) => mudarData(e.target.value)} />

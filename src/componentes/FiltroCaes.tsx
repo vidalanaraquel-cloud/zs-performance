@@ -41,6 +41,20 @@ export function EscolherCaes({ caes, escolhidos, aoMudar, cor = 'agility' }: { c
   )
 }
 
+/** Escolher um só cão com botões (um toque), em vez de uma lista. */
+export function EscolherUmCao({ caes, atual, aoMudar, cor = 'agility', titulo = 'Cão *' }: { caes: Cao[]; atual: string; aoMudar: (id: string) => void; cor?: string; titulo?: string }) {
+  return (
+    <fieldset className={`escolher-caes filtro-${cor}`}>
+      <legend>{titulo}</legend>
+      <div className="chips" role="radiogroup" aria-label="Cão">
+        {caes.map((c) => (
+          <button type="button" key={c.id} role="radio" aria-checked={atual === c.id} className={`chip ${atual === c.id ? 'ativo' : ''}`} onClick={() => aoMudar(c.id)}>{c.nome}</button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 /** Ordem inicial: o cão de onde se veio primeiro, depois os outros ativos. */
 export function caesIniciais(caes: Cao[], primeiro: string | null): string[] {
   const ativos = caes.filter((c) => c.ativo).map((c) => c.id)

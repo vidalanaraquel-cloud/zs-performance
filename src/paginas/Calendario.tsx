@@ -166,17 +166,18 @@ function BlocoDia({ iso, hoje, cao, linhas, aoDescansar }: { iso: string; hoje: 
   const futuro = iso > hoje
   const estado = futuro ? 'planeado' : 'realizado'
   const q = `data=${iso}&estado=${estado}${cao ? `&cao=${cao}` : ''}`
+  const temLinhas = !!linhas && linhas.length > 0
+  const [aberto, setAberto] = useState(false)
   return (
     <section data-dia={iso} className={`cal-dia ${iso === hoje ? 'e-hoje' : ''} ${iso < hoje ? 'passado' : ''}`}>
       <div className="cal-dia-topo">
         <h3>{iso === hoje ? `Hoje · ${dataCurta(iso).split(', ')[1]}` : dataCurta(iso)}</h3>
-        <div className="cal-mais">
-          <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility" aria-label={futuro ? 'Planear Agility' : 'Registar Agility'}>+ Agility</Link>
-          <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao agility">+ Grids</Link>
-          <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness" aria-label={futuro ? 'Planear Fitness' : 'Registar Fitness'}>+ Fitness</Link>
-        </div>
+        {temLinhas && (
+          <button type="button" className={`cal-mais-botao ${aberto ? 'aberto' : ''}`} aria-expanded={aberto} aria-label={futuro ? 'Planear mais' : 'Registar mais'} onClick={() => setAberto(!aberto)}>{aberto ? '×' : '+'}</button>
+        )}
       </div>
-      {linhas && linhas.length > 0
+      {temLinhas && aberto && <div className="cal-vazio cal-vazio-aberto cal-mais-op"><OpcoesDia futuro={futuro} q={q} iso={iso} cao={cao} aoDescansar={() => aoDescansar(iso)} /></div>}
+      {temLinhas
         ? <div className="cartao diario-linhas">{linhas}</div>
         : <VazioTocavel futuro={futuro} q={q} iso={iso} cao={cao} aoDescansar={() => aoDescansar(iso)} />}
     </section>
@@ -186,25 +187,30 @@ function BlocoDia({ iso, hoje, cao, linhas, aoDescansar }: { iso: string; hoje: 
 /** "Nada planeado" / "Nada registado": um toque mostra logo os 3 botões grandes para esse dia. */
 function VazioTocavel({ futuro, q, iso, cao, aoDescansar }: { futuro: boolean; q: string; iso: string; cao: string; aoDescansar: () => void }) {
   const [aberto, setAberto] = useState(false)
-  const [aGravar, setAGravar] = useState(false)
   if (!aberto) return (
     <button type="button" className="cal-vazio cal-vazio-botao" onClick={() => setAberto(true)}>
       <span>{futuro ? 'Nada planeado' : 'Nada registado'}</span>
       <span className="cal-vazio-acao">{futuro ? '+ Planear' : '+ Registar'}</span>
     </button>
   )
+  return <div className="cal-vazio cal-vazio-aberto"><OpcoesDia futuro={futuro} q={q} iso={iso} cao={cao} aoDescansar={aoDescansar} /></div>
+}
+
+/** As 6 escolhas de um dia: Agility, Grids, Fitness, Trilho, Descanso e Prova. */
+function OpcoesDia({ futuro, q, iso, cao, aoDescansar }: { futuro: boolean; q: string; iso: string; cao: string; aoDescansar: () => void }) {
+  const [aGravar, setAGravar] = useState(false)
   return (
-    <div className="cal-vazio cal-vazio-aberto">
+    <>
       <span className="detalhe">{futuro ? 'Planear o quê?' : 'Registar o quê?'}</span>
       <div className="cal-vazio-op">
         <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility grande">Agility</Link>
-        <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao agility grande">Grids</Link>
+        <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao grids grande">Grids</Link>
         <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness grande">Fitness</Link>
         <Link to={`/agility/treino/novo?${q}&categoria=trilho`} className="cal-botao trilho grande">Trilho</Link>
         <button type="button" className="cal-botao descanso grande" disabled={aGravar} onClick={() => { setAGravar(true); aoDescansar() }}>{aGravar ? 'A gravar…' : 'Descanso'}</button>
         <Link to={`/provas/nova?data=${iso}${cao ? `&cao=${cao}` : ''}`} className="cal-botao prova grande">Prova</Link>
       </div>
-    </div>
+    </>
   )
 }
 

@@ -173,7 +173,7 @@ export default function ProvaEvento() {
   const graus = [dias[0]?.linha.grau ? `Grau ${dias[0].linha.grau}` : null, dias[0]?.linha.categoria].filter(Boolean).join(' · ')
 
   return (
-    <div className="pagina estreita">
+    <div className="pagina estreita tema-provas">
       <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> Competições{cao ? ` de ${cao.nome}` : ''}</Link>
       <h1 className="titulo-pagina cor-texto-agility">{comum.nome || 'Prova'}</h1>
       <p className="subtitulo">{[cao?.nome, graus].filter(Boolean).join(' · ')}</p>
