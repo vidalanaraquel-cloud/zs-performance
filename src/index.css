@@ -774,3 +774,35 @@ a.chip { text-decoration: none; }
 .paises-provas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .paises-provas span { flex: 0 1 auto; white-space: nowrap; background: var(--fundo); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
 .paises-provas strong { font-size: 18px; margin: 0 2px; }
+
+/* Pontos do campeonato (Evolução) */
+.pontos-campeonato .pc-grau { color: var(--suave); font-weight: 600; font-size: 15px; }
+.pc-linha { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.pc-linha-topo { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+.pc-criterio { margin-top: 12px; }
+.pc-criterio-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pc-criterio-topo h4 { margin: 0; font-size: 16px; }
+.pc-estado { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+.pc-estado.ok { background: #dcfce7; color: #166534; }
+.pc-estado.falta { background: #fef3c7; color: #92400e; }
+.pc-tabela { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 2px; }
+.pc-tabela th { font-weight: 600; color: var(--suave); text-align: center; padding: 2px 4px; }
+.pc-tabela td { padding: 4px; text-align: center; }
+.pc-tabela td:first-child, .pc-tabela th:first-child { text-align: left; }
+.pc-tabela td:last-child { white-space: nowrap; }
+
+/* Aviso: pontos para subir de grau / comunicar pontos de Espanha (A Team) */
+.aviso-grau { background: #f0fdf4; border: 1px solid #86efac; border-left: 5px solid #16a34a; border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 8px; }
+.aviso-grau.espanha { background: #fffbeb; border-color: #fcd34d; }
+.aviso-grau h2 { font-size: 17px; margin: 0; }
+.aviso-grau p { margin: 0; font-size: 15px; }
+.aviso-grau .acoes { display: flex; gap: 10px; align-items: center; }
+.aviso-grau .acoes .botao { flex: 1; min-height: 44px; }
+
+/* Aviso: datas que coincidem (Nova prova) */
+.aviso-datas { background: #fef3c7; color: #92400e; border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.aviso-datas ul { margin: 0; padding-left: 18px; }
+
+/* Regras do campeonato */
+.grelha-regras { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 420px) { .grelha-regras { grid-template-columns: 1fr; } }

@@ -7,7 +7,8 @@ import { formatarData, hojeISO } from '../lib/datas'
 import { DIAS_ESQUECIDO_AGILITY, DIAS_ESQUECIDO_FITNESS, ZONAS, diasEntre, epocaAtual, folhasAtivas, haQuanto, mesAtual, zonasDe } from '../lib/evolucao'
 import type { Cao, Competicao, Epoca, ExercicioFitness, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
-import { PaisesProvas, QuadroPontos, contarProvas, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
+import { SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
+import { PontosCampeonato } from '../componentes/PontosCampeonato'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 
 const virgula = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
@@ -70,22 +71,6 @@ export default function Evolucao() {
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
   const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Descansos'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média'], ['cancelados', 'Cancelados']]
-
-  // ---------- 3. Provas da época (por cão) ----------
-  const provasDe = (cao: Cao) => {
-    const ps = provas.filter((p) => p.cao_id === cao.id && p.estado === 'realizada' && p.data >= epoca.inicio && p.data <= epoca.fim)
-    const mangas = ps.flatMap((p) => p.competicao_mangas ?? [])
-    const faltas = new Map<string, number>()
-    for (const m of mangas) for (const o of m.faltas_obstaculos ?? []) faltas.set(o, (faltas.get(o) ?? 0) + 1)
-    return {
-      ps, mangas: mangas.length,
-      zerados: mangas.filter((m) => !m.eliminado && m.qualificacao === 'excelente_zerado').length,
-      excelentes: mangas.filter((m) => !m.eliminado && m.qualificacao === 'excelente').length,
-      eliminados: mangas.filter((m) => m.eliminado).length,
-      recusas: mangas.reduce((x, m) => x + (m.recusas ?? 0), 0),
-      faltas: [...faltas.entries()].sort((x, y) => y[1] - x[1]),
-    }
-  }
 
   // ---------- 4. Melhor e pior (estrelas por técnica, na época, por cão) ----------
   const melhorPiorDe = (cao: Cao) => {
@@ -169,39 +154,7 @@ export default function Evolucao() {
         )}
       </section>
 
-      <section className="cartao secao-evolucao">
-        <h2>Provas da época</h2>
-        {caes.map((c) => {
-          const d = provasDe(c)
-          const max = d.faltas[0]?.[1] ?? 1
-          return (
-            <div key={c.id} className="bloco-cao" style={{ borderLeftColor: c.cor_calendario }}>
-              <h3 className="nome-cao-bloco" style={{ color: c.cor_calendario }}>{c.nome}</h3>
-              {d.ps.length === 0 ? <p className="detalhe">Ainda sem provas feitas nesta época.</p> : (
-                <>
-                  <div className="contadores">
-                    <span><strong>{d.ps.length}</strong> {plural(d.ps.length, 'prova', 'provas')}</span>
-                    <span><strong>{d.mangas}</strong> {plural(d.mangas, 'manga', 'mangas')}</span>
-                    <span><strong>{d.zerados}</strong> Excelente{d.zerados === 1 ? '' : 's'} Zerado{d.zerados === 1 ? '' : 's'}</span>
-                    <span><strong>{d.excelentes}</strong> {plural(d.excelentes, 'Excelente', 'Excelentes')}</span>
-                    <span><strong>{d.eliminados}</strong> {plural(d.eliminados, 'Eliminado', 'Eliminados')}</span>
-                  </div>
-                  <PaisesProvas c={contarProvas(d.ps)} />
-                  <QuadroPontos provas={d.ps} titulo={`Pontos de ${c.nome}`} />
-                  <h4 className="titulo-bloco">O que dá faltas</h4>
-                  {d.faltas.length === 0 ? <p className="detalhe">Sem faltas registadas por obstáculo.</p> : (
-                    <ul className="barras">
-                      {d.faltas.map(([o, n]) => (
-                        <li key={o}><span className="barras-nome">{o}</span><span className="barras-fundo"><span style={{ width: `${(n / max) * 100}%` }} /></span><strong>{n}</strong></li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </div>
-          )
-        })}
-      </section>
+      <PontosCampeonato caes={caes} provas={provas} epoca={epoca} />
 
       <section className="cartao secao-evolucao">
         <h2>O que corre melhor e pior</h2>

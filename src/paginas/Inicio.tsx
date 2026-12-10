@@ -18,6 +18,7 @@ import { ResumoGrid } from '../componentes/GridsTreinos'
 import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
+import { AvisoGrau } from '../componentes/AvisoGrau'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -66,6 +67,7 @@ export default function Inicio() {
     <div className="pagina">
       <h1 className="titulo-pagina">A Team</h1>
       <p className="subtitulo">{saudacao()}, Ana! Toque num cão para ver tudo dele.</p>
+      {caes && caes.length > 0 && <AvisoGrau caes={caes} />}
       {caes && caes.length > 0 && <AvisoSaude caes={caes} />}
       {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFitness caes={caes} />}
