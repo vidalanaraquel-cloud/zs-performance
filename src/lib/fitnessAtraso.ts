@@ -92,18 +92,30 @@ export function zonasAPuxar(a: AtrasoCao): ZonaAtraso[] {
   return a.zonas.filter((z) => z.dias === null || z.dias >= DIAS_ATRASO).slice(0, 2)
 }
 
+/** Exercícios de uma parte do corpo, os feitos há mais tempo (ou nunca) primeiro. */
+export function exerciciosDaZona(a: AtrasoCao, exercicios: ExercicioFitness[], zona: string, hoje: string, excluir: string[] = []) {
+  return exercicios.filter((e) => e.ativo && !excluir.includes(e.id) && zonasDe(e.o_que_trabalha).includes(zona))
+    .map((e) => ({ e, zona, dias: a.ultimoExercicio.has(e.id) ? diasEntre(a.ultimoExercicio.get(e.id)!, hoje) : null }))
+    // Preferir os feitos há mais tempo, depois os que trabalham só esta parte (não "Corpo inteiro")
+    .sort((x, y) => (y.dias ?? 9999) - (x.dias ?? 9999) || zonasDe(x.e.o_que_trabalha).length - zonasDe(y.e.o_que_trabalha).length)
+}
+
 /** Exercícios sugeridos: trabalham as partes em atraso e foram feitos há mais tempo (ou nunca). */
 export function sugerirExercicios(a: AtrasoCao, exercicios: ExercicioFitness[], jaEscolhidos: string[], hoje: string, n = 4): { e: ExercicioFitness; zona: string; dias: number | null }[] {
   const puxar = zonasAPuxar(a)
   const r: { e: ExercicioFitness; zona: string; dias: number | null }[] = []
   for (const z of puxar) {
-    const candidatos = exercicios.filter((e) => e.ativo && !jaEscolhidos.includes(e.id) && !r.some((x) => x.e.id === e.id) && zonasDe(e.o_que_trabalha).includes(z.nome))
-      .map((e) => ({ e, zona: z.nome, dias: a.ultimoExercicio.has(e.id) ? diasEntre(a.ultimoExercicio.get(e.id)!, hoje) : null }))
-      // Preferir os que trabalham só esta parte (não "Corpo inteiro"), depois os feitos há mais tempo
-      .sort((x, y) => (y.dias ?? 9999) - (x.dias ?? 9999) || zonasDe(x.e.o_que_trabalha).length - zonasDe(y.e.o_que_trabalha).length)
+    const candidatos = exerciciosDaZona(a, exercicios, z.nome, hoje, [...jaEscolhidos, ...r.map((x) => x.e.id)])
     r.push(...candidatos.slice(0, Math.ceil(n / puxar.length)))
   }
   return r.slice(0, n)
+}
+
+/** Nomes dos exercícios de um treino do programa que trabalham as partes em atraso. */
+export function exerciciosEmAtrasoDoModelo(a: AtrasoCao, m: ModeloFitness, exercicios: ExercicioFitness[]): string[] {
+  const puxar = zonasAPuxar(a).map((z) => z.nome)
+  const zonasEx = new Map(exercicios.map((e) => [e.id, zonasDe(e.o_que_trabalha)]))
+  return (m.fitness_modelo_linhas ?? []).filter((l) => !l.aquecimento && l.exercicio_id && puxar.some((z) => zonasEx.get(l.exercicio_id!)?.includes(z))).map((l) => l.nome)
 }
 
 /** Treinos do programa sugeridos: os que mais trabalham as partes em atraso, feitos há mais tempo (ou nunca). */

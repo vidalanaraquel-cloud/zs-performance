@@ -859,3 +859,6 @@ a.chip { text-decoration: none; }
 .cartao-fitness > div:not(.foto-cao) { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; flex: 1; }
 .sugestoes-fitness .chip { border-radius: 14px; }
 .cartao-fitness > .foto-cao { flex-shrink: 0; }
+.quadro-atraso li { flex-direction: column; gap: 2px; }
+.quadro-atraso-linha { display: flex; justify-content: space-between; gap: 10px; }
+.quadro-atraso-sugeridos { font-size: 13px; font-weight: 400; color: #92400e; }
