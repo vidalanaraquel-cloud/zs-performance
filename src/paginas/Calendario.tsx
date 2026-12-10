@@ -90,8 +90,10 @@ export default function Calendario() {
   useEffect(() => {
     if (rolou.current || !filtrados || vista !== 'semana' || window.innerWidth > 640) return
     rolou.current = true
-    document.querySelector('.cal-dia.e-hoje')?.scrollIntoView({ block: 'start' })
-  }, [filtrados, vista])
+    // Se veio para um dia escolhido (por exemplo, depois de guardar), abre nesse dia; senão, no de hoje
+    const alvo = params.get('d') ? document.querySelector(`.cal-dia[data-dia="${dia}"]`) : null
+    ;(alvo ?? document.querySelector('.cal-dia.e-hoje'))?.scrollIntoView({ block: 'start' })
+  }, [filtrados, vista, params, dia])
 
   const passo = vista === 'mes' ? null : 7
   function andar(sentido: 1 | -1) {
@@ -127,6 +129,7 @@ export default function Calendario() {
         </div>
         <button type="button" className="cal-seta" onClick={() => andar(1)} aria-label="Seguinte">›</button>
       </div>
+      {vista === 'semana' && filtrados && <ResumoSemana dados={filtrados} de={semana[0].iso} ate={semana[6].iso} />}
       {!estaNoHoje && <button type="button" className="link cal-hoje" onClick={() => mudar({ d: '' })}>Voltar a hoje</button>}
 
       <Erro mensagem={erro} />
@@ -151,7 +154,7 @@ function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: 
   const estado = futuro ? 'planeado' : 'realizado'
   const q = `data=${iso}&estado=${estado}${cao ? `&cao=${cao}` : ''}`
   return (
-    <section className={`cal-dia ${iso === hoje ? 'e-hoje' : ''} ${iso < hoje ? 'passado' : ''}`}>
+    <section data-dia={iso} className={`cal-dia ${iso === hoje ? 'e-hoje' : ''} ${iso < hoje ? 'passado' : ''}`}>
       <div className="cal-dia-topo">
         <h3>{iso === hoje ? `Hoje · ${dataCurta(iso).split(', ')[1]}` : dataCurta(iso)}</h3>
         <div className="cal-mais">
@@ -162,13 +165,13 @@ function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: 
       </div>
       {linhas && linhas.length > 0
         ? <div className="cartao diario-linhas">{linhas}</div>
-        : <VazioTocavel futuro={futuro} q={q} />}
+        : <VazioTocavel futuro={futuro} q={q} iso={iso} cao={cao} />}
     </section>
   )
 }
 
 /** "Nada planeado" / "Nada registado": um toque mostra logo os 3 botões grandes para esse dia. */
-function VazioTocavel({ futuro, q }: { futuro: boolean; q: string }) {
+function VazioTocavel({ futuro, q, iso, cao }: { futuro: boolean; q: string; iso: string; cao: string }) {
   const [aberto, setAberto] = useState(false)
   if (!aberto) return (
     <button type="button" className="cal-vazio cal-vazio-botao" onClick={() => setAberto(true)}>
@@ -183,8 +186,27 @@ function VazioTocavel({ futuro, q }: { futuro: boolean; q: string }) {
         <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility grande">Agility</Link>
         <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao agility grande">Grids</Link>
         <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness grande">Fitness</Link>
+        <Link to={`/provas/nova?data=${iso}${cao ? `&cao=${cao}` : ''}`} className="cal-botao prova grande">Prova</Link>
       </div>
     </div>
+  )
+}
+
+/** Uma linha curta com as contas da semana (o que a antiga "Semana do cão" mostrava). */
+function ResumoSemana({ dados, de, ate }: { dados: Dados; de: string; ate: string }) {
+  const na = <T extends { data: string }>(xs: T[]) => xs.filter((x) => x.data >= de && x.data <= ate)
+  const ts = na(dados.treinos), gs = na(dados.grids), fs = na(dados.fitness)
+  const descansos = ts.filter((t) => t.categoria === 'descanso').length
+  const semDescanso = ts.filter((t) => t.categoria !== 'descanso')
+  const feitos = [...semDescanso, ...gs, ...fs].filter((x) => x.estado === 'realizado').length
+  const porFazer = [...semDescanso, ...gs, ...fs].filter((x) => x.estado === 'planeado').length
+  if (feitos + porFazer + descansos === 0) return null
+  return (
+    <p className="contadores cal-resumo">
+      <span><strong>{feitos}</strong> {feitos === 1 ? 'feito' : 'feitos'}</span>
+      <span><strong>{porFazer}</strong> por fazer</span>
+      {descansos > 0 && <span><strong>{descansos}</strong> {descansos === 1 ? 'descanso' : 'descansos'}</span>}
+    </p>
   )
 }
 
