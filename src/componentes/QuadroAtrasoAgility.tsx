@@ -1,0 +1,38 @@
+import { useState } from 'react'
+import { dicaCao, type GrupoAtraso } from '../lib/agilityAtraso'
+import { textoDias } from '../lib/fitnessAtraso'
+
+/** Quantas linhas se veem antes de "Ver tudo". */
+const VISIVEIS = 4
+
+/** "Há mais tempo sem treinar" do Agility, igual ao do Fitness: grupos do mais esquecido para o mais recente. */
+export function QuadroAtrasoAgility({ grupos, cao }: { grupos: GrupoAtraso[] | undefined; cao: { grau_competicao: string | null; data_nascimento: string | null } }) {
+  const [tudo, setTudo] = useState(false)
+  if (!grupos) return null
+  const atrasados = grupos.filter((g) => g.atrasado).length
+  const mostrar = tudo ? grupos : grupos.slice(0, Math.max(Math.min(atrasados, VISIVEIS), 3))
+  return (
+    <aside className="quadro-atraso quadro-atraso-agility" aria-label="Há mais tempo sem treinar">
+      <span className="quadro-atraso-titulo">Há mais tempo sem treinar</span>
+      <span className="quadro-atraso-dica">{dicaCao(cao)}</span>
+      <ul>
+        {mostrar.map((g) => (
+          <li key={g.nome} className={g.atrasado ? 'atrasada' : g.bloqueado || g.dias === null ? 'sem-registo' : ''}>
+            <div className="quadro-atraso-linha">
+              <span>{g.nome}</span>
+              <span className="quadro-atraso-dias">
+                {g.bloqueado ? '🔒 mais tarde' : <>{g.atrasado ? '⚠️ ' : g.dias === null ? '' : '✓ '}{g.dias === null ? (g.atrasado ? 'ainda não treinou' : 'ainda sem registo') : textoDias(g.dias)}</>}
+              </span>
+            </div>
+            {g.bloqueado && <span className="quadro-atraso-prazo">{g.bloqueado}</span>}
+            {g.etapa && !g.atrasado && <span className="quadro-atraso-etapa">{g.etapa}</span>}
+            {g.atrasado && g.sugestoes.length > 0 && <span className="quadro-atraso-sugeridos">Experimente: {g.sugestoes.join(' · ')}</span>}
+            {g.atrasado && <span className="quadro-atraso-prazo">Ideal: de {g.prazo} em {g.prazo} dias</span>}
+          </li>
+        ))}
+      </ul>
+      {grupos.length > mostrar.length && <button type="button" className="link quadro-atraso-mais" onClick={() => setTudo(true)}>Ver tudo ({grupos.length})</button>}
+      {tudo && <button type="button" className="link quadro-atraso-mais" onClick={() => setTudo(false)}>Ver menos</button>}
+    </aside>
+  )
+}
