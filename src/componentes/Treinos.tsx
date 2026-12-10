@@ -54,7 +54,7 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
   const nomes = pontas(competencias, escolhidas).map((id) => nomeCurto(competencias, id)).filter(Boolean)
   if (t.categoria === 'descanso') {
     return (
-      <Link to={`/agility/treino/${t.id}`} className="resumo-treino descanso" style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
+      <Link to={`/agility/treino/${t.id}`} className={`resumo-treino descanso estado-${t.estado}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
         <div className="resumo-topo">
           {mostrarData && <strong>{dataCurta(t.data)}</strong>}
           {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}

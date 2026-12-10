@@ -96,7 +96,7 @@ export function LinhaProva({ l, caes }: { l: LinhaAgrupada<Competicao>; caes: Ca
   const mangas = [...(c.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem)
   const resultado = mangas.map((m) => m.eliminado ? 'Eliminado' : m.qualificacao ? NOMES_QUALIFICACAO[m.qualificacao] : null).filter(Boolean).join(' · ')
   return (
-    <LinhaDiario para={`/provas/prova/${c.evento_id ?? c.id}`} caoIds={l.caes} caes={caes} classe="cat-prova" cancelado={cancelada}
+    <LinhaDiario para={`/provas/prova/${c.evento_id ?? c.id}`} caoIds={l.caes} caes={caes} classe={`cat-prova ${futura ? 'planeada' : ''}`} cancelado={cancelada}
       etiqueta="Prova" classeEtiqueta="etiqueta-prova"
       texto={<>
         {tituloProva(c)}

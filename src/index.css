@@ -892,3 +892,12 @@ a.chip { text-decoration: none; }
 .barra-fundo { height: 12px; border-radius: 99px; background: #f1f5f9; overflow: hidden; }
 .barra-cheia { display: block; height: 100%; background: #d97706; border-radius: 99px; }
 .barra-motivo strong { text-align: right; }
+
+/* Planeado bem à vista (semana do cão, Calendário, Diário): fundo azul claro e contorno tracejado. Feito fica como está. */
+.resumo-treino.estado-planeado, .resumo-treino.estado-planeada,
+.resumo-treino.fitness.estado-planeado, .resumo-competicao.estado-planeada {
+  background: #eaf4ff; outline: 1.5px dashed #7cb4f0; outline-offset: -1.5px; border-left-style: dashed;
+}
+.resumo-treino.estado-planeado:hover, .resumo-treino.estado-planeada:hover { background: #dcecff; }
+.linha-diario.planeada { background: #eaf4ff; outline: 1.5px dashed #7cb4f0; outline-offset: -3px; border-radius: 12px; }
+.linha-diario.planeada:hover { background: #dcecff; }
