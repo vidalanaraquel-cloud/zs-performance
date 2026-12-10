@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { hojeISO } from '../lib/datas'
 import { diasEntre } from '../lib/evolucao'
+import { caesCansados } from './AvisoPrecisaDescanso'
 import type { Cao } from '../lib/tipos'
 import { IcMais } from './Icones'
 
@@ -22,7 +23,8 @@ export function AvisoFitness({ caes }: { caes: Cao[] }) {
 
   useEffect(() => {
     let ativo = true
-    Promise.all(caes.map(async (cao) => {
+    // Um cão que precisa de descansar não recebe o aviso de Fitness (seria contraditório)
+    caesCansados(caes, hoje).then((cansados) => Promise.all(caes.filter((c) => !cansados.some((x) => x.cao.id === c.id)).map(async (cao) => {
       const { data, error } = await supabase.from('sessoes_fitness').select('data')
         .eq('cao_id', cao.id).eq('estado', 'realizado').neq('categoria', 'descanso').lte('data', hoje)
         .order('data', { ascending: false }).limit(1)
@@ -30,7 +32,7 @@ export function AvisoFitness({ caes }: { caes: Cao[] }) {
       const ultima = (data as { data: string }[] | null)?.[0]?.data
       const dias = ultima ? diasEntre(ultima, hoje) : null
       return dias === null || dias >= DIAS_SEM_FITNESS ? { cao, dias } : null
-    })).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
+    }))).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
     return () => { ativo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, hoje])

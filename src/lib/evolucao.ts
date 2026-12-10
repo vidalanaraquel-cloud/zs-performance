@@ -54,6 +54,11 @@ export function mesAtual(hoje: string): { nome: string; inicio: string; fim: str
   return { nome: `${MESES[Number(hoje.slice(5, 7)) - 1]} de ${hoje.slice(0, 4)}`, inicio, fim: somarDias(seguinte, -1) }
 }
 
+/** Um ano inteiro, de 1 de janeiro a 31 de dezembro. */
+export function anoInteiro(ano: number): { nome: string; inicio: string; fim: string } {
+  return { nome: `Ano ${ano}`, inicio: `${ano}-01-01`, fim: `${ano}-12-31` }
+}
+
 /** As escolhas ativas que são "pontas" da árvore (não têm sub-escolhas ativas): é isso que se treina. */
 export function folhasAtivas(lista: Competencia[]): Competencia[] {
   const ativas = lista.filter((c) => c.ativa)

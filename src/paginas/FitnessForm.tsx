@@ -7,7 +7,7 @@ import { SELECAO_FITNESS, tituloModelo, useExercicios, useNiveisExercicios, useP
 import { hojeISO, segundaDe } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { Estrelas } from '../componentes/Treinos'
+import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { DetalhesFicha } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 
@@ -54,6 +54,8 @@ export default function FitnessForm() {
   const [aGuardar, setAGuardar] = useState(false)
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
+  // Vários cães no mesmo registo: estrelas de cada cão
+  const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
 
   useEffect(() => {
     if (!sid) return
@@ -111,6 +113,7 @@ export default function FitnessForm() {
   const realizado = estadoEfetivo === 'realizado'
   const cancelado = estadoEfetivo === 'cancelado'
   const modelo = modelos.find((m) => m.id === s.modelo_id)
+  const caesDoRegisto = !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
@@ -131,19 +134,21 @@ export default function FitnessForm() {
         titulo: ehTreino ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null,
         material: s.material ?? null,
         series: ehTreino && feito ? s.series ?? null : null,
-        estrelas: cat !== 'descanso' && feito ? s.estrelas ?? null : null,
+        estrelas: null as number | null,
         como_correu: cat !== 'descanso' && feito ? texto(s.como_correu) : null,
         nota: cat === 'tecnica' && estado !== 'cancelado' ? texto(s.nota) : null,
         motivo: estado === 'cancelado' ? texto(s.motivo) : null,
       }
       // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
       for (const caoDoRegisto of paraCaes) {
+      const estrelas = cat !== 'descanso' && feito ? (paraCaes.length > 1 ? estrelasCaes[caoDoRegisto] ?? null : s.estrelas ?? null) : null
+      const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas }
       let id = s.id
       if (id) {
-        const { error } = await supabase.from('sessoes_fitness').update({ ...dados, cao_id: caoDoRegisto }).eq('id', id)
+        const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
         if (error) throw error
       } else {
-        const { data, error } = await supabase.from('sessoes_fitness').insert({ ...dados, cao_id: caoDoRegisto }).select('id').single()
+        const { data, error } = await supabase.from('sessoes_fitness').insert(dadosCao).select('id').single()
         if (error) throw error
         id = data.id as string
       }
@@ -330,8 +335,9 @@ export default function FitnessForm() {
         {s.categoria !== 'descanso' && realizado && (
           <section className="cartao formulario borda-realizado">
             <div className="campo">
-              <span>Avaliação</span>
-              <Estrelas valor={s.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação" />
+              <span>Avaliação{caesDoRegisto ? ' de cada cão' : ''}</span>
+              {caesDoRegisto ? <EstrelasPorCao rotulo="Avaliação" linhas={caesDoRegisto.map((c) => ({ cao: c, valor: estrelasCaes[c.id] ?? null, aoMudar: (v) => setEstrelasCaes({ ...estrelasCaes, [c.id]: v }) }))} />
+                : <Estrelas valor={s.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação" />}
             </div>
             <label>Como correu
               <textarea rows={2} value={s.como_correu ?? ''} onChange={(e) => mudar('como_correu', e.target.value)} />

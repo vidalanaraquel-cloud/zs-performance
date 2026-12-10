@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Competencia } from '../lib/tipos'
 import { caminho, pontas } from '../lib/dados'
-import { Estrelas } from './Treinos'
+import { Estrelas, EstrelasPorCao } from './Treinos'
 import { IcLixo } from './Icones'
 
 /** Um exercício do treino = um caminho na árvore (ex.: Técnica › Salto › Direcionais). */
@@ -30,13 +30,15 @@ type Props = {
   mudarNota: (id: string, v: string) => void
   /** Quando o treino está feito: estrelas do exercício (na última escolha). */
   estrelas?: { valor: number | null; aoMudar: (v: number | null) => void }
+  /** Registo para vários cães: estrelas de cada um (os desempenhos podem ser diferentes). */
+  estrelasCaes?: Parameters<typeof EstrelasPorCao>[0]['linhas']
   /** Conteúdo extra quando a última escolha é esta (ex.: lista de Grids). */
   extra?: (idAtual: string) => ReactNode
   temExtra?: (id: string) => boolean
 }
 
 /** "Exercício N": escolhe-se um passo de cada vez (Técnica → Salto → Direcionais). */
-export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mudarNota, estrelas, extra, temExtra }: Props) {
+export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mudarNota, estrelas, estrelasCaes, extra, temExtra }: Props) {
   const nomes = ex.caminho.map((id) => competencias.find((c) => c.id === id)?.nome ?? '?')
   const atual = ex.caminho.length ? ex.caminho[ex.caminho.length - 1] : null
   const compAtual = competencias.find((c) => c.id === atual)
@@ -49,8 +51,9 @@ export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mu
           <strong>{nomes.join(' › ') || 'Escolher…'}</strong>
           {atual && nota(atual) && <span className="detalhe">{nota(atual)}</span>}
         </button>
-        {estrelas && <Estrelas valor={estrelas.valor} aoMudar={estrelas.aoMudar} tamanho={24} rotulo={`Estrelas do exercício ${n}`} />}
+        {estrelas && !estrelasCaes && <Estrelas valor={estrelas.valor} aoMudar={estrelas.aoMudar} tamanho={24} rotulo={`Estrelas do exercício ${n}`} />}
         <button type="button" className="botao-icone" aria-label={`Tirar o exercício ${n}`} onClick={aoTirar}><IcLixo tamanho={16} /></button>
+        {estrelasCaes && <EstrelasPorCao linhas={estrelasCaes} tamanho={24} rotulo={`Estrelas do exercício ${n}`} />}
       </div>
     )
   }

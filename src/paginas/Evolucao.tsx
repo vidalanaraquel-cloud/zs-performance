@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, nomeCurto, useCaes, useCompetencias } from '../lib/dados'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
-import { DIAS_ESQUECIDO_AGILITY, DIAS_ESQUECIDO_FITNESS, ZONAS, diasEntre, epocaAtual, folhasAtivas, haQuanto, mesAtual, zonasDe } from '../lib/evolucao'
+import { DIAS_ESQUECIDO_AGILITY, DIAS_ESQUECIDO_FITNESS, ZONAS, anoInteiro, diasEntre, epocaAtual, folhasAtivas, haQuanto, mesAtual, zonasDe } from '../lib/evolucao'
+import { DESCANSO_POR_30_DIAS, resumoDescanso, type DiaEsforco } from '../lib/descanso'
+import { somarDias } from '../lib/datas'
 import type { Cao, Competicao, Epoca, ExercicioFitness, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
-import { SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
+import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { PontosCampeonato } from '../componentes/PontosCampeonato'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 
@@ -25,7 +26,10 @@ export default function Evolucao() {
   const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
   const [grids, setGrids] = useState<{ cao_id: string; data: string; estado: string }[] | null>(null)
-  const [periodo, setPeriodo] = useState<'epoca' | 'mes'>('epoca')
+  const [periodo, setPeriodo] = useState<'epoca' | 'ano' | 'mes' | 'outro-mes'>('epoca')
+  const [ano, setAno] = useState(() => Number(hojeISO().slice(0, 4)))
+  // "Escolher mês": por defeito o mês passado
+  const [mesEscolhido, setMesEscolhido] = useState(() => somarDias(`${hojeISO().slice(0, 7)}-01`, -1).slice(0, 7))
   const [erro, setErro] = useState<string | null>(null)
   const hoje = hojeISO()
 
@@ -48,8 +52,20 @@ export default function Evolucao() {
   if (caesTodos.length === 0) return <div className="pagina"><Cabecalho /><Vazio titulo="Ainda não tem cães registados" /></div>
 
   const epoca = epocaAtual(epocas, hoje)
-  const intervalo = periodo === 'epoca' ? epoca : mesAtual(hoje)
-  const doFiltro = <T extends { cao_id: string }>(l: T[]) => l.filter((x) => caes.some((c) => c.id === x.cao_id))
+  const intervalo = periodo === 'epoca' ? epoca : periodo === 'ano' ? anoInteiro(ano) : periodo === 'mes' ? mesAtual(hoje) : mesAtual(`${mesEscolhido}-01`)
+  // Anos com registos (do primeiro até ao ano de hoje)
+  const anoHoje = Number(hoje.slice(0, 4))
+  const primeiroAno = Math.min(anoHoje, ...[...treinos, ...sessoes, ...grids].map((x) => Number(x.data.slice(0, 4))))
+  const anos = Array.from({ length: anoHoje - primeiroAno + 1 }, (_, i) => primeiroAno + i)
+
+  // Dias de treino (esforço) de cada cão: Agility, Grids, Fitness e provas. Os outros dias são descanso.
+  const esforco: DiaEsforco[] = [
+    ...treinos.filter((t) => t.estado === 'realizado' && t.categoria === 'treino'),
+    ...grids.filter((g) => g.estado === 'realizado'),
+    ...sessoes.filter((x) => x.estado === 'realizado' && x.categoria === 'treino'),
+    ...provas.filter((p) => (p.estado === 'inscrita' || p.estado === 'realizada') && p.data <= hoje),
+  ].map((x) => ({ cao_id: x.cao_id, data: x.data }))
+  const primeiroRegisto = (caoId: string) => [...treinos, ...sessoes, ...grids].filter((x) => x.cao_id === caoId).map((x) => x.data).sort()[0]
   const noIntervalo = <T extends { data: string }>(l: T[]) => l.filter((x) => x.data >= intervalo.inicio && x.data <= intervalo.fim)
 
   // ---------- 2. Resumo (por cão) ----------
@@ -59,18 +75,29 @@ export default function Evolucao() {
     const trilhos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'trilho')
     const km = trilhos.reduce((s, t) => s + Number(t.km ?? 0), 0)
     const comEstrelas = feitos.filter((t) => t.estrelas)
+    const desc = resumoDescanso(esforco, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
+    // Mais dias seguidos a treinar dentro do período
+    const diasTreino = [...new Set(esforco.filter((x) => x.cao_id === cao.id && x.data >= intervalo.inicio && x.data <= intervalo.fim).map((x) => x.data))].sort()
+    let seguidos = 0
+    for (let i = 0, n = 0; i < diasTreino.length; i++) {
+      n = i > 0 && diasEntre(diasTreino[i - 1], diasTreino[i]) === 1 ? n + 1 : 1
+      seguidos = Math.max(seguidos, n)
+    }
     return {
       agility: feitos.length,
       grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
       fitness: noIntervalo(sessoes.filter((x) => x.cao_id === cao.id)).filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso').length,
-      descansos: tP.filter((t) => t.categoria === 'descanso' && t.estado !== 'cancelado').length,
+      descansos: desc ? `${desc.poucos ? '⚠️ ' : ''}${desc.descanso}` : '–',
+      seguidos: seguidos ? `${seguidos} ${plural(seguidos, 'dia', 'dias')}` : '–',
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
       media: comEstrelas.length ? virgula(comEstrelas.reduce((x, t) => x + (t.estrelas ?? 0), 0) / comEstrelas.length) : '–',
       cancelados: tP.filter((t) => t.estado === 'cancelado').length,
     }
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
-  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Descansos'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média'], ['cancelados', 'Cancelados']]
+  const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
+  const refDescanso = descansos.find((x) => x.d)?.d
+  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['seguidos', 'Mais dias seguidos a treinar'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média'], ['cancelados', 'Cancelados']]
 
   // ---------- 4. Melhor e pior (estrelas por técnica, na época, por cão) ----------
   const melhorPiorDe = (cao: Cao) => {
@@ -89,17 +116,6 @@ export default function Evolucao() {
     return { medias, melhores, piores }
   }
 
-  // ---------- 1. Provas por inscrever ----------
-  const porInscrever = (() => {
-    const vistas = new Set<string>()
-    return doFiltro(provas).filter((p) => p.estado === 'planeada' && p.data >= hoje).filter((p) => {
-      const k = `${p.evento_id ?? p.id}-${p.cao_id}`
-      if (vistas.has(k)) return false
-      vistas.add(k)
-      return true
-    })
-  })()
-  const nomeCao = (id: string) => caesTodos.find((c) => c.id === id)?.nome ?? ''
 
   return (
     <div className="pagina">
@@ -109,23 +125,7 @@ export default function Evolucao() {
 
       <section className="cartao secao-evolucao">
         <h2>O que está esquecido</h2>
-        <p className="detalhe">Técnicas sem treino há mais de {DIAS_ESQUECIDO_AGILITY / 7} semanas e partes do corpo sem Fitness há mais de {DIAS_ESQUECIDO_FITNESS / 7} semanas.</p>
-        {porInscrever.length > 0 && (
-          <div className="bloco-esquecido">
-            <h3>Provas por inscrever</h3>
-            <ul className="lista-evolucao">
-              {porInscrever.map((p) => {
-                const faltam = diasEntre(hoje, p.data)
-                return (
-                  <li key={p.id} className={faltam <= 21 ? 'urgente' : ''}>
-                    <Link to={`/provas?cao=${p.cao_id}`}>{tituloProva(p)}</Link>
-                    <span className="detalhe">{caes.length > 1 ? `${nomeCao(p.cao_id)} · ` : ''}{formatarData(p.data)} · {faltam === 0 ? 'é hoje' : `faltam ${faltam} ${plural(faltam, 'dia', 'dias')}`}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )}
+        <p className="detalhe">Só treinos: técnicas sem treino há mais de {DIAS_ESQUECIDO_AGILITY / 7} semanas e partes do corpo sem Fitness há mais de {DIAS_ESQUECIDO_FITNESS / 7} semanas.</p>
         {caes.map((c) => <EsquecidoCao key={c.id} cao={c} mostrarNome={caes.length > 1} treinos={treinos} sessoes={sessoes} exercicios={exercicios} competencias={competencias} hoje={hoje} />)}
       </section>
 
@@ -134,10 +134,22 @@ export default function Evolucao() {
           <h2>Resumo</h2>
           <div className="chips filtro-evolucao">
             <button type="button" className={`chip chip-sub ${periodo === 'epoca' ? 'ativo' : ''}`} onClick={() => setPeriodo('epoca')}>{epoca.nome}</button>
+            <button type="button" className={`chip chip-sub ${periodo === 'ano' ? 'ativo' : ''}`} onClick={() => setPeriodo('ano')}>Ano {ano}</button>
             <button type="button" className={`chip chip-sub ${periodo === 'mes' ? 'ativo' : ''}`} onClick={() => setPeriodo('mes')}>Este mês</button>
+            <button type="button" className={`chip chip-sub ${periodo === 'outro-mes' ? 'ativo' : ''}`} onClick={() => setPeriodo('outro-mes')}>Escolher mês</button>
           </div>
         </div>
-        <p className="detalhe">De {formatarData(intervalo.inicio)} a {formatarData(intervalo.fim)}</p>
+        {periodo === 'ano' && anos.length > 1 && (
+          <div className="chips escolher-periodo">
+            {anos.map((a) => <button key={a} type="button" className={`chip chip-sub ${ano === a ? 'ativo' : ''}`} onClick={() => setAno(a)}>{a}</button>)}
+          </div>
+        )}
+        {periodo === 'outro-mes' && (
+          <label className="escolher-periodo">Mês
+            <input type="month" value={mesEscolhido} max={hoje.slice(0, 7)} onChange={(e) => e.target.value && setMesEscolhido(e.target.value)} />
+          </label>
+        )}
+        <p className="detalhe">{periodo === 'outro-mes' || periodo === 'mes' ? `${intervalo.nome[0].toUpperCase()}${intervalo.nome.slice(1)} · ` : ''}De {formatarData(intervalo.inicio)} a {formatarData(intervalo.fim)}</p>
         {caes.length === 1 ? (
           <div className="numeros">
             {LINHAS_RESUMO.map(([k, t]) => <Numero key={k} valor={resumos[0].r[k]} texto={t} />)}
@@ -151,6 +163,14 @@ export default function Evolucao() {
               ))}
             </tbody>
           </table>
+        )}
+        {refDescanso && (
+          <div className="descanso-resumo">
+            <p className="detalhe">😴 Descanso recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')}</strong> em {refDescanso.total} {plural(refDescanso.total, 'dia', 'dias')} ({DESCANSO_POR_30_DIAS} em cada 30, cerca de 2 por semana). Conta como descanso todo o dia sem Agility, Grids, Fitness nem prova.</p>
+            {descansos.filter((x) => x.d?.poucos).map(({ c, d }) => (
+              <p key={c.id} className="aviso-pouco-descanso">⚠️ <strong>{c.nome}</strong> descansou só {d!.descanso} {plural(d!.descanso, 'dia', 'dias')} em {d!.total} (recomendado {d!.recomendado}). Precisa de mais descanso.</p>
+            ))}
+          </div>
         )}
       </section>
 

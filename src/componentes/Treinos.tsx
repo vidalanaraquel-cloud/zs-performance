@@ -28,6 +28,20 @@ export function Estrelas({ valor, aoMudar, tamanho = 26, rotulo }: { valor: numb
   )
 }
 
+/** Uma linha de estrelas por cão (quando o mesmo treino é registado para vários cães). */
+export function EstrelasPorCao({ linhas, tamanho = 26, rotulo }: { linhas: { cao: { id: string; nome: string; cor_calendario?: string | null }; valor: number | null; aoMudar: (v: number | null) => void }[]; tamanho?: number; rotulo: string }) {
+  return (
+    <div className="estrelas-caes">
+      {linhas.map(({ cao, valor, aoMudar }) => (
+        <div key={cao.id} className="estrelas-cao">
+          <strong style={{ color: cao.cor_calendario ?? undefined }}>{cao.nome}</strong>
+          <Estrelas valor={valor} aoMudar={aoMudar} tamanho={tamanho} rotulo={`${rotulo} · ${cao.nome}`} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function EtiquetaEstado({ estado }: { estado: EstadoTreino }) {
   return <span className={`etiqueta estado-${estado}`}>{NOMES_ESTADO_TREINO[estado]}</span>
 }
