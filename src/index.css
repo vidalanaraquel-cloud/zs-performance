@@ -821,3 +821,11 @@ a.chip { text-decoration: none; }
 .estrelas-caes { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 .estrelas-cao { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f8fafc; border-radius: 10px; padding: 2px 4px 2px 10px; }
 .estrelas-cao strong { font-size: 15px; min-width: 52px; }
+
+/* ---------- Aviso: "Ontem foi descanso?" ---------- */
+.aviso-ontem { background: #f8fafc; border-color: #cbd5e1; border-left-color: #64748b; }
+.aviso-ontem h2 { color: var(--texto); }
+.ontem-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ontem-linha strong { font-size: 17px; min-width: 60px; }
+.ontem-linha .acoes { margin: 0; }
+.ontem-linha .botao, .ontem-dois { min-height: 44px; }

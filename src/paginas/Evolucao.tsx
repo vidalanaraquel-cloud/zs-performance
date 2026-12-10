@@ -76,28 +76,19 @@ export default function Evolucao() {
     const km = trilhos.reduce((s, t) => s + Number(t.km ?? 0), 0)
     const comEstrelas = feitos.filter((t) => t.estrelas)
     const desc = resumoDescanso(esforco, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
-    // Mais dias seguidos a treinar dentro do período
-    const diasTreino = [...new Set(esforco.filter((x) => x.cao_id === cao.id && x.data >= intervalo.inicio && x.data <= intervalo.fim).map((x) => x.data))].sort()
-    let seguidos = 0
-    for (let i = 0, n = 0; i < diasTreino.length; i++) {
-      n = i > 0 && diasEntre(diasTreino[i - 1], diasTreino[i]) === 1 ? n + 1 : 1
-      seguidos = Math.max(seguidos, n)
-    }
     return {
       agility: feitos.length,
       grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
       fitness: noIntervalo(sessoes.filter((x) => x.cao_id === cao.id)).filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso').length,
       descansos: desc ? `${desc.poucos ? '⚠️ ' : ''}${desc.descanso}` : '–',
-      seguidos: seguidos ? `${seguidos} ${plural(seguidos, 'dia', 'dias')}` : '–',
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
       media: comEstrelas.length ? virgula(comEstrelas.reduce((x, t) => x + (t.estrelas ?? 0), 0) / comEstrelas.length) : '–',
-      cancelados: tP.filter((t) => t.estado === 'cancelado').length,
     }
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
   const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
   const refDescanso = descansos.find((x) => x.d)?.d
-  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['seguidos', 'Mais dias seguidos a treinar'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média'], ['cancelados', 'Cancelados']]
+  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média']]
 
   // ---------- 4. Melhor e pior (estrelas por técnica, na época, por cão) ----------
   const melhorPiorDe = (cao: Cao) => {
