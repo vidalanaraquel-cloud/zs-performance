@@ -74,6 +74,8 @@ export type Treino = {
   dificuldades: string | null
   observacoes: string | null
   proxima_sessao: string | null
+  /** Motivo de um toque: do cancelamento, ou (num descanso) descanso forçado. */
+  motivo_tipo?: string | null
   criado_em: string
   treino_competencias?: TreinoCompetencia[]
 }
@@ -230,6 +232,7 @@ export type SessaoFitness = {
   como_correu: string | null
   nota: string | null
   motivo: string | null
+  motivo_tipo?: string | null
   criado_em: string
   sessao_fitness_linhas?: LinhaSessao[]
 }

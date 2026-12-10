@@ -1,3 +1,4 @@
+import { textoMotivo } from '../lib/motivos'
 import { Link } from 'react-router-dom'
 import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
@@ -32,7 +33,7 @@ export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false }
       <div className="resumo-texto">
         <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : limparTitulo(s.titulo) ?? 'Treino de fitness'}</span>
         {s.categoria === 'tecnica' && s.nota && <span className="detalhe">{s.nota}</span>}
-        {s.estado === 'cancelado' && s.motivo && <span className="detalhe">{s.motivo}</span>}
+        {s.estado === 'cancelado' && textoMotivo(s.motivo_tipo, s.motivo) && <span className="detalhe">{textoMotivo(s.motivo_tipo, s.motivo)}</span>}
       </div>
       {s.categoria === 'treino' && linhas.length > 0 && (
         <div className="resumo-rodape">

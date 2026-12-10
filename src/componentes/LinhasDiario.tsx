@@ -6,6 +6,7 @@ import { tituloProva } from './Competicoes'
 import { LinhaDiario, agruparPorDia, type LinhaAgrupada } from './Diario'
 import type { ExercicioGrid } from '../lib/grids'
 import { tituloTreinoGrid, type TreinoGrid } from '../lib/gridsTreinos'
+import { textoMotivo } from '../lib/motivos'
 
 /** As linhas de cada diário (Agility, Fitness, Provas), usadas também no Calendário. */
 
@@ -14,7 +15,7 @@ export type Linha = LinhaAgrupada<Treino>
 /** Junta no mesmo dia os descansos e trilhos iguais dos dois cães numa só linha. */
 export function agruparDiasTreino(lista: Treino[]): [string, Linha[]][] {
   const dias = agruparPorDia(lista, (t) => (t.categoria === 'descanso' || t.categoria === 'trilho') && t.estado === 'realizado'
-    ? `${t.categoria}|${Number(t.km ?? 0)}|${Boolean(t.nadou)}` : null)
+    ? `${t.categoria}|${Number(t.km ?? 0)}|${Boolean(t.nadou)}|${t.motivo_tipo ?? ''}|${t.categoria === 'descanso' ? t.observacoes ?? '' : ''}` : null)
   const ordem = { treino: 0, trilho: 1, descanso: 2 } as Record<string, number>
   for (const [, linhas] of dias) linhas.sort((a, b) => (a.item.estado === 'cancelado' ? 1 : 0) - (b.item.estado === 'cancelado' ? 1 : 0) || ordem[a.item.categoria ?? 'treino'] - ordem[b.item.categoria ?? 'treino'])
   return dias
@@ -31,7 +32,8 @@ export function LinhaTreino({ l, caes, competencias }: { l: Linha; caes: Cao[]; 
       texto={<>
         {cat === 'trilho' && [t.km != null ? `${String(t.km).replace('.', ',')} km` : null, t.nadou ? 'nadou' : null].filter(Boolean).join(' · ')}
         {cat === 'treino' && (exercicios.length > 0 ? exercicios.join(' · ') : t.tipo)}
-        {cancelado && t.observacoes && <span className="detalhe"> — {t.observacoes}</span>}
+        {cat === 'descanso' && t.motivo_tipo && <span className="detalhe">forçado · {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
+        {cancelado && textoMotivo(t.motivo_tipo, t.observacoes) && <span className="detalhe"> — {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         {t.treinador && <span className="detalhe"> · com {t.treinador}</span>}
       </>}
       fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
@@ -67,7 +69,7 @@ export function LinhaFitness({ l, caes }: { l: LinhaAgrupada<SessaoFitness>; cae
         {nomeTreino(s)}
         {!cancelado && tipo && <span className="detalhe"> · {tipo}</span>}
         {!cancelado && livre && exs.length > 0 && <span className="detalhe"> · {exs.join(', ')}</span>}
-        {cancelado && s.motivo && <span className="detalhe"> — {s.motivo}</span>}
+        {cancelado && textoMotivo(s.motivo_tipo, s.motivo) && <span className="detalhe"> — {textoMotivo(s.motivo_tipo, s.motivo)}</span>}
       </>}
       fim={<Estrelas valor={s.estrelas} tamanho={15} />} />
   )
@@ -111,7 +113,7 @@ export function LinhaGrids({ l, caes, exercicios }: { l: LinhaAgrupada<TreinoGri
   return (
     <LinhaDiario para={`/agility/grids/treino/${t.id}`} caoIds={l.caes} caes={caes} classe="cat-grids" cancelado={cancelado} planeado={t.estado === 'planeado'}
       etiqueta="Grids" classeEtiqueta="etiqueta-grids"
-      texto={<>{tituloTreinoGrid(t, exercicios)}{t.nota && <span className="detalhe"> · {t.nota}</span>}</>}
+      texto={<>{tituloTreinoGrid(t, exercicios)}{cancelado && t.motivo_tipo ? <span className="detalhe"> — {textoMotivo(t.motivo_tipo, t.nota)}</span> : t.nota && <span className="detalhe"> · {t.nota}</span>}</>}
       fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
   )
 }

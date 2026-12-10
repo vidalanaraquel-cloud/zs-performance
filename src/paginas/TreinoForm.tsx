@@ -13,6 +13,8 @@ import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
+import { EscolherMotivo } from '../componentes/Motivos'
+import type { MotivoTipo } from '../lib/motivos'
 import { exerciciosDe, LinhaExercicio, nosDe, novoExercicio, type ExercicioTreino } from '../componentes/Exercicios'
 
 type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaSessao }
@@ -71,6 +73,8 @@ export default function TreinoForm() {
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, Record<string, number | null>>>({})
   // Seminário / treino com treinador: um interruptor e o nome (com os nomes já usados como sugestão)
   const [comTreinador, setComTreinador] = useState<boolean | null>(null)
+  // Descanso forçado (com motivo) ou planeado
+  const [forcado, setForcado] = useState(false)
   const [treinadores, setTreinadores] = useState<string[]>([])
   useEffect(() => {
     supabase.from('treinos_agility').select('treinador').not('treinador', 'is', null).limit(1000).then(({ data }) => {
@@ -85,6 +89,7 @@ export default function TreinoForm() {
       const { treino_competencias, ...resto } = data as Treino
       const feitoAgora = (vemFeito || vemMudou) && resto.estado === 'planeado' && resto.data <= hojeISO()
       setT(feitoAgora ? { ...resto, estado: 'realizado' } : resto)
+      setForcado(resto.categoria === 'descanso' && Boolean(resto.motivo_tipo))
       setComps(vemMudou ? [] : treino_competencias ?? [])
       setIdsCarregados(vemMudou ? [] : (treino_competencias ?? []).map((c) => c.competencia_id))
     })
@@ -205,6 +210,8 @@ export default function TreinoForm() {
         correu_menos_bem: texto(t.correu_menos_bem),
         dificuldades: texto(t.dificuldades),
         observacoes: texto(t.observacoes),
+        // Motivo: do cancelamento, ou do descanso forçado (descanso planeado = sem motivo)
+        motivo_tipo: cat === 'descanso' ? (forcado ? t.motivo_tipo ?? 'outro' : null) : estado === 'cancelado' ? t.motivo_tipo ?? null : null,
         proxima_sessao: texto(t.proxima_sessao),
       }
       // Fotografias novas: enviadas uma vez e ligadas a cada cão escolhido
@@ -335,7 +342,18 @@ export default function TreinoForm() {
                 </button>
               ))}
             </div>
-            {t.categoria === 'descanso' && <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
+            {t.categoria === 'descanso' && (
+              <div className="descanso-tipo">
+                <div className="segmentos" role="radiogroup">
+                  <button type="button" role="radio" aria-checked={!forcado} className={!forcado ? 'ativo' : ''} onClick={() => { setForcado(false); mudar('motivo_tipo', null) }}>Planeado</button>
+                  <button type="button" role="radio" aria-checked={forcado} className={forcado ? 'ativo' : ''} onClick={() => setForcado(true)}>Forçado</button>
+                </div>
+                {forcado
+                  ? <EscolherMotivo pergunta="Porque não treinou?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
+                  : <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
+                {forcado && <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />}
+              </div>
+            )}
           </fieldset>
           {t.categoria !== 'descanso' && <fieldset>
             <legend>Estado</legend>
@@ -447,9 +465,8 @@ export default function TreinoForm() {
 
         {t.categoria !== 'descanso' && t.estado === 'cancelado' && (
           <section className="cartao formulario">
-            <label>Motivo
-              <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Ex.: chuva, cão cansado…" />
-            </label>
+            <EscolherMotivo pergunta="Porque foi cancelado?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
+            <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />
           </section>
         )}
 

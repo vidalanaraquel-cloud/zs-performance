@@ -21,6 +21,7 @@ import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
 import { AvisoGrau } from '../componentes/AvisoGrau'
 import { AvisoOntem } from '../componentes/AvisoOntem'
+import type { MotivoTipo } from '../lib/motivos'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -56,8 +57,8 @@ export default function Inicio() {
       .then(({ data }) => setGridsSemana((data as TreinoGrid[]) ?? []))
   }, [inicioSemana, fimSemana, recarregar])
 
-  async function cancelarTreino(id: string, motivo: string) {
-    const { error } = await supabase.from('treinos_agility').update({ estado: 'cancelado', observacoes: motivo.trim() || null }).eq('id', id)
+  async function cancelarTreino(id: string, motivo: MotivoTipo, texto: string) {
+    const { error } = await supabase.from('treinos_agility').update({ estado: 'cancelado', motivo_tipo: motivo, observacoes: texto.trim() || null }).eq('id', id)
     if (error) { window.alert('Não foi possível guardar. Tente outra vez.'); return }
     setTreinosSemana((lista) => (lista ?? []).map((t) => (t.id === id ? { ...t, estado: 'cancelado' } : t)))
   }
@@ -104,7 +105,7 @@ export default function Inicio() {
                   {nada ? <p className="detalhe">Nada registado nem planeado.</p> : (
                     <div className="lista-treinos">
                       {treinosHoje.map((t) => t.estado === 'planeado' && t.categoria !== 'descanso'
-                        ? <PlanoHoje key={t.id} t={t} competencias={competencias} aoCancelar={(motivo) => cancelarTreino(t.id, motivo)} />
+                        ? <PlanoHoje key={t.id} t={t} competencias={competencias} aoCancelar={(motivo, texto) => cancelarTreino(t.id, motivo, texto)} />
                         : <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
                       {gridsHoje.map((g) => <ResumoGrid key={g.id} t={g} exercicios={exerciciosGrids} mostrarData={false} />)}
                       {fitnessHoje.map((f) => <ResumoFitness key={f.id} s={f} mostrarData={false} />)}

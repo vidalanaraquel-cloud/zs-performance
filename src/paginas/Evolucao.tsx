@@ -4,6 +4,7 @@ import { SELECAO_TREINO, nomeCurto, useCaes, useCompetencias } from '../lib/dado
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
 import { DIAS_ESQUECIDO_AGILITY, DIAS_ESQUECIDO_FITNESS, ZONAS, anoInteiro, diasEntre, epocaAtual, folhasAtivas, haQuanto, mesAtual, zonasDe } from '../lib/evolucao'
+import { MOTIVOS } from '../lib/motivos'
 import { DESCANSO_POR_30_DIAS, resumoDescanso, type DiaEsforco } from '../lib/descanso'
 import { somarDias } from '../lib/datas'
 import type { Cao, Competicao, Epoca, ExercicioFitness, SessaoFitness, Treino } from '../lib/tipos'
@@ -25,7 +26,7 @@ export default function Evolucao() {
   const [exercicios, setExercicios] = useState<ExercicioFitness[] | null>(null)
   const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
-  const [grids, setGrids] = useState<{ cao_id: string; data: string; estado: string }[] | null>(null)
+  const [grids, setGrids] = useState<{ cao_id: string; data: string; estado: string; motivo_tipo: string | null }[] | null>(null)
   const [periodo, setPeriodo] = useState<'epoca' | 'ano' | 'mes' | 'outro-mes'>('epoca')
   const [ano, setAno] = useState(() => Number(hojeISO().slice(0, 4)))
   // "Escolher mês": por defeito o mês passado
@@ -42,7 +43,7 @@ export default function Evolucao() {
     supabase.from('fitness_exercicios').select('*').then(({ data }) => setExercicios((data as ExercicioFitness[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).order('data').limit(3000)
       .then(({ data, error }) => { avisar(error); setProvas((data as Competicao[]) ?? []) })
-    supabase.from('treinos_grids').select('cao_id, data, estado').lte('data', hoje).limit(5000).then(({ data }) => setGrids(data ?? []))
+    supabase.from('treinos_grids').select('cao_id, data, estado, motivo_tipo').lte('data', hoje).limit(5000).then(({ data }) => setGrids(data ?? []))
     supabase.from('epocas').select('*').then(({ data }) => setEpocas((data as Epoca[]) ?? []))
   }, [hoje])
 
@@ -68,6 +69,16 @@ export default function Evolucao() {
   const primeiroRegisto = (caoId: string) => [...treinos, ...sessoes, ...grids].filter((x) => x.cao_id === caoId).map((x) => x.data).sort()[0]
   const noIntervalo = <T extends { data: string }>(l: T[]) => l.filter((x) => x.data >= intervalo.inicio && x.data <= intervalo.fim)
 
+  // Porque não se treinou: treinos cancelados e descansos forçados com motivo de um toque
+  const diasEsforco = new Set(esforco.map((x) => `${x.cao_id}|${x.data}`))
+  const comMotivo = [
+    ...treinos.filter((t) => t.motivo_tipo && (t.estado === 'cancelado' || t.categoria === 'descanso')),
+    ...sessoes.filter((x) => x.motivo_tipo && x.estado === 'cancelado'),
+    ...grids.filter((g) => g.motivo_tipo && g.estado === 'cancelado'),
+  ].map((x) => ({ cao_id: x.cao_id, data: x.data, motivo: x.motivo_tipo as string }))
+  /** Dias de descanso forçado: dias sem treino em que algo foi cancelado ou o descanso foi marcado como forçado. */
+  const forcadosDe = (caoId: string, inicio: string) => new Set(noIntervalo(comMotivo.filter((x) => x.cao_id === caoId && x.data >= inicio && !diasEsforco.has(`${x.cao_id}|${x.data}`))).map((x) => x.data)).size
+
   // ---------- 2. Resumo (por cão) ----------
   const resumoDe = (cao: Cao) => {
     const tP = noIntervalo(treinos.filter((t) => t.cao_id === cao.id))
@@ -81,6 +92,7 @@ export default function Evolucao() {
       grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
       fitness: noIntervalo(sessoes.filter((x) => x.cao_id === cao.id)).filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso').length,
       descansos: desc ? `${desc.poucos ? '⚠️ ' : ''}${desc.descanso}` : '–',
+      forcados: primeiroRegisto(cao.id) ? forcadosDe(cao.id, primeiroRegisto(cao.id)) : '–',
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
       media: comEstrelas.length ? virgula(comEstrelas.reduce((x, t) => x + (t.estrelas ?? 0), 0) / comEstrelas.length) : '–',
     }
@@ -88,7 +100,11 @@ export default function Evolucao() {
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
   const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
   const refDescanso = descansos.find((x) => x.d)?.d
-  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média']]
+  // Percentagem de cada motivo (um motivo no mesmo dia para os dois cães conta uma vez)
+  const idsCaes = new Set(caes.map((c) => c.id))
+  const ocorrencias = [...new Set(noIntervalo(comMotivo.filter((x) => idsCaes.has(x.cao_id))).map((x) => `${x.data}|${x.motivo}`))].map((k) => k.split('|')[1])
+  const motivosPct = MOTIVOS.map((m) => ({ m, n: ocorrencias.filter((x) => x === m.id).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)
+  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['forcados', '…dos quais forçados'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média']]
 
   // ---------- 4. Melhor e pior (estrelas por técnica, na época, por cão) ----------
   const melhorPiorDe = (cao: Cao) => {
@@ -164,6 +180,25 @@ export default function Evolucao() {
           </div>
         )}
       </section>
+
+      {motivosPct.length > 0 && (
+        <section className="cartao secao-evolucao">
+          <h2>Porque não se treinou</h2>
+          <p className="detalhe">Treinos cancelados e descansos forçados, no mesmo período do Resumo ({ocorrencias.length} {plural(ocorrencias.length, 'vez', 'vezes')}).</p>
+          <div className="barras-motivos">
+            {motivosPct.map(({ m, n }) => {
+              const pct = Math.round((n * 100) / ocorrencias.length)
+              return (
+                <div key={m.id} className="barra-motivo">
+                  <span className="barra-nome">{m.icone} {m.nome}</span>
+                  <span className="barra-fundo"><span className="barra-cheia" style={{ width: `${pct}%` }} /></span>
+                  <strong>{pct}%</strong>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       <PontosCampeonato caes={caes} provas={provas} epoca={epoca} />
 
