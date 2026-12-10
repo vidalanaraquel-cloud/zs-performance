@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
 import { pontas, useCaes, useCompetencias } from '../lib/dados'
-import { hojeISO, segundaDe } from '../lib/datas'
+import { hojeISO } from '../lib/datas'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
@@ -51,7 +51,7 @@ export default function TreinoForm() {
       if (data > hojeISO() && pedido === 'realizado') return 'planeado'
       return pedido
     })(),
-    categoria: 'treino',
+    categoria: (['descanso', 'trilho'].includes(params.get('categoria') ?? '') ? params.get('categoria') : 'treino') as CategoriaSessao,
   })
   // Estrelas e notas de cada escolha (por id da escolha)
   const [comps, setComps] = useState<TreinoCompetencia[]>([])
@@ -139,7 +139,7 @@ export default function TreinoForm() {
     if (data < hoje && estado === 'planeado') estado = 'realizado'
     setT({ ...t, data, estado })
   }
-  const voltarPara = rapido ? '/' : t.cao_id ? `/agility/${t.cao_id}/semana?s=${segundaDe(t.data)}` : '/agility'
+  const voltarPara = rapido ? '/' : t.cao_id ? `/calendario?cao=${t.cao_id}&d=${t.data}` : '/agility'
   const ids = nosDe(exs)
   const escolhida = (id: string) => ids.includes(id)
   const infoDe = (id: string) => comps.find((c) => c.competencia_id === id)
@@ -276,7 +276,7 @@ export default function TreinoForm() {
         await apagarFotoSeLivre(a.caminho)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/agility/treino/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(t.data)}`)
+      navegar(rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : paraCaes.length > 1 ? `/calendario?d=${t.data}` : `/calendario?cao=${paraCaes[0]}&d=${t.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)

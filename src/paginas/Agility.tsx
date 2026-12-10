@@ -80,7 +80,7 @@ export default function Agility() {
                     {semanaT && <p className="detalhe">{r.semana}</p>}
                     <div className="acoes">
                       <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-agility pequeno">Registar hoje</Link>
-                      <Link to={`/agility/${c.id}/semana`} className="botao botao-secundario pequeno">Semana</Link>
+                      <Link to={`/calendario?cao=${c.id}`} className="botao botao-secundario pequeno">Semana</Link>
                     </div>
                   </div>
                 </section>

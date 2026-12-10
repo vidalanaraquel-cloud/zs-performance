@@ -81,7 +81,7 @@ export default function CaoPerfil() {
           <span className="atalho-icone"><IcFitness /></span>
           <span><strong>Registar fitness de hoje</strong><span className="detalhe">Preparação física</span></span>
         </Link>
-        <Link to={`/agility/${cao.id}/semana`} className="cartao atalho">
+        <Link to={`/calendario?cao=${cao.id}`} className="cartao atalho">
           <span className="atalho-icone"><IcCalendario /></span>
           <span><strong>Semana</strong>
             <span className="detalhe">{semana.length === 0 ? 'Planear treinos, fitness e provas' : `Esta semana: ${feitos} feitos, ${porFazer} por fazer`}</span>

@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { configurado } from './lib/supabase'
 import Layout from './componentes/Layout'
@@ -11,7 +11,6 @@ import CaoForm from './paginas/CaoForm'
 import CaoPerfil from './paginas/CaoPerfil'
 import Objetivos from './paginas/Objetivos'
 import Definicoes from './paginas/Definicoes'
-import SemanaCao from './paginas/SemanaCao'
 import Diario from './paginas/Diario'
 import FitnessDiario from './paginas/FitnessDiario'
 import TreinoForm from './paginas/TreinoForm'
@@ -86,7 +85,7 @@ function Rotas() {
         <Route path="provas/epoca/:id/editar" element={<EpocaForm />} />
         <Route path="agility/:id/saude/novo" element={<SaudeChave />} />
         <Route path="agility/:id/saude/:rid" element={<SaudeChave />} />
-        <Route path="agility/:id/semana" element={<SemanaCao />} />
+        <Route path="agility/:id/semana" element={<SemanaParaCalendario />} />
         <Route path="agility/:id" element={<CaoPerfil />} />
         <Route path="agility/:id/editar" element={<CaoForm />} />
         <Route path="fitness" element={<Fitness />} />
@@ -116,4 +115,12 @@ export default function App() {
       </HashRouter>
     </AuthProvider>
   )
+}
+
+/** A antiga "Semana do cão" passou a ser o Calendário já filtrado para esse cão. */
+function SemanaParaCalendario() {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const s = params.get('s')
+  return <Navigate to={`/calendario?cao=${id}${s ? `&d=${s}` : ''}`} replace />
 }

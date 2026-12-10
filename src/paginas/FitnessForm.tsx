@@ -5,7 +5,7 @@ import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, tituloModelo, useExercicios, useNiveisExercicios, usePlataformas, useProgramas } from '../lib/fitness'
-import { hojeISO, segundaDe } from '../lib/datas'
+import { hojeISO } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
@@ -117,7 +117,7 @@ export default function FitnessForm() {
   }
   const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
 
-  const voltarPara = s.cao_id ? `/agility/${s.cao_id}/semana?s=${segundaDe(s.data)}` : '/fitness'
+  const voltarPara = s.cao_id ? `/calendario?cao=${s.cao_id}&d=${s.data}` : '/fitness'
   const realizado = estadoEfetivo === 'realizado'
   const cancelado = estadoEfetivo === 'cancelado'
   const modelo = modelos.find((m) => m.id === s.modelo_id)
@@ -184,7 +184,7 @@ export default function FitnessForm() {
       }
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/fitness/sessao/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(paraCaes.length > 1 ? (s.data === hoje ? '/' : `/agility/${paraCaes[0]}/semana?s=${segundaDe(s.data)}`) : `/agility/${paraCaes[0]}/semana?s=${segundaDe(s.data)}`)
+      navegar(paraCaes.length > 1 ? (s.data === hoje ? '/' : `/calendario?d=${s.data}`) : `/calendario?cao=${paraCaes[0]}&d=${s.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
