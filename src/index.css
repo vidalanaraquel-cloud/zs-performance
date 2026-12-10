@@ -939,6 +939,29 @@ a.chip { text-decoration: none; }
 .tema-provas .barras-fundo span { background: var(--prova); }
 .aviso-cansado { background: var(--descanso-claro); border-color: #cbd5e1; border-left-color: var(--descanso); }
 .aviso-cansado h2 { color: #334155; }
+.esquecido-agility:not(:empty) { margin: 16px 0 4px; }
+
+/* ---------- Exportar para PDF (Perfil) ---------- */
+.botao-evolucao { background: var(--evolucao); color: #fff; }
+.botao-evolucao:hover:not(:disabled) { filter: brightness(1.1); }
+.exportar .titulo-pagina { margin-bottom: 14px; }
+.exportar-passo { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+.exportar-passo h2 { font-size: 17px; display: flex; align-items: center; gap: 10px; }
+.exportar-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 99px; background: var(--evolucao-claro); color: var(--evolucao); font-size: 14px; font-weight: 700; }
+.exportar .chips .chip { padding: 10px 16px; font-size: 15px; }
+.exportar .chips .chip.ativo { background: var(--evolucao); border-color: var(--evolucao); color: #fff; }
+.exportar .chips .chip-sub { padding: 7px 14px; font-size: 14px; }
+.exportar-campo input, .exportar-datas input { padding: 10px 12px; border: 1px solid #d6dae0; border-radius: 10px; font-size: 16px; background: #fff; }
+.exportar-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.exportar-seccoes { display: flex; flex-direction: column; gap: 8px; }
+.exportar-seccao { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 12px; background: #fff; cursor: pointer; }
+.exportar-seccao.ativo { border-color: var(--evolucao); background: #f5f7ff; }
+.exportar-seccao input { width: 22px; height: 22px; accent-color: var(--evolucao); flex: none; }
+.exportar-seccao span { display: flex; flex-direction: column; gap: 2px; }
+.exportar-seccao strong { font-size: 15px; }
+.exportar-seccao small { font-size: 13px; color: var(--suave); }
+.exportar-botao { width: 100%; padding: 16px; font-size: 17px; margin-top: 4px; }
+.exportar-feito { margin-top: 12px; text-align: center; color: var(--sucesso); font-weight: 600; }
 /* Agility: "Há mais tempo sem treinar" por cão (igual ao Fitness) */
 .quadro-atraso-agility .quadro-atraso-titulo { color: var(--agility-escuro); }
 .quadro-atraso-dica { font-size: 13px; color: var(--suave); margin-top: -2px; }
