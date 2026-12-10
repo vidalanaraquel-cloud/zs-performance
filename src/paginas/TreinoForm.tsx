@@ -8,7 +8,7 @@ import { pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO, segundaDe } from '../lib/datas'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { Estrelas } from '../componentes/Treinos'
+import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
@@ -66,6 +66,8 @@ export default function TreinoForm() {
   const [fotosNovas, setFotosNovas] = useState<FotoNova[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
+  // Registo para vários cães: estrelas de cada cão (por id da escolha, e 'global' para o treino todo)
+  const [estrelasCaes, setEstrelasCaes] = useState<Record<string, Record<string, number | null>>>({})
   // Seminário / treino com treinador: um interruptor e o nome (com os nomes já usados como sugestão)
   const [comTreinador, setComTreinador] = useState<boolean | null>(null)
   const [treinadores, setTreinadores] = useState<string[]>([])
@@ -134,6 +136,11 @@ export default function TreinoForm() {
   const ids = nosDe(exs)
   const escolhida = (id: string) => ids.includes(id)
   const infoDe = (id: string) => comps.find((c) => c.competencia_id === id)
+  // Vários cães no mesmo registo: cada um tem as suas estrelas
+  const caesDoRegisto = !t.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
+  const estrelaDe = (caoId: string, chave: string) => estrelasCaes[caoId]?.[chave] ?? null
+  const mudarEstrelaDe = (caoId: string, chave: string, v: number | null) => setEstrelasCaes({ ...estrelasCaes, [caoId]: { ...estrelasCaes[caoId], [chave]: v } })
+  const linhasEstrelas = (chave: string) => (caesDoRegisto ?? []).map((c) => ({ cao: c, valor: estrelaDe(c.id, chave), aoMudar: (v: number | null) => mudarEstrelaDe(c.id, chave, v) }))
   // A opção "Grids" (primeiro nível) abre a lista de exercícios de grids
   const compGrids = competencias.find((c) => !c.pai_id && c.nome.trim().toLowerCase() === 'grids')
   const comGrids = Boolean(compGrids && escolhida(compGrids.id))
@@ -182,7 +189,7 @@ export default function TreinoForm() {
         objetivo_sessao: texto(t.objetivo_sessao),
         exercicios_realizados: cat === 'treino' ? texto(t.exercicios_realizados) : null,
         duracao_min: cat !== 'descanso' && t.duracao_min ? Math.round(Number(t.duracao_min)) : null,
-        estrelas: realizado ? t.estrelas ?? null : null,
+        estrelas: null as number | null,
         correu_bem: texto(t.correu_bem),
         correu_menos_bem: texto(t.correu_menos_bem),
         dificuldades: texto(t.dificuldades),
@@ -194,13 +201,17 @@ export default function TreinoForm() {
       for (const f of fotosNovas) caminhosNovos.push(await enviarFoto(utilizador.id, 'treinos', f.ficheiro))
 
       // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
+      const porCao = paraCaes.length > 1
       for (const caoDoRegisto of paraCaes) {
+      // Estrelas: as do cão (registo para vários cães) ou as únicas que há
+      const estrelaFinal = (chave: string, unica: number | null | undefined) => (porCao ? estrelaDe(caoDoRegisto, chave) : unica ?? null)
+      const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas: realizado ? estrelaFinal('global', t.estrelas) : null }
       let id = t.id
       if (id) {
-        const { error } = await supabase.from('treinos_agility').update({ ...dados, cao_id: caoDoRegisto }).eq('id', id)
+        const { error } = await supabase.from('treinos_agility').update(dadosCao).eq('id', id)
         if (error) throw error
       } else {
-        const { data, error } = await supabase.from('treinos_agility').insert({ ...dados, cao_id: caoDoRegisto }).select('id').single()
+        const { data, error } = await supabase.from('treinos_agility').insert(dadosCao).select('id').single()
         if (error) throw error
         id = data.id as string
       }
@@ -214,7 +225,7 @@ export default function TreinoForm() {
       if (e1) throw e1
       if (ids.length) {
         const { error: e2 } = await supabase.from('treino_competencias').upsert(
-          escolhas.map((c) => ({ treino_id: id, competencia_id: c.competencia_id, estrelas: realizado && avaliar.has(c.competencia_id) ? c.estrelas : null, nota: texto(c.nota) })),
+          escolhas.map((c) => ({ treino_id: id, competencia_id: c.competencia_id, estrelas: realizado && avaliar.has(c.competencia_id) ? estrelaFinal(c.competencia_id, c.estrelas) : null, nota: texto(c.nota) })),
           { onConflict: 'treino_id,competencia_id' },
         )
         if (e2) throw e2
@@ -364,6 +375,7 @@ export default function TreinoForm() {
                     nota={(id) => infoDe(id)?.nota ?? ''} mudarNota={(id, v) => mudarComp(id, { nota: v })}
                     estrelas={t.estado === 'realizado' && ponta && pontas(competencias, ids).includes(ponta)
                       ? { valor: infoDe(ponta)?.estrelas ?? null, aoMudar: (v) => mudarComp(ponta, { estrelas: v }) } : undefined}
+                    estrelasCaes={caesDoRegisto && t.estado === 'realizado' && ponta && pontas(competencias, ids).includes(ponta) ? linhasEstrelas(ponta) : undefined}
                     temExtra={(id) => id === compGrids?.id}
                     extra={(id) => id === compGrids?.id && grids ? blocoGrids : null} />
                 )
@@ -390,7 +402,8 @@ export default function TreinoForm() {
             <h2>Avaliação</h2>
             <div className="campo">
               <span>Como correu o treino todo?</span>
-              <Estrelas valor={t.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação global" />
+              {caesDoRegisto ? <EstrelasPorCao linhas={linhasEstrelas('global')} rotulo="Avaliação global" />
+                : <Estrelas valor={t.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação global" />}
             </div>
             <details className="mais-notas" open={Boolean(t.duracao_min || t.exercicios_realizados || t.correu_bem || t.correu_menos_bem || t.dificuldades || t.observacoes)}>
               <summary>Mais notas (opcional)</summary>
