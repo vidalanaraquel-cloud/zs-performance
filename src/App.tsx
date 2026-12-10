@@ -33,6 +33,7 @@ import Evolucao from './paginas/Evolucao'
 import RegrasCampeonato from './paginas/RegrasCampeonato'
 import Calendario from './paginas/Calendario'
 import SaudeForm from './paginas/SaudeForm'
+import Exportar from './paginas/Exportar'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -101,6 +102,7 @@ function Rotas() {
         <Route path="evolucao/regras" element={<RegrasCampeonato />} />
         <Route path="objetivos" element={<Objetivos />} />
         <Route path="definicoes" element={<Definicoes />} />
+        <Route path="exportar" element={<Exportar />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

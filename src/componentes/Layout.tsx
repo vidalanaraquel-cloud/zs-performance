@@ -42,6 +42,7 @@ function MenuPerfil() {
         <div className="menu-perfil-lista" role="menu">
           <div className="menu-perfil-email">{utilizador?.email}</div>
           <Link to="/objetivos" role="menuitem">Objetivos</Link>
+          <Link to="/exportar" role="menuitem">Exportar para PDF</Link>
           <Link to="/definicoes" role="menuitem">Definições</Link>
           <button role="menuitem" onClick={() => supabase.auth.signOut()}>Terminar sessão</button>
         </div>
