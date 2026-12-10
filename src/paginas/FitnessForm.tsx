@@ -11,7 +11,7 @@ import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { DetalhesFicha } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
-import { juntarAtrasos, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
+import { exerciciosEmAtrasoDoModelo, juntarAtrasos, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
 type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaFitness }
 type Linha = LinhaSessao & { chave: string }
@@ -59,8 +59,8 @@ export default function FitnessForm() {
   const [perguntar, setPerguntar] = useState(false)
   // Vários cães no mesmo registo: estrelas de cada cão
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
-  // Sugestões "para não treinar sempre o mesmo": só num registo novo
-  const caesSugestao = sid ? [] : (escolhidos ?? [])
+  // Sugestões "para não treinar sempre o mesmo": registo novo (cães escolhidos) ou o cão do registo aberto
+  const caesSugestao = sid ? (s?.cao_id ? [s.cao_id] : []) : (escolhidos ?? [])
   const atrasos = useAtrasoFitness(caesSugestao, exercicios)
 
   useEffect(() => {
@@ -289,7 +289,8 @@ export default function FitnessForm() {
             <div className="chips">
               {mods.map((m) => (
                 <button type="button" key={m.id} className="chip" disabled={s.modelo_id === m.id} onClick={() => escolherModelo(m.id)}>
-                  {tituloModelo(m)}<small>{atraso.ultimoModelo.has(m.id) ? `feito ${textoDias(Math.round((Date.parse(hoje) - Date.parse(atraso.ultimoModelo.get(m.id)!)) / 86400000))}` : 'nunca feito'}</small>
+                  {tituloModelo(m)}<small>Tem: {exerciciosEmAtrasoDoModelo(atraso, m, exercicios ?? []).join(' · ')}</small>
+                  <small>{atraso.ultimoModelo.has(m.id) ? `feito ${textoDias(Math.round((Date.parse(hoje) - Date.parse(atraso.ultimoModelo.get(m.id)!)) / 86400000))}` : 'nunca feito'}</small>
                 </button>
               ))}
             </div>

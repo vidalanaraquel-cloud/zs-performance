@@ -65,7 +65,7 @@ export default function Fitness() {
                     <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
                 </div>
-                <QuadroAtraso atraso={atrasos?.get(c.id)} />
+                <QuadroAtraso atraso={atrasos?.get(c.id)} exercicios={exercicios} />
               </section>
             )
           })}
