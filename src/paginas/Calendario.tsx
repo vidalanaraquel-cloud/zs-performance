@@ -162,8 +162,29 @@ function BlocoDia({ iso, hoje, cao, linhas }: { iso: string; hoje: string; cao: 
       </div>
       {linhas && linhas.length > 0
         ? <div className="cartao diario-linhas">{linhas}</div>
-        : <p className="cal-vazio">{futuro ? 'Nada planeado' : 'Nada registado'}</p>}
+        : <VazioTocavel futuro={futuro} q={q} />}
     </section>
+  )
+}
+
+/** "Nada planeado" / "Nada registado": um toque mostra logo os 3 botões grandes para esse dia. */
+function VazioTocavel({ futuro, q }: { futuro: boolean; q: string }) {
+  const [aberto, setAberto] = useState(false)
+  if (!aberto) return (
+    <button type="button" className="cal-vazio cal-vazio-botao" onClick={() => setAberto(true)}>
+      <span>{futuro ? 'Nada planeado' : 'Nada registado'}</span>
+      <span className="cal-vazio-acao">{futuro ? '+ Planear' : '+ Registar'}</span>
+    </button>
+  )
+  return (
+    <div className="cal-vazio cal-vazio-aberto">
+      <span className="detalhe">{futuro ? 'Planear o quê?' : 'Registar o quê?'}</span>
+      <div className="cal-vazio-op">
+        <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility grande">Agility</Link>
+        <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao agility grande">Grids</Link>
+        <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness grande">Fitness</Link>
+      </div>
+    </div>
   )
 }
 
