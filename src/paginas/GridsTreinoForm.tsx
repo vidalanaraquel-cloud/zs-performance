@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
-import { hojeISO, somarDias } from '../lib/datas'
+import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
@@ -24,6 +24,11 @@ export default function GridsTreinoForm() {
   const [caoIds, setCaoIds] = useState<string[]>([])
   const [data, setData] = useState(params.get('data') ?? hoje)
   const [outroDia, setOutroDia] = useState(false)
+  // Veio de um dia tocado (semana, calendário) ou é um registo antigo de outro dia: mostra só esse dia, com "Mudar"
+  const [diaFixo, setDiaFixo] = useState(() => {
+    const d = params.get('data')
+    return !!d && ![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(d)
+  })
   const [exId, setExId] = useState<string | null>(null)
   const [passo, setPasso] = useState<string | null>(null)
   const [estrelas, setEstrelas] = useState<number | null>(null)
@@ -40,7 +45,7 @@ export default function GridsTreinoForm() {
       if (error) return setErro(traduzirErro(error))
       const g = t as TreinoGrid
       setOriginal(g); setCaoIds([g.cao_id]); setData(g.data); setExId(g.exercicio_id); setPasso(g.passo); setEstrelas(g.estrelas); setNota(g.nota ?? '')
-      if (![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(g.data)) setOutroDia(true)
+      if (![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(g.data)) setDiaFixo(true)
     })
   }, [id, hoje])
 
@@ -113,6 +118,12 @@ export default function GridsTreinoForm() {
           </fieldset>
 
           <fieldset><legend>Quando?</legend>
+            {diaFixo ? (
+              <div className="chips">
+                <span className="chip ativo" aria-current="date">{dataCurta(data).replace(',', '')}</span>
+                <button type="button" className="link" onClick={() => { setDiaFixo(false); setOutroDia(true) }}>Mudar dia</button>
+              </div>
+            ) : <>
             <div className="chips">
               {DIAS.map((x) => (
                 <button key={x.n} type="button" aria-pressed={!outroDia && data === x.d} className={`chip ${!outroDia && data === x.d ? 'ativo' : ''}`} onClick={() => { setOutroDia(false); setData(x.d) }}>{x.n}</button>
@@ -120,6 +131,7 @@ export default function GridsTreinoForm() {
               <button type="button" aria-pressed={outroDia} className={`chip ${outroDia ? 'ativo' : ''}`} onClick={() => setOutroDia(true)}>Outro dia</button>
             </div>
             {outroDia && <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />}
+            </>}
           </fieldset>
 
           <fieldset><legend>Exercício</legend>
