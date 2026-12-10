@@ -7,6 +7,7 @@ import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Escolha, ListaJuizes, grauDoCao, limparJuizes, texto } from '../componentes/Mangas'
 import { TIPOS_PROVA } from '../lib/tipos'
 import { IcVoltar } from '../componentes/Icones'
+import { AvisoDatas } from '../componentes/AvisoDatas'
 
 /** Nova prova: só o essencial. O grau e a categoria vêm do perfil do cão. */
 export default function NovaProva() {
@@ -83,6 +84,7 @@ export default function NovaProva() {
             </div>
           ))}
           <button type="button" className="link alinhar-esquerda" onClick={() => setDatas([...datas, datas[datas.length - 1] ? somarDias(datas[datas.length - 1], 1) : ''])}>+ Acrescentar data</button>
+          <AvisoDatas datas={datas} caes={caes} />
         </section>
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">

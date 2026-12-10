@@ -1,5 +1,5 @@
 import { useFotoUrl } from '../lib/fotos'
-import { NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, OBSTACULOS_FALTA, type Manga, type Qualificacao, type TipoManga } from '../lib/tipos'
+import { NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, OBSTACULOS_FALTA, type Competicao, type Manga, type Qualificacao, type TipoManga } from '../lib/tipos'
 import { Estrelas } from './Treinos'
 import { EtiquetaPontos, penalizacao } from './Competicoes'
 import { IcLixo } from './Icones'
@@ -43,7 +43,8 @@ export function Escolha({ opcoes, valor, aoMudar, rotulo }: { opcoes: { v: strin
   )
 }
 
-export function CartaoManga({ m, i, mudar, remover, juizes = [], grau }: { m: MangaRascunho; i: number; mudar: (d: Partial<Manga>) => void; remover: () => void; juizes?: string[]; grau?: string | null }) {
+export function CartaoManga({ m, i, mudar, remover, juizes = [], prova }: { m: MangaRascunho; i: number; mudar: (d: Partial<Manga>) => void; remover: () => void; juizes?: string[]; prova: Pick<Competicao, 'grau' | 'tipo_prova' | 'categoria'> }) {
+  const grau = prova.grau
   const p = penalizacao(m)
   const obst = m.faltas_obstaculos ?? []
   // As faltas contam-se sozinhas a partir dos obstáculos (mas podem ser escritas à mão)
@@ -144,8 +145,8 @@ export function CartaoManga({ m, i, mudar, remover, juizes = [], grau }: { m: Ma
         <Escolha rotulo="Qualificação" valor={m.qualificacao} aoMudar={(v) => mudar({ qualificacao: v as Qualificacao | null })}
           opcoes={(Object.keys(NOMES_QUALIFICACAO) as Qualificacao[]).map((q) => ({ v: q, n: NOMES_QUALIFICACAO[q] }))} />
       </fieldset>
-      {m.qualificacao === 'excelente_zerado' && (
-        <p className="destaque-pontos"><EtiquetaPontos m={m} grau={grau} />{!grau && <span className="detalhe"> Para contar o ponto, ponha o grau no perfil do cão.</span>}</p>
+      {(m.qualificacao === 'excelente_zerado' || grau === '3') && (
+        <p className="destaque-pontos"><EtiquetaPontos m={m} prova={prova} />{!grau && <span className="detalhe"> Para contar o ponto, ponha o grau no perfil do cão.</span>}</p>
       )}
       </>}
       <div className="campo">

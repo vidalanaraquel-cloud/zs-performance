@@ -5,6 +5,7 @@ import { dataCurta } from '../lib/datas'
 import { Estrelas } from './Treinos'
 import { IcTrofeu } from './Icones'
 import { contarPontos, textoPontos } from '../lib/pontos'
+import { useRegras } from '../lib/regras'
 
 /** Colunas de uma prova com as suas mangas (para listas). */
 export const SELECAO_COMPETICAO = '*, competicao_mangas(*)'
@@ -58,7 +59,7 @@ export function ResumoCompeticao({ c, cao, mostrarData = true, mostrarCao = fals
       </div>
       {c.estado === 'realizada' && mangas.length > 0 && (
         <ul className="resumo-mangas">
-          {mangas.map((m, i) => <li key={m.id ?? i}><strong>{nomeManga(m)}</strong> {textoManga(m)} <EtiquetaPontos m={m} grau={c.grau} /></li>)}
+          {mangas.map((m, i) => <li key={m.id ?? i}><strong>{nomeManga(m)}</strong> {textoManga(m)} <EtiquetaPontos m={m} prova={c} /></li>)}
         </ul>
       )}
     </Link>
@@ -66,7 +67,7 @@ export function ResumoCompeticao({ c, cao, mostrarData = true, mostrarCao = fals
 }
 
 const DIAS_ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-const diaCurto = (iso: string) => `${DIAS_ABREV[new Date(iso + 'T12:00:00Z').getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+export const diaCurto = (iso: string) => `${DIAS_ABREV[new Date(iso + 'T12:00:00Z').getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /** Uma linha por prova (todas as datas juntas), usada na lista de competições. */
 export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competicao[]; cao?: Cao; mostrarCao?: boolean }) {
@@ -93,7 +94,7 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
               {d.estado === 'realizada'
                 ? (d.competicao_mangas ?? []).length
                   ? [...(d.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem).map((m, i) => (
-                    <span key={m.id ?? i}>{i > 0 && ' · '}{nomeManga(m)}: {textoManga(m) || '—'} <EtiquetaPontos m={m} grau={d.grau} /></span>
+                    <span key={m.id ?? i}>{i > 0 && ' · '}{nomeManga(m)}: {textoManga(m) || '—'} <EtiquetaPontos m={m} prova={d} /></span>
                   ))
                   : 'Realizada'
                 : nomeEstadoCompeticao(d.estado, d.data)}
@@ -105,21 +106,22 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
   )
 }
 
-/** Destaque de um Excelente Zerado: "PA em Agility" (graus 1 e 2) ou "PE + PV em Jumping" (grau 3). */
-export function EtiquetaPontos({ m, grau }: { m: Manga; grau: string | null | undefined }) {
-  const t = textoPontos(m, grau)
+/** Destaque dos pontos de uma manga: "PA em Agility" (graus 1 e 2) ou "PE + PV em Jumping" (grau 3, só CN e Espanha). */
+export function EtiquetaPontos({ m, prova }: { m: Manga; prova: Pick<Competicao, 'grau' | 'tipo_prova' | 'categoria'> }) {
+  const regras = useRegras()
+  const t = textoPontos(m, prova, regras)
   return t ? <span className="etiqueta etiqueta-pontos">★ {t}</span> : null
 }
 
 /** Quadro de pontos (PA, PE, PV) por tipo de manga, a partir das provas realizadas. */
 export function QuadroPontos({ provas, titulo = 'Pontos' }: { provas: Competicao[]; titulo?: string }) {
-  const c = contarPontos(provas)
+  const c = contarPontos(provas, useRegras())
   const linhas = (['PA', 'PE', 'PV'] as const).filter((p) => c[p].total > 0)
   const nomes = { PA: 'PA (ascensão)', PE: 'PE (excelência)', PV: 'PV (velocidade)' }
   return (
     <div className="quadro-pontos">
       <h3>{titulo}</h3>
-      {linhas.length === 0 ? <p className="detalhe">Ainda sem pontos. Cada Excelente Zerado dá um PA (graus 1 e 2) ou um PE + PV (grau 3).</p> : (
+      {linhas.length === 0 ? <p className="detalhe">Ainda sem pontos. Cada Excelente Zerado dá um PA (graus 1 e 2) ou um PE (grau 3); no grau 3, uma manga rápida dá um PV.</p> : (
         <table>
           <thead><tr><th></th><th>Agility</th><th>Jumping</th><th>Total</th></tr></thead>
           <tbody>
@@ -162,5 +164,49 @@ export function PaisesProvas({ c }: { c: ReturnType<typeof contarProvas> }) {
         return <span key={t}><strong>{n}</strong> {n === 1 ? nome[0] : nome[1]}</span>
       })}
     </div>
+  )
+}
+
+/**
+ * Página Provas: resultados da época de cada cão (quantos Excelentes, Eliminados…) e o que dá faltas.
+ * Os pontos do campeonato ficam na Evolução (para não repetir informação).
+ */
+export function ResultadosEpoca({ caes, provas, epoca }: { caes: Cao[]; provas: Competicao[]; epoca: { nome: string; inicio: string; fim: string } }) {
+  const blocos = caes.map((c) => {
+    const ps = provas.filter((p) => p.cao_id === c.id && p.estado === 'realizada' && p.data >= epoca.inicio && p.data <= epoca.fim)
+    const faltas = new Map<string, number>()
+    for (const m of ps.flatMap((p) => p.competicao_mangas ?? [])) for (const o of m.faltas_obstaculos ?? []) faltas.set(o, (faltas.get(o) ?? 0) + 1)
+    return { c, ps, contas: contarProvas(ps), faltas: [...faltas.entries()].sort((x, y) => y[1] - x[1]) }
+  }).filter((b) => b.ps.length > 0)
+  if (blocos.length === 0) return null
+  const pl = (n: number, um: string, varios: string) => `${n === 1 ? um : varios}`
+  return (
+    <section className="cartao">
+      <h2>{epoca.nome}</h2>
+      {blocos.map(({ c, ps, contas, faltas }) => {
+        const max = faltas[0]?.[1] ?? 1
+        return (
+          <div key={c.id} className="bloco-cao" style={{ borderLeftColor: c.cor_calendario }}>
+            <h3 className="nome-cao-bloco" style={{ color: c.cor_calendario }}>{c.nome}</h3>
+            <div className="contadores">
+              <span><strong>{ps.length}</strong> {pl(ps.length, 'prova', 'provas')}</span>
+              <span><strong>{contas.mangas}</strong> {pl(contas.mangas, 'manga', 'mangas')}</span>
+              <span><strong>{contas.zerados}</strong> {pl(contas.zerados, 'Excelente Zerado', 'Excelentes Zerados')}</span>
+              <span><strong>{contas.excelentes}</strong> {pl(contas.excelentes, 'Excelente', 'Excelentes')}</span>
+              <span><strong>{contas.eliminados}</strong> {pl(contas.eliminados, 'Eliminado', 'Eliminados')}</span>
+            </div>
+            <PaisesProvas c={contas} />
+            <h4 className="titulo-bloco">O que dá faltas</h4>
+            {faltas.length === 0 ? <p className="detalhe">Sem faltas registadas por obstáculo.</p> : (
+              <ul className="barras">
+                {faltas.map(([o, n]) => (
+                  <li key={o}><span className="barras-nome">{o}</span><span className="barras-fundo"><span style={{ width: `${(n / max) * 100}%` }} /></span><strong>{n}</strong></li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )
+      })}
+    </section>
   )
 }

@@ -3,9 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
-import { porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tipos'
+import { naoAconteceu, porAcontecer, type Competicao, type EstadoCompeticao } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { PaisesProvas, QuadroPontos, ResumoProva, SELECAO_COMPETICAO, contarProvas } from '../componentes/Competicoes'
+import { ResultadosEpoca, ResumoProva, SELECAO_COMPETICAO } from '../componentes/Competicoes'
+import { epocaAtual } from '../lib/evolucao'
 import { IcMais } from '../componentes/Icones'
 import { formatarData } from '../lib/datas'
 import type { Epoca } from '../lib/tipos'
@@ -37,10 +38,6 @@ export default function Competicoes() {
   const proximas = eventos.filter((g) => !porRegistar.includes(g) && g.some((d) => porAcontecer(d.estado))).sort((a, b) => a[0].data.localeCompare(b[0].data))
   const anteriores = eventos.filter((g) => !porRegistar.includes(g) && !proximas.includes(g)).sort((a, b) => b[b.length - 1].data.localeCompare(a[a.length - 1].data))
 
-  // Pequeno balanço do ano (base para a etapa Evolução)
-  const ano = hoje.slice(0, 4)
-  const doAno = lista.filter((p) => p.estado === 'realizada' && p.data.startsWith(ano))
-  const contas = contarProvas(doAno)
   // Um toque no visto: inscrita (ou volta a planeada), em todos os dias do evento ainda por acontecer
   async function alternarInscrita(dias: Competicao[]) {
     const alvo = dias.filter((d) => porAcontecer(d.estado))
@@ -60,7 +57,9 @@ export default function Competicoes() {
     return [...grupos.values()]
   }
   function Grupo({ dias }: { dias: Competicao[] }) {
-    const inscrita = dias.every((d) => d.estado === 'inscrita')
+    // Conta como inscrita se está inscrita nos dias em que vai (os dias "Não vou" ou cancelados não contam)
+    const vai = dias.filter((d) => !naoAconteceu(d.estado))
+    const inscrita = vai.length > 0 && vai.every((d) => d.estado === 'inscrita' || d.estado === 'realizada') && vai.some((d) => d.estado === 'inscrita')
     return (
       <div className="grupo-prova">
         <button type="button" className={`visto ${inscrita ? 'feito' : ''}`} aria-pressed={inscrita} onClick={() => alternarInscrita(dias)}
@@ -97,31 +96,7 @@ export default function Competicoes() {
       <Erro mensagem={erro} />
       {!provas ? <Carregando /> : (
         <>
-          {doAno.length > 0 && (
-            <section className="cartao">
-              <h2>Em {ano}</h2>
-              <div className="contadores">
-                <span><strong>{doAno.length}</strong> {doAno.length === 1 ? 'prova' : 'provas'}</span>
-                <span><strong>{contas.mangas}</strong> {contas.mangas === 1 ? 'manga' : 'mangas'}</span>
-                <span><strong>{contas.zerados}</strong> {contas.zerados === 1 ? 'Excelente Zerado' : 'Excelentes Zerados'}</span>
-                <span><strong>{contas.excelentes}</strong> {contas.excelentes === 1 ? 'Excelente' : 'Excelentes'}</span>
-                <span><strong>{contas.eliminados}</strong> {contas.eliminados === 1 ? 'Eliminado' : 'Eliminados'}</span>
-              </div>
-              <PaisesProvas c={contas} />
-            </section>
-          )}
-
-          {caes && lista.some((p) => p.estado === 'realizada') && (
-            <section className="cartao">
-              <h2>Pontos (todas as provas)</h2>
-              <div className="grelha-pontos">
-                {caes.filter((c) => (!filtroCao || c.id === filtroCao) && lista.some((p) => p.cao_id === c.id && p.estado === 'realizada')).map((c) => (
-                  <QuadroPontos key={c.id} provas={lista.filter((p) => p.cao_id === c.id)} titulo={c.nome} />
-                ))}
-              </div>
-              <p className="detalhe">Para ver só os pontos de uma época, abra a época no fim desta página.</p>
-            </section>
-          )}
+          {caes && <ResultadosEpoca caes={caes.filter((c) => !filtroCao || c.id === filtroCao)} provas={lista} epoca={epocaAtual(epocas ?? [], hoje)} />}
 
           {porRegistar.length > 0 && (
             <section className="secao">
@@ -148,7 +123,7 @@ export default function Competicoes() {
           {epocas && (
             <section className="secao">
               <h2>Épocas</h2>
-              <p className="detalhe">Cada época junta todas as provas e treinos desse período, com os pontos de cada cão.</p>
+              <p className="detalhe">Cada época junta todas as provas e treinos desse período. Os pontos do campeonato estão na Evolução.</p>
               <div className="separadores-epocas">
                 {epocas.map((e) => {
                   const atual = e.inicio <= hoje && hoje <= e.fim

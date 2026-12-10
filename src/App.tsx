@@ -31,6 +31,7 @@ import GridsTreinoForm from './paginas/GridsTreinoForm'
 import GridExercicio from './paginas/GridExercicio'
 import GridsFichas from './paginas/GridsFichas'
 import Evolucao from './paginas/Evolucao'
+import RegrasCampeonato from './paginas/RegrasCampeonato'
 import Calendario from './paginas/Calendario'
 import SaudeForm from './paginas/SaudeForm'
 
@@ -98,6 +99,7 @@ function Rotas() {
         <Route path="fitness/exercicio/:id" element={<FitnessExercicio />} />
         <Route path="calendario" element={<Calendario />} />
         <Route path="evolucao" element={<Evolucao />} />
+        <Route path="evolucao/regras" element={<RegrasCampeonato />} />
         <Route path="objetivos" element={<Objetivos />} />
         <Route path="definicoes" element={<Definicoes />} />
         <Route path="*" element={<Navigate to="/" replace />} />
