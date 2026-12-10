@@ -75,11 +75,24 @@ export function mesesDeIdade(nascimento: string | null | undefined, hoje = hojeI
 }
 /** Até aos 18 meses o cão ainda está a crescer: fundamentos, sessões curtas, saltos baixos. */
 export const MESES_JOVEM = 18
+/** Paliçada e slalom completo (12 varas, 6 + 6) só a partir desta idade (regra da Ana). */
+export const MESES_PALICADA_SLALOM = 15
+const SO_DEPOIS_15 = ['palicada']
+const ETAPA_COMPLETA = /^6\s*\+\s*6/
 
 /** Nível usado nos prazos: um cão jovem conta sempre como grau 1. */
 export const nivelDoCao = (c: { grau_competicao: string | null; data_nascimento?: string | null }) => {
   const meses = mesesDeIdade(c.data_nascimento)
   return meses !== null && meses < MESES_JOVEM ? 1 : grauNumero(c.grau_competicao)
+}
+
+/** "março de 2027": quando o cão faz 15 meses (null se já fez ou sem data). */
+function quandoFaz15(nascimento: string | null | undefined): string | null {
+  if (!nascimento) return null
+  const [a, m] = nascimento.split('-').map(Number)
+  const total = a * 12 + (m - 1) + MESES_PALICADA_SLALOM
+  const d = new Date(Date.UTC(Math.floor(total / 12), total % 12, 1))
+  return d.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
 /** Frase curta com a prioridade do cão (idade e grau). */
@@ -97,7 +110,7 @@ export function dicaGrau(grau: number): string {
 }
 
 /** dias = null: ainda sem registo deste grupo. Só fica em atraso se a app já é usada há mais tempo do que o prazo. */
-export type GrupoAtraso = { nome: string; dias: number | null; prazo: number; atrasado: boolean; sugestoes: string[]; etapa?: string }
+export type GrupoAtraso = { nome: string; dias: number | null; prazo: number; atrasado: boolean; sugestoes: string[]; etapa?: string; bloqueado?: string }
 
 type Linha = { cao_id: string; data: string; treino_competencias: { competencia_id: string }[] | null }
 type LinhaGrid = { cao_id: string; data: string; exercicio_id: string | null }
@@ -124,10 +137,10 @@ export function useAtrasoAgility(caes: { id: string; grau_competicao: string | n
     return () => { ativo = false }
   }, [chave, hoje])
   if (!treinos || !treinosGrids || competencias.length === 0) return null
-  return new Map(caes.map((c) => [c.id, calcular(c.id, nivelDoCao(c), treinos, treinosGrids, competencias, grids ?? [], hoje)]))
+  return new Map(caes.map((c) => [c.id, calcular(c.id, nivelDoCao(c), mesesDeIdade(c.data_nascimento, hoje), quandoFaz15(c.data_nascimento), treinos, treinosGrids, competencias, grids ?? [], hoje)]))
 }
 
-function calcular(caoId: string, grau: number, treinos: Linha[], treinosGrids: LinhaGrid[], competencias: Competencia[], grids: ExercicioGrid[], hoje: string): GrupoAtraso[] {
+function calcular(caoId: string, grau: number, meses: number | null, data15: string | null, treinos: Linha[], treinosGrids: LinhaGrid[], competencias: Competencia[], grids: ExercicioGrid[], hoje: string): GrupoAtraso[] {
   const ultimo = new Map<string, string>()
   for (const t of treinos) if (t.cao_id === caoId) for (const tc of t.treino_competencias ?? []) if (!ultimo.has(tc.competencia_id)) ultimo.set(tc.competencia_id, t.data)
   const ultimaDe = (ids: Iterable<string>) => [...ids].map((id) => ultimo.get(id)).filter((d): d is string => !!d).sort().pop()
@@ -135,6 +148,8 @@ function calcular(caoId: string, grau: number, treinos: Linha[], treinosGrids: L
   const antiguidade = (d: number | null) => (d === null ? 9999 : d)
   const ativas = competencias.filter((c) => c.ativa)
   const g3 = grau >= 3 ? 1 : 0
+  const antesDos15 = meses !== null && meses < MESES_PALICADA_SLALOM
+  const aPartir = data15 ? `a partir de ${data15}` : 'a partir dos 15 meses'
   // Desde quando há registos deste cão na app: um grupo "ainda sem registo" não é atraso se a app é recente
   const datas = [...treinos.filter((t) => t.cao_id === caoId), ...treinosGrids.filter((t) => t.cao_id === caoId)].map((t) => t.data).sort()
   const diasNaApp = datas.length ? diasEntre(datas[0], hoje) : 0
@@ -164,9 +179,11 @@ function calcular(caoId: string, grau: number, treinos: Linha[], treinosGrids: L
       filhos.forEach((f, i) => { if (ultimo.has(f.id)) atual = i })
       const base0 = caminhoDentro(competencias, pai.id, g.grupo.id)
       const base = base0 ? `${base0} ` : ''
-      etapa = [atual >= 0 ? `Etapa atual: ${base}${filhos[atual].nome}` : null, atual + 1 < filhos.length ? `a seguir: ${filhos[atual + 1].nome}` : null].filter(Boolean).join(' · ')
+      const seguinte = filhos[atual + 1]
+      const seguinteBloqueada = !!seguinte && antesDos15 && ETAPA_COMPLETA.test(seguinte.nome)
+      etapa = [atual >= 0 ? `Etapa atual: ${base}${filhos[atual].nome}` : null, seguinte ? `a seguir: ${seguinte.nome}${seguinteBloqueada ? ` (${aPartir})` : ''}` : null].filter(Boolean).join(' · ')
       if (atual >= 0) sugEtapas.push(`${base}${filhos[atual].nome} (etapa atual)`)
-      if (atual + 1 < filhos.length) sugEtapas.push(`${base}${filhos[atual + 1].nome}${atual >= 0 ? ' (próxima, quando estiver seguro)' : ''}`)
+      if (seguinte && !seguinteBloqueada) sugEtapas.push(`${base}${filhos[atual + 1].nome}${atual >= 0 ? ' (próxima, quando estiver seguro)' : ''}`)
     }
     const pontas = [...[...g.ids].filter((id) => id !== g.grupo.id && !etapas.has(id) && !ativas.some((c) => c.pai_id === id)), ...paisEtapas]
     const sugestoes = [...sugEtapas, ...pontas.map((id) => {
@@ -174,6 +191,10 @@ function calcular(caoId: string, grau: number, treinos: Linha[], treinosGrids: L
       return { nome, dias: dias(ultimo.get(id)), pos: Math.min(posPref(nome), ...nome.split(' › ').map(posPref)) }
     }).sort((a, b) => antiguidade(b.dias) - antiguidade(a.dias) || a.pos - b.pos).map((x) => x.nome)].map(encurtar).slice(0, 3)
     if (sugestoes.length === 0) sugestoes.push(...(IDEIAS[normal(g.grupo.nome)] ?? []))
+    if (antesDos15 && SO_DEPOIS_15.includes(normal(g.grupo.nome))) {
+      // Ainda é cedo: nem aviso nem sugestões
+      return { ...grupo(g.grupo.nome, dias(ultimaDe(g.ids)), [], etapa), atrasado: false, bloqueado: `Só ${aPartir} (15 meses)` }
+    }
     return grupo(g.grupo.nome, dias(ultimaDe(g.ids)), sugestoes, etapa)
   })
 
@@ -188,7 +209,7 @@ function calcular(caoId: string, grau: number, treinos: Linha[], treinosGrids: L
 
   // O mais atrasado em relação ao seu prazo primeiro (nunca treinado = mais atrasado de todos)
   // Os "ainda sem registo" que não estão em atraso vão para o fim, sem alarme.
-  const peso = (x: GrupoAtraso) => (x.dias === null ? (x.atrasado ? diasNaApp / x.prazo : -1) : x.dias / x.prazo)
+  const peso = (x: GrupoAtraso) => x.bloqueado ? -2 : (x.dias === null ? (x.atrasado ? diasNaApp / x.prazo : -1) : x.dias / x.prazo)
   return lista.sort((a, b) => peso(b) - peso(a))
 }
 
