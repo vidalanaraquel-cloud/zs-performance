@@ -9,7 +9,7 @@ import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
 import { formatarData, hojeISO, idade, numeroSemana, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
-import { IcMais, IcTrofeu } from '../componentes/Icones'
+import { IcMais, IcMontanha, IcTrofeu } from '../componentes/Icones'
 import { AvisoFitness } from '../componentes/AvisoFitness'
 import { AvisoDescanso } from '../componentes/AvisoDescanso'
 import { AvisoPrecisaDescanso } from '../componentes/AvisoPrecisaDescanso'
@@ -20,6 +20,7 @@ import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoTreinoEsquecido } from '../componentes/AvisoTreinoEsquecido'
 import { AvisoGrau } from '../componentes/AvisoGrau'
+import { AvisoOntem } from '../componentes/AvisoOntem'
 
 function saudacao() {
   const h = Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()))
@@ -70,6 +71,7 @@ export default function Inicio() {
       <p className="subtitulo">{saudacao()}, Ana! Toque num cão para ver tudo dele.</p>
       {caes && caes.length > 0 && <AvisoGrau caes={caes} />}
       {caes && caes.length > 0 && <AvisoSaude caes={caes} />}
+      {caes && caes.length > 0 && <AvisoOntem caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoPrecisaDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFitness caes={caes} />}
@@ -134,14 +136,15 @@ export default function Inicio() {
               <span className="dia-nome">{d.dia}</span>
               <span className="dia-numero">{d.numero}</span>
               <span className="dia-pontos">
-                {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso').map((t) => (
-                  <span key={t.id} className={`dia-ponto ${t.estado}`} style={{ background: t.estado === 'realizado' ? caoDe(t.cao_id)?.cor_calendario : undefined, borderColor: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: ${t.estado}`} />
-                ))}
+                {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso').map((t) => t.categoria === 'trilho'
+                  ? <span key={t.id} className={`dia-prova ${t.estado === 'planeado' ? 'planeada' : ''}`} style={{ color: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: trilho ${t.estado}`}><IcMontanha tamanho={12} /></span>
+                  : <span key={t.id} className={`dia-letra ${t.estado}`} style={{ color: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: agility ${t.estado}`}>A</span>
+                )}
                 {gridsSemana.filter((g) => g.data === d.iso && g.estado !== 'cancelado').map((g) => (
-                  <span key={g.id} className={`dia-ponto ${g.estado}`} style={{ background: g.estado === 'realizado' ? caoDe(g.cao_id)?.cor_calendario : undefined, borderColor: caoDe(g.cao_id)?.cor_calendario }} title={`${nomeCao(g.cao_id)}: grids ${g.estado}`} />
+                  <span key={g.id} className={`dia-letra ${g.estado}`} style={{ color: caoDe(g.cao_id)?.cor_calendario }} title={`${nomeCao(g.cao_id)}: grids ${g.estado}`}>G</span>
                 ))}
                 {fitnessSemana.filter((f) => f.data === d.iso && f.estado !== 'cancelado' && f.categoria !== 'descanso').map((f) => (
-                  <span key={f.id} className={`dia-ponto fitness ${f.estado}`} style={{ background: f.estado === 'realizado' ? caoDe(f.cao_id)?.cor_calendario : undefined, borderColor: caoDe(f.cao_id)?.cor_calendario }} title={`${nomeCao(f.cao_id)}: fitness ${f.estado}`} />
+                  <span key={f.id} className={`dia-letra ${f.estado}`} style={{ color: caoDe(f.cao_id)?.cor_calendario }} title={`${nomeCao(f.cao_id)}: fitness ${f.estado}`}>F</span>
                 ))}
                 {provasSemana.filter((p) => p.data === d.iso).map((p) => (
                   <span key={p.id} className={`dia-prova ${p.estado}`} style={{ color: caoDe(p.cao_id)?.cor_calendario }} title={`${nomeCao(p.cao_id)}: ${tituloProva(p)}${p.estado === 'planeada' ? ' (planeada)' : ''}`}><IcTrofeu tamanho={12} /></span>

@@ -294,7 +294,10 @@ textarea { resize: vertical; }
 .filtros input, .filtros select { padding: 9px 10px; font-size: 15px; }
 .filtros .filtro-texto { grid-column: 1 / -1; }
 .filtros .limpar { justify-self: start; padding-bottom: 10px; }
-.dia-pontos { display: flex; gap: 3px; min-height: 8px; margin-top: 2px; }
+.dia-pontos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1px 4px; min-height: 14px; margin-top: 2px; }
+.dia-letra { font-size: 13px; font-weight: 800; line-height: 1; }
+.dia-letra.planeado { opacity: .45; }
+.dia.hoje .dia-letra.planeado { opacity: .6; }
 .dia-ponto { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--agility); background: transparent; }
 .dia.hoje .dia-ponto { border-color: #fff !important; }
 .dia.hoje .dia-ponto.realizado { background: #fff !important; }
@@ -818,3 +821,11 @@ a.chip { text-decoration: none; }
 .estrelas-caes { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 .estrelas-cao { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f8fafc; border-radius: 10px; padding: 2px 4px 2px 10px; }
 .estrelas-cao strong { font-size: 15px; min-width: 52px; }
+
+/* ---------- Aviso: "Ontem foi descanso?" ---------- */
+.aviso-ontem { background: #f8fafc; border-color: #cbd5e1; border-left-color: #64748b; }
+.aviso-ontem h2 { color: var(--texto); }
+.ontem-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ontem-linha strong { font-size: 17px; min-width: 60px; }
+.ontem-linha .acoes { margin: 0; }
+.ontem-linha .botao, .ontem-dois { min-height: 44px; }
