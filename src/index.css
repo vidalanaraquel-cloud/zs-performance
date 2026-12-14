@@ -1012,8 +1012,8 @@ a.chip { text-decoration: none; }
 .fisio-icone { height: 30px; display: flex; align-items: center; }
 .ficha-fisio { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .ficha-fisio h2 { display: flex; align-items: center; gap: 8px; }
-.cao-zonas { width: 100%; max-width: 380px; align-self: center; touch-action: manipulation; }
+.cao-zonas { width: 100%; max-width: 260px; max-height: 150px; align-self: center; touch-action: manipulation; }
 .cao-zona { cursor: pointer; transition: fill .15s; -webkit-tap-highlight-color: transparent; }
 .cao-zona:focus { outline: none; }
-.cao-zona:focus-visible path { stroke: #0f172a; }
+.cao-zona:focus-visible { stroke: #0f172a; }
 .fisio-zonas-texto { margin: 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--texto); }

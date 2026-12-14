@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { hojeISO, somarDias } from '../lib/datas'
 import { FISIO, MINUTOS_FISIO, ZONAS, notaFisio, lerNotaFisio, type RegistoSaude } from '../lib/saude'
 
@@ -23,36 +23,38 @@ export function IconeFisio({ nome, tamanho = 28 }: { nome: string; tamanho?: num
   return <span style={{ fontSize: tamanho * 0.9, lineHeight: 1 }} aria-hidden>{FISIO.find((f) => f.nome === nome)?.icone}</span>
 }
 
-/** Cada zona do desenho: o que se desenha e onde fica o nome. */
-const DESENHO: Record<string, ReactNode> = {
-  'Cabeça': <path d="M18 62 Q14 50 30 44 Q40 30 58 32 Q76 36 76 54 Q74 70 58 74 Q40 78 24 72 Q16 70 18 62 Z" />,
-  'Pescoço': <path d="M70 40 Q84 40 100 50 L106 96 Q90 100 78 92 Q74 72 70 40 Z" />,
-  'Ombros': <path d="M100 50 Q120 48 146 52 L146 118 Q124 122 104 112 L106 96 Z" />,
-  'Costas': <path d="M146 52 Q176 48 204 52 L204 114 Q176 120 146 118 Z" />,
-  'Ancas': <path d="M204 52 Q236 50 252 66 Q262 90 252 112 Q232 120 204 114 Z" />,
-  'Patas da frente': <path d="M106 112 L122 116 L124 168 L132 168 L134 118 L146 118 L146 172 Q146 178 140 178 L126 178 Q118 178 116 172 L112 140 Z" />,
-  'Patas de trás': <path d="M212 114 L230 117 L236 168 L242 168 L240 112 L252 112 L256 172 Q256 178 250 178 L234 178 Q226 178 226 172 L222 144 Q214 132 212 114 Z" />,
-  'Cauda': <path d="M250 64 Q272 52 282 28 Q286 22 290 26 Q290 52 258 78 Z" />,
+/** Silhueta do cão (de lado, a olhar para a esquerda). As zonas são "fatias" recortadas por ela. */
+const SILHUETA = 'M10 62 C10 54 20 50 32 48 C40 40 46 34 52 32 L56 16 C58 12 64 12 66 16 L72 34 C80 40 88 48 94 56 C110 62 126 62 144 60 C172 58 202 58 228 60 C242 61 250 64 256 70 C268 60 280 46 288 32 C292 26 298 30 296 38 C288 60 276 78 262 90 C268 102 268 114 262 122 L268 140 C270 148 270 156 274 166 L256 166 L250 146 L244 132 L238 134 L242 150 C244 158 246 162 248 166 L230 166 L224 150 L216 122 C198 116 176 114 156 118 C152 120 150 122 148 124 L150 150 C150 158 152 162 154 166 L136 166 L132 150 L128 128 L122 128 L122 150 C122 158 124 162 126 166 L108 166 L106 150 L102 124 C94 116 90 104 86 92 C78 84 66 78 54 76 C40 76 28 74 20 70 C14 68 10 66 10 62 Z'
+
+/** Cada zona: o pedaço do desenho (antes de recortar pela silhueta). */
+const FATIAS: Record<string, string> = {
+  'Cabeça': '0,0 74,0 80,40 64,80 0,90',
+  'Pescoço': '74,0 100,0 108,70 92,112 64,80 80,40',
+  'Ombros': '100,0 150,0 150,126 98,126 92,112 108,70',
+  'Costas': '150,0 205,0 205,126 150,126',
+  'Ancas': '205,0 262,0 262,90 270,130 205,130',
+  'Cauda': '262,0 300,0 300,100 262,90',
+  'Patas da frente': '92,126 160,126 160,172 92,172',
+  'Patas de trás': '205,130 270,130 300,172 205,172',
 }
 
 /** Desenho do cão (de lado): toca nas zonas onde fez a sessão. */
 export function CaoZonas({ escolhidas, aoTocar, cor }: { escolhidas: string[]; aoTocar: (z: string) => void; cor: string }) {
   return (
-    <svg viewBox="0 0 300 186" className="cao-zonas" role="group" aria-label="Zonas do corpo">
-      {ZONAS.map((z) => {
-        const sim = escolhidas.includes(z)
-        return (
-          <g key={z} role="button" aria-pressed={sim} aria-label={z} tabIndex={0} className="cao-zona"
-            onClick={() => aoTocar(z)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); aoTocar(z) } }}
-            fill={sim ? cor : '#e2e8f0'} stroke="#fff" strokeWidth="3" strokeLinejoin="round">
-            {DESENHO[z]}
-          </g>
-        )
-      })}
-      {/* orelha, olho e nariz, só para enfeitar */}
-      <path d="M50 36 Q60 20 72 30 Q76 46 66 56 Q58 48 50 36 Z" fill="#94a3b8" stroke="#fff" strokeWidth="2" pointerEvents="none" />
-      <circle cx="42" cy="50" r="3.5" fill="#1e293b" pointerEvents="none" />
-      <ellipse cx="18" cy="60" rx="5" ry="4" fill="#1e293b" pointerEvents="none" />
+    <svg viewBox="0 0 300 172" className="cao-zonas" role="group" aria-label="Zonas do corpo">
+      <defs><clipPath id="cao-silhueta"><path d={SILHUETA} /></clipPath></defs>
+      <g clipPath="url(#cao-silhueta)" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round">
+        {ZONAS.map((z) => {
+          const sim = escolhidas.includes(z)
+          return (
+            <polygon key={z} points={FATIAS[z]} role="button" aria-pressed={sim} aria-label={z} tabIndex={0} className="cao-zona"
+              fill={sim ? cor : '#e2e8f0'}
+              onClick={() => aoTocar(z)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); aoTocar(z) } }} />
+          )
+        })}
+      </g>
+      <circle cx="42" cy="50" r="3" fill="#1e293b" pointerEvents="none" />
+      <ellipse cx="13" cy="60" rx="4" ry="3.4" fill="#1e293b" pointerEvents="none" />
     </svg>
   )
 }
