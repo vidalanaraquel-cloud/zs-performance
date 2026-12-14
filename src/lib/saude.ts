@@ -48,6 +48,26 @@ export const FISIO: { nome: string; curto: string; icone: string }[] = [
   { nome: 'Massagem em casa', curto: 'Massagem', icone: '👐' },
 ]
 
+/** Minutos que se escolhem com um toque, em cada sessão de fisio. */
+export const MINUTOS_FISIO: Record<string, number[]> = {
+  'Na clínica': [30, 45, 60],
+  'Laser em casa': [5, 10, 15, 20],
+  'Massagem em casa': [5, 10, 15, 20],
+}
+
+/** Zonas do corpo que se tocam no desenho do cão (pela ordem em que aparecem escritas). */
+export const ZONAS = ['Cabeça', 'Pescoço', 'Ombros', 'Costas', 'Ancas', 'Cauda', 'Patas da frente', 'Patas de trás']
+
+/** Os minutos e as zonas ficam na nota: "10 min · Ombros, Ancas". */
+export function notaFisio(minutos: number | null, zonas: string[]): string | null {
+  const partes = [minutos ? `${minutos} min` : '', ZONAS.filter((z) => zonas.includes(z)).join(', ')].filter(Boolean)
+  return partes.length ? partes.join(' · ') : null
+}
+export function lerNotaFisio(nota: string | null): { minutos: number | null; zonas: string[] } {
+  const m = nota?.match(/(\d+) min/)
+  return { minutos: m ? Number(m[1]) : null, zonas: ZONAS.filter((z) => nota?.includes(z)) }
+}
+
 /** Quantas vezes cada sessão de fisio foi feita: este mês e este ano. */
 export function contarFisio(registos: RegistoSaude[], hoje: string): Record<string, { mes: number; ano: number; ultimo: RegistoSaude | null }> {
   const fisio = registos.filter((r) => r.tipo === 'fisioterapia')
