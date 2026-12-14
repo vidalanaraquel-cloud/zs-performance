@@ -28,7 +28,7 @@ export const iconeSaude = (t: TipoSaude) => TIPOS_SAUDE.find((x) => x.id === t)?
 export const QUAIS: Record<TipoSaude, string[]> = {
   vacina: ['Raiva', 'Polivalente', 'Leptospirose', 'Tosse do canil', 'Leishmaniose'],
   desparasitacao: ['Interna', 'Externa (pipeta)', 'Externa (coleira)', 'Comprimido'],
-  fisioterapia: ['Fisioterapia'],
+  fisioterapia: ['Na clínica', 'Laser em casa', 'Massagem em casa'],
   outro: [],
 }
 
@@ -39,7 +39,29 @@ export const REPETIR: Record<TipoSaude, string[]> = {
   fisioterapia: ['', '1s', '2s', '4s'],
   outro: ['', '1m', '3m', '1a'],
 }
-export const REPETIR_PRE: Record<TipoSaude, string> = { vacina: '1a', desparasitacao: '3m', fisioterapia: '4s', outro: '' }
+export const REPETIR_PRE: Record<TipoSaude, string> = { vacina: '1a', desparasitacao: '3m', fisioterapia: '', outro: '' }
+
+/** As 3 sessões de fisio que se registam com um toque (na página do cão). */
+export const FISIO: { nome: string; curto: string; icone: string }[] = [
+  { nome: 'Na clínica', curto: 'Clínica', icone: '🏥' },
+  { nome: 'Laser em casa', curto: 'Laser', icone: '💡' },
+  { nome: 'Massagem em casa', curto: 'Massagem', icone: '👐' },
+]
+
+/** Quantas vezes cada sessão de fisio foi feita: este mês e este ano. */
+export function contarFisio(registos: RegistoSaude[], hoje: string): Record<string, { mes: number; ano: number; ultimo: RegistoSaude | null }> {
+  const fisio = registos.filter((r) => r.tipo === 'fisioterapia')
+  const res: Record<string, { mes: number; ano: number; ultimo: RegistoSaude | null }> = {}
+  for (const f of FISIO) {
+    const l = fisio.filter((r) => r.nome.trim().toLowerCase() === f.nome.toLowerCase() || (f.nome === 'Na clínica' && r.nome.trim().toLowerCase() === 'fisioterapia'))
+    res[f.nome] = {
+      mes: l.filter((r) => r.data.slice(0, 7) === hoje.slice(0, 7) && r.data <= hoje).length,
+      ano: l.filter((r) => r.data.slice(0, 4) === hoje.slice(0, 4) && r.data <= hoje).length,
+      ultimo: [...l].sort((a, b) => b.data.localeCompare(a.data))[0] ?? null,
+    }
+  }
+  return res
+}
 
 /** Quantos dias antes da data aparece o aviso na A Team (vacinas: tempo para marcar o veterinário). */
 export const ANTECEDENCIA: Record<TipoSaude, number> = { vacina: 14, desparasitacao: 3, fisioterapia: 3, outro: 3 }
