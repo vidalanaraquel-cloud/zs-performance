@@ -1026,3 +1026,9 @@ a.chip { text-decoration: none; }
 .objetivos-discretos summary::after { content: ' ▸'; }
 .objetivos-discretos[open] summary::after { content: ' ▾'; }
 .objetivos-discretos .lista-objetivos { margin: 4px 0 8px; }
+/* Evolução: quadro Fisio e cão que ainda não pode competir */
+.fisio-linha { display: inline-flex; align-items: center; gap: 6px; }
+.tabela-fisio .fisio-min { font-size: 14px; font-weight: 400; color: var(--suave); }
+.tabela-fisio .fisio-zero { color: var(--suave); }
+.tabela-fisio td.fisio-zonas { font-size: 14px; line-height: 1.35; }
+.pc-jovem { border-left: 4px solid; padding: 6px 0 6px 10px; margin: 10px 0 0; }

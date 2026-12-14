@@ -68,12 +68,27 @@ export function lerNotaFisio(nota: string | null): { minutos: number | null; zon
   return { minutos: m ? Number(m[1]) : null, zonas: ZONAS.filter((z) => nota?.includes(z)) }
 }
 
+/** É uma sessão deste tipo de fisio? (os registos antigos "Fisioterapia" contam como clínica) */
+const eDeFisio = (r: RegistoSaude, nome: string) => r.nome.trim().toLowerCase() === nome.toLowerCase() || (nome === 'Na clínica' && r.nome.trim().toLowerCase() === 'fisioterapia')
+
+/** Fisio de um cão num período (para a Evolução): sessões e minutos de cada tipo e as zonas mais tratadas. */
+export function resumoFisio(registos: RegistoSaude[], caoId: string, inicio: string, fim: string) {
+  const l = registos.filter((r) => r.tipo === 'fisioterapia' && r.cao_id === caoId && r.data >= inicio && r.data <= fim)
+  const tipos = FISIO.map((f) => {
+    const s = l.filter((r) => eDeFisio(r, f.nome))
+    return { ...f, sessoes: s.length, minutos: s.reduce((t, r) => t + (lerNotaFisio(r.nota).minutos ?? 0), 0) }
+  })
+  const zonas = ZONAS.map((z) => ({ zona: z, n: l.filter((r) => lerNotaFisio(r.nota).zonas.includes(z)).length }))
+    .filter((x) => x.n > 0).sort((a, b) => b.n - a.n)
+  return { total: l.length, tipos, zonas }
+}
+
 /** Quantas vezes cada sessão de fisio foi feita: este mês e este ano. */
 export function contarFisio(registos: RegistoSaude[], hoje: string): Record<string, { mes: number; ano: number; ultimo: RegistoSaude | null }> {
   const fisio = registos.filter((r) => r.tipo === 'fisioterapia')
   const res: Record<string, { mes: number; ano: number; ultimo: RegistoSaude | null }> = {}
   for (const f of FISIO) {
-    const l = fisio.filter((r) => r.nome.trim().toLowerCase() === f.nome.toLowerCase() || (f.nome === 'Na clínica' && r.nome.trim().toLowerCase() === 'fisioterapia'))
+    const l = fisio.filter((r) => eDeFisio(r, f.nome))
     res[f.nome] = {
       mes: l.filter((r) => r.data.slice(0, 7) === hoje.slice(0, 7) && r.data <= hoje).length,
       ano: l.filter((r) => r.data.slice(0, 4) === hoje.slice(0, 4) && r.data <= hoje).length,

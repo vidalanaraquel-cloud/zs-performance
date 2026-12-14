@@ -73,6 +73,18 @@ export function mesesDeIdade(nascimento: string | null | undefined, hoje = hojeI
   const [ha, hm, hd] = hoje.split('-').map(Number)
   return (ha - a) * 12 + (hm - m) - (hd < d ? 1 : 0)
 }
+/** Regulamento CPC (Grau 1): só competem cães com mais de 18 meses. */
+export const MESES_COMPETIR = 18
+/** O dia em que o cão faz 18 meses e pode começar a competir (null sem data de nascimento). */
+export function dataPodeCompetir(nascimento: string | null | undefined): string | null {
+  if (!nascimento) return null
+  const [a, m, d] = nascimento.split('-').map(Number)
+  const total = a * 12 + (m - 1) + MESES_COMPETIR
+  const na = Math.floor(total / 12), nm = total % 12 + 1
+  const ultimo = new Date(Date.UTC(na, nm, 0)).getUTCDate()
+  return `${na}-${String(nm).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`
+}
+
 /** Até aos 18 meses o cão ainda está a crescer: fundamentos, sessões curtas, saltos baixos. */
 export const MESES_JOVEM = 18
 /** Paliçada e slalom completo (6 + 6 e 12 varas) só a partir desta idade (regra da Ana). */
