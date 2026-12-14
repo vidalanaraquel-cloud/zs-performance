@@ -90,13 +90,12 @@ function CartaoFoco({ g, aoResponder }: { g: Grupo; aoResponder: () => void }) {
   const dica = [...faltas, g.eliminados ? `${g.eliminados} ${g.eliminados === 1 ? 'eliminado' : 'eliminados'}` : null].filter(Boolean).join(' · ')
   const comFalta = new Set([...g.faltas.keys()].map((o) => OBSTACULO_GRUPO[o]).filter(Boolean))
 
-  const alternar = (id: string, tirar: string[] = []) =>
-    setEscolhidos((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l.filter((x) => !tirar.includes(x)), id]))
+  const alternar = (id: string) => setEscolhidos((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
 
   async function guardar(comFoco: boolean) {
     setAGuardar(true)
-    // Se escolheu uma parte (ex.: Slalom › Entradas), fica só a parte
-    const ids = comFoco ? escolhidos.filter((id) => !escolhidos.some((o) => competencias.find((c) => c.id === o)?.pai_id === id)) : []
+    // Só os grupos principais (Salto, Slalom…): mais simples, a pedido da Ana
+    const ids = comFoco ? escolhidos : []
     const { error } = await supabase.from('focos_treino').insert({
       cao_id: g.cao.id, prova_chave: g.provas[0].evento_id ?? g.provas[0].id, inicio: hoje, fim,
       competencia_ids: ids, nota: comFoco ? nota.trim() || null : null,
@@ -115,23 +114,11 @@ function CartaoFoco({ g, aoResponder }: { g: Grupo; aoResponder: () => void }) {
         {grupos.map((x) => (
           <button key={x.grupo.id} type="button" disabled={aGuardar}
             className={`chip chip-grande ${escolhidos.includes(x.grupo.id) ? 'ativo' : ''} ${comFalta.has(x.grupo.nome) ? 'com-falta' : ''}`}
-            onClick={() => alternar(x.grupo.id, x.partes.map((p) => p.id))}>
+            onClick={() => alternar(x.grupo.id)}>
             {x.grupo.nome}{comFalta.has(x.grupo.nome) ? ' ⚠️' : ''}
           </button>
         ))}
       </div>
-      {grupos.filter((x) => escolhidos.includes(x.grupo.id) && x.partes.length > 0).map((x) => (
-        <div key={x.grupo.id} className="foco-partes">
-          <span className="detalhe">{x.grupo.nome}: o quê? (opcional)</span>
-          <div className="chips">
-            {x.partes.map((p) => (
-              <button key={p.id} type="button" disabled={aGuardar} className={`chip chip-sub ${escolhidos.includes(p.id) ? 'ativo' : ''}`} onClick={() => alternar(p.id)}>
-                {p.nome}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
       <input value={nota} onChange={(e) => setNota(e.target.value)} disabled={aGuardar} placeholder="Ou escreva (opcional): ex. contactos com o handler à frente" aria-label="O que quer treinar (texto)" />
       <div className="acoes">
         <button type="button" className="botao botao-agility" disabled={aGuardar || !algo} onClick={() => guardar(true)}>Treinar isto esta semana</button>
