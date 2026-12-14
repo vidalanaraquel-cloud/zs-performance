@@ -47,8 +47,8 @@ const PREFERIDOS: Record<string, [string[], string[]]> = {
   'slalom': [['entradas', 'saidas'], ['entradas', 'saidas']],
 }
 
-/** Nome de uma etapa de progressão: "2x2", "2x2 + 2x2", "4 + 2", "6 + 6"… */
-const ETAPA = /^\d+\s*[x+×]\s*\d+/i
+/** Nome de uma etapa de progressão: "2 varas", "4 varas", "6 + 2 varas"… (começa por um número) */
+const ETAPA = /^\d+\b/
 /** Ideias concretas para os grupos que não têm sub-escolhas. */
 const IDEIAS: Record<string, string[]> = {
   'motivacao': ['jogo com o brinquedo', 'corridas para o prémio', 'sessões curtas que acabam a ganhar'],
@@ -75,10 +75,10 @@ export function mesesDeIdade(nascimento: string | null | undefined, hoje = hojeI
 }
 /** Até aos 18 meses o cão ainda está a crescer: fundamentos, sessões curtas, saltos baixos. */
 export const MESES_JOVEM = 18
-/** Paliçada e slalom completo (12 varas, 6 + 6) só a partir desta idade (regra da Ana). */
+/** Paliçada e slalom completo (6 + 6 e 12 varas) só a partir desta idade (regra da Ana). */
 export const MESES_PALICADA_SLALOM = 15
 const SO_DEPOIS_15 = ['palicada']
-const ETAPA_COMPLETA = /^6\s*\+\s*6/
+const ETAPA_COMPLETA = /^(6\s*\+\s*6|12)\b/
 
 /** Nível usado nos prazos: um cão jovem conta sempre como grau 1. */
 export const nivelDoCao = (c: { grau_competicao: string | null; data_nascimento?: string | null }) => {
@@ -164,28 +164,27 @@ function calcular(caoId: string, grau: number, meses: number | null, data15: str
     // Sugestões: as "pontas" do grupo (ex.: Passarela › Saída › Túnel) feitas há mais tempo; em empate, as mais úteis para o grau
     const pref = PREFERIDOS[normal(g.grupo.nome)]?.[g3] ?? []
     const posPref = (nome: string) => { const i = pref.findIndex((p) => normal(nome).includes(p)); return i < 0 ? 99 : i }
-    // Etapas (ex.: slalom 2x2 → 2x2 + 2x2 → 4 + 2…): sugerir a etapa em que o cão está e a seguinte, nunca saltar etapas
+    // Etapas (ex.: slalom 2 → 4 → 6 → 6 + 2 → 6 + 6 → 12 varas): sugerir a etapa em que o cão está e a seguinte, nunca saltar etapas
     const etapas = new Set<string>()
     const sugEtapas: string[] = []
-    const paisEtapas: string[] = []
     let etapa: string | undefined
-    // (só para cães jovens ou de grau 1; um cão experiente já passou estas etapas)
+    // (só para cães jovens ou de grau 1; um cão experiente já passou estas etapas e não as recebe como sugestão)
     for (const pai of ativas.filter((c) => g.ids.has(c.id))) {
       const filhos = ativas.filter((c) => c.pai_id === pai.id).sort((a, b) => a.ordem - b.ordem)
       if (filhos.length < 2 || !filhos.every((f) => ETAPA.test(f.nome))) continue
       filhos.forEach((f) => etapas.add(f.id))
-      if (grau > 1) { paisEtapas.push(pai.id); continue }
+      if (grau > 1) continue
       let atual = -1
       filhos.forEach((f, i) => { if (ultimo.has(f.id)) atual = i })
-      const base0 = caminhoDentro(competencias, pai.id, g.grupo.id)
-      const base = base0 ? `${base0} ` : ''
+      // As etapas dizem tudo sozinhas ("4 varas"), sem "Passo a passo" à frente
+      const base = ''
       const seguinte = filhos[atual + 1]
       const seguinteBloqueada = !!seguinte && antesDos15 && ETAPA_COMPLETA.test(seguinte.nome)
       etapa = [atual >= 0 ? `Etapa atual: ${base}${filhos[atual].nome}` : null, seguinte ? `a seguir: ${seguinte.nome}${seguinteBloqueada ? ` (${aPartir})` : ''}` : null].filter(Boolean).join(' · ')
       if (atual >= 0) sugEtapas.push(`${base}${filhos[atual].nome} (etapa atual)`)
       if (seguinte && !seguinteBloqueada) sugEtapas.push(`${base}${filhos[atual + 1].nome}${atual >= 0 ? ' (próxima, quando estiver seguro)' : ''}`)
     }
-    const pontas = [...[...g.ids].filter((id) => id !== g.grupo.id && !etapas.has(id) && !ativas.some((c) => c.pai_id === id)), ...paisEtapas]
+    const pontas = [...[...g.ids].filter((id) => id !== g.grupo.id && !etapas.has(id) && !ativas.some((c) => c.pai_id === id))]
     const sugestoes = [...sugEtapas, ...pontas.map((id) => {
       const nome = caminhoDentro(competencias, id, g.grupo.id)
       return { nome, dias: dias(ultimo.get(id)), pos: Math.min(posPref(nome), ...nome.split(' › ').map(posPref)) }
