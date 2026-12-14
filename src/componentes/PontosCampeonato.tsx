@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import type { Cao, Competicao } from '../lib/tipos'
-import { formatarData } from '../lib/datas'
+import { formatarData, hojeISO } from '../lib/datas'
+import { dataPodeCompetir } from '../lib/agilityAtraso'
+import { epocaAtual } from '../lib/evolucao'
 import { useRegras } from '../lib/regras'
 import { progressoCao, type CriterioMundial, type PtEs } from '../lib/pontos'
 
@@ -47,13 +49,17 @@ function NotaPortugal({ c }: { c: CriterioMundial }) {
  */
 export function PontosCampeonato({ caes, provas, epoca }: { caes: Cao[]; provas: Competicao[]; epoca: { nome: string; inicio: string; fim: string } }) {
   const r = useRegras()
+  const hoje = hojeISO()
+  // Só competem cães com mais de 18 meses (regulamento CPC): até lá o cão não aparece aqui, só a data em que começa.
+  const podeDesde = (c: Cao) => { const d = dataPodeCompetir(c.data_nascimento); return d && d > hoje && !provas.some((p) => p.cao_id === c.id && p.estado === 'realizada') ? d : null }
+  const jovens = caes.filter((c) => podeDesde(c))
   return (
     <section className="cartao secao-evolucao pontos-campeonato">
       <div className="cabecalho-secao">
         <h2>🏆 Pontos do campeonato</h2>
         <Link to="/evolucao/regras" className="link">Regras</Link>
       </div>
-      {caes.map((c) => {
+      {caes.filter((c) => !podeDesde(c)).map((c) => {
         const p = progressoCao(c, provas, r, epoca)
         const cab = [c.grau_competicao, c.categoria_competicao].filter(Boolean).join(' · ')
         return (
@@ -96,6 +102,14 @@ export function PontosCampeonato({ caes, provas, epoca }: { caes: Cao[]; provas:
               </div>
             )}
           </div>
+        )
+      })}
+      {jovens.map((c) => {
+        const d = podeDesde(c)!
+        return (
+          <p key={c.id} className="detalhe pc-jovem" style={{ borderLeftColor: c.cor_calendario }}>
+            <strong style={{ color: c.cor_calendario }}>{c.nome}</strong> só pode competir a partir de <strong>{formatarData(d)}</strong> (18 meses), já na {epocaAtual([], d).nome}. Os pontos aparecem aqui a partir desse dia.
+          </p>
         )
       })}
     </section>

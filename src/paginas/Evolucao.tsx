@@ -12,6 +12,8 @@ import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
 import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { PontosCampeonato } from '../componentes/PontosCampeonato'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
+import { IconeFisio } from '../componentes/FichaFisio'
+import { resumoFisio, type RegistoSaude } from '../lib/saude'
 
 const virgula = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 const plural = (n: number, um: string, varios: string) => `${n === 1 ? um : varios}`
@@ -26,6 +28,7 @@ export default function Evolucao() {
   const [exercicios, setExercicios] = useState<ExercicioFitness[] | null>(null)
   const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
+  const [fisio, setFisio] = useState<RegistoSaude[] | null>(null)
   const [grids, setGrids] = useState<{ cao_id: string; data: string; estado: string; motivo_tipo: string | null }[] | null>(null)
   const [periodo, setPeriodo] = useState<'epoca' | 'ano' | 'mes' | 'outro-mes'>('epoca')
   const [ano, setAno] = useState(() => Number(hojeISO().slice(0, 4)))
@@ -45,10 +48,11 @@ export default function Evolucao() {
       .then(({ data, error }) => { avisar(error); setProvas((data as Competicao[]) ?? []) })
     supabase.from('treinos_grids').select('cao_id, data, estado, motivo_tipo').lte('data', hoje).limit(5000).then(({ data }) => setGrids(data ?? []))
     supabase.from('epocas').select('*').then(({ data }) => setEpocas((data as Epoca[]) ?? []))
+    supabase.from('saude_registos').select('*').eq('tipo', 'fisioterapia').lte('data', hoje).limit(5000).then(({ data }) => setFisio((data as RegistoSaude[]) ?? []))
   }, [hoje])
 
   const caes = useMemo(() => (caesTodos ?? []).filter((c) => !filtro || c.id === filtro), [caesTodos, filtro])
-  const pronto = caesTodos && grids && treinos && sessoes && exercicios && provas && epocas && competencias.length > 0
+  const pronto = caesTodos && grids && treinos && sessoes && exercicios && provas && epocas && fisio && competencias.length > 0
   if (!pronto) return <div className="pagina"><Cabecalho /><Erro mensagem={erro} />{!erro && <Carregando />}</div>
   if (caesTodos.length === 0) return <div className="pagina"><Cabecalho /><Vazio titulo="Ainda não tem cães registados" /></div>
 
@@ -175,6 +179,8 @@ export default function Evolucao() {
         )}
       </section>
 
+      <QuadroFisio caes={caes} registos={fisio} inicio={intervalo.inicio} fim={intervalo.fim} />
+
       {motivosPct.length > 0 && (
         <section className="cartao secao-evolucao">
           <h2>Porque não se treinou</h2>
@@ -232,6 +238,39 @@ function Cabecalho() {
       <h1 className="titulo-pagina cor-texto-evolucao">Evolução</h1>
       <p className="subtitulo">Tudo calculado a partir do que registas. Não há nada para preencher aqui.</p>
     </>
+  )
+}
+
+/** 🩺 Fisio: sessões de Clínica / Laser / Massagem no mesmo período do Resumo, com minutos e as zonas mais tratadas. */
+function QuadroFisio({ caes, registos, inicio, fim }: { caes: Cao[]; registos: RegistoSaude[]; inicio: string; fim: string }) {
+  const resumos = caes.map((c) => ({ c, f: resumoFisio(registos, c.id, inicio, fim) }))
+  const algum = resumos.some((x) => x.f.total > 0)
+  return (
+    <section className="cartao secao-evolucao">
+      <h2>🩺 Fisio</h2>
+      {!algum ? (
+        <p className="detalhe">Sem sessões neste período. Registam-se no quadro Fisio da página do cão.</p>
+      ) : (
+        <table className="tabela-caes tabela-fisio">
+          <thead><tr><th />{resumos.map(({ c }) => <th key={c.id} style={{ color: c.cor_calendario }}>{c.nome}</th>)}</tr></thead>
+          <tbody>
+            {resumos[0].f.tipos.map((t, i) => (
+              <tr key={t.nome}>
+                <td><span className="fisio-linha"><IconeFisio nome={t.nome} tamanho={18} /> {t.curto}</span></td>
+                {resumos.map(({ c, f }) => {
+                  const x = f.tipos[i]
+                  return <td key={c.id}>{x.sessoes ? <><strong>{x.sessoes}</strong>{x.minutos ? <span className="fisio-min"> · {x.minutos} min</span> : null}</> : <span className="fisio-zero">–</span>}</td>
+                })}
+              </tr>
+            ))}
+            <tr>
+              <td>Zonas mais tratadas</td>
+              {resumos.map(({ c, f }) => <td key={c.id} className="fisio-zonas">{f.zonas.length ? f.zonas.slice(0, 2).map((z) => z.zona).join(', ') : '–'}</td>)}
+            </tr>
+          </tbody>
+        </table>
+      )}
+    </section>
   )
 }
 
