@@ -76,7 +76,7 @@ export default function Inicio() {
       {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFoco caes={caes} />}
       {caes && caes.length > 0 && <AvisoPrecisaDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
-      {caes && caes.length > 0 && <AvisoFitness caes={caes} />}
+      {caes && caes.length > 0 && <AvisoFitness caes={caes} comX />}
       {caes && caes.length > 0 && <AvisoInscricao caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
 
       {caes === null || treinosSemana === null ? <Carregando /> : caes.length === 0 ? (

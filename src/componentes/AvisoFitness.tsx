@@ -10,13 +10,15 @@ import { IcMais } from './Icones'
 /** Ao fim de quantos dias sem Fitness feito aparece o aviso (contando com hoje). */
 export const DIAS_SEM_FITNESS = 5
 
-type Falta = { cao: Cao; dias: number | null }
+type Falta = { cao: Cao; dias: number | null; ultima: string | null }
 
 /**
  * Aviso "há X dias sem Fitness": para cada cão, procura o último Fitness FEITO
- * (planeados e cancelados não contam). Se já passaram 5 dias ou mais (um fim de semana de provas de 3 dias não chega para avisar), ou se nunca fez, avisa.
+ * (planeados e cancelados não contam). Na A Team (comX) o aviso tem um X: fecha-o para esse cão até ele voltar a
+ * fazer Fitness (guardado no cão, vale no telemóvel e no PC); na página do Fitness continua sempre visível.
+ * Se já passaram 5 dias ou mais (um fim de semana de provas de 3 dias não chega para avisar), ou se nunca fez, avisa.
  */
-export function AvisoFitness({ caes }: { caes: Cao[] }) {
+export function AvisoFitness({ caes, comX = false }: { caes: Cao[]; comX?: boolean }) {
   const hoje = hojeISO()
   const [faltas, setFaltas] = useState<Falta[]>([])
   const chave = caes.map((c) => c.id).join(',')
@@ -40,11 +42,17 @@ export function AvisoFitness({ caes }: { caes: Cao[] }) {
       if (error) return null
       const ultima = (data as { data: string }[] | null)?.[0]?.data
       const dias = ultima ? diasEntre(ultima, hoje) : null
-      return dias === null || dias >= DIAS_SEM_FITNESS ? { cao, dias } : null
+      if (comX && cao.aviso_fitness_visto && cao.aviso_fitness_visto === (ultima ?? 'nunca')) return null
+      return dias === null || dias >= DIAS_SEM_FITNESS ? { cao, dias, ultima: ultima ?? null } : null
     }))).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
     return () => { ativo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, hoje])
+
+  async function fechar(f: Falta) {
+    setFaltas((l) => l.filter((x) => x.cao.id !== f.cao.id))
+    await supabase.from('caes').update({ aviso_fitness_visto: f.ultima ?? 'nunca' }).eq('id', f.cao.id)
+  }
 
   if (faltas.length === 0) return null
   const nomes = faltas.map((f) => f.cao.nome)
@@ -54,15 +62,16 @@ export function AvisoFitness({ caes }: { caes: Cao[] }) {
     <section className="aviso-fitness" role="alert">
       <h2>⚠️ {titulo}</h2>
       <div className="aviso-fitness-linhas">
-        {faltas.map(({ cao, dias }) => (
+        {faltas.map((f) => { const { cao, dias } = f; return (
           <div key={cao.id} className="aviso-fitness-linha">
             <div>
               <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>
               <span>{dias === null ? 'Ainda não fez Fitness' : `Há ${dias} dias sem Fitness`}</span>
             </div>
             <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness"><IcMais tamanho={18} /> Fitness hoje</Link>
+            {comX && <button type="button" className="aviso-inscricao-x" aria-label="Já vi: mostrar só na página do Fitness" title="Já vi: mostrar só na página do Fitness" onClick={() => fechar(f)}>✕</button>}
           </div>
-        ))}
+        ) })}
       </div>
     </section>
   )
