@@ -12,6 +12,7 @@ import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcMais, IcMontanha, IcTrofeu } from '../componentes/Icones'
 import { AvisoFitness } from '../componentes/AvisoFitness'
 import { AvisoDescanso } from '../componentes/AvisoDescanso'
+import { AvisoFoco } from '../componentes/AvisoFoco'
 import { AvisoPrecisaDescanso } from '../componentes/AvisoPrecisaDescanso'
 import { AvisoInscricao } from '../componentes/AvisoInscricao'
 import { AvisoSaude } from '../componentes/AvisoSaude'
@@ -73,6 +74,7 @@ export default function Inicio() {
       {caes && caes.length > 0 && <AvisoSaude caes={caes} />}
       {caes && caes.length > 0 && <AvisoOntem caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
+      {caes && caes.length > 0 && <AvisoFoco caes={caes} />}
       {caes && caes.length > 0 && <AvisoPrecisaDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFitness caes={caes} />}
       {caes && caes.length > 0 && <AvisoInscricao caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
