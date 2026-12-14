@@ -12,6 +12,7 @@ import { IcMais } from '../componentes/Icones'
 import { QuadroAtrasoAgility } from '../componentes/QuadroAtrasoAgility'
 import { useAtrasoAgility } from '../lib/agilityAtraso'
 import { useGrids } from '../lib/grids'
+import { useFocosAtivos } from '../lib/foco'
 
 export default function Agility() {
   const caes = useCaes(true)
@@ -21,6 +22,7 @@ export default function Agility() {
   const competencias = useCompetencias()
   const grids = useGrids()
   const atrasos = useAtrasoAgility(caes ?? [], competencias, grids)
+  const focos = useFocosAtivos((caes ?? []).map((c) => c.id))
   const hoje = hojeISO()
   const semana = semanaAtual()
   const inicioSemana = semana[0].iso
@@ -83,7 +85,7 @@ export default function Agility() {
                       <Link to={`/calendario?cao=${c.id}`} className="botao botao-secundario pequeno">Semana</Link>
                     </div>
                   </div>
-                  <QuadroAtrasoAgility grupos={atrasos?.get(c.id)} cao={c} />
+                  <QuadroAtrasoAgility grupos={atrasos?.get(c.id)} cao={c} foco={focos.get(c.id)} competencias={competencias} />
                 </section>
               )
             })}

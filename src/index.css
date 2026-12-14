@@ -978,6 +978,18 @@ a.chip { text-decoration: none; }
 .proximo-treino ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .proximo-treino li { background: none !important; padding: 0 !important; display: block !important; }
 
+/* Treino focado depois da prova (AvisoFoco) */
+.aviso-foco { background: #fff7ed; border-color: #fed7aa; border-left-color: #f97316; }
+.aviso-foco h2 { color: #9a3412; }
+.aviso-foco .chip.ativo { background: #f97316; border-color: #f97316; color: #fff; }
+.aviso-foco .chip-sub.ativo { background: #c2410c; border-color: #c2410c; }
+.aviso-foco .chip.com-falta:not(.ativo) { border-color: #fb923c; }
+.aviso-foco .foco-partes { display: flex; flex-direction: column; gap: 6px; background: #fff; border-radius: 12px; padding: 8px 10px; }
+.aviso-foco input { width: 100%; min-height: 44px; font-size: 16px; }
+.aviso-foco .detalhe { margin: 0; }
+.proximo-treino-foco { background: #fff7ed; border: 1px solid #fed7aa; }
+.proximo-treino-foco strong { color: #9a3412; }
+.aviso-foco .botao-agility { background: #ea580c; border-color: #ea580c; }
 /* Quadro "Fisio" na Saúde do cão: um toque regista hoje + contagem */
 .fisio-quadro { margin: 10px 0 12px; padding: 14px; border-left: 5px solid #0d9488; }
 .fisio-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
