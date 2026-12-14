@@ -1006,3 +1006,14 @@ a.chip { text-decoration: none; }
 .fisio-feito { margin-top: 10px; background: #dcfce7; color: #166534; border-radius: 10px; padding: 10px 12px; font-size: 15px; }
 .fisio-rodape { margin-top: 10px; font-size: 14px; color: var(--suave); }
 .fisio-feito .link, .fisio-rodape .link { font-size: 14px; }
+.fisio-botao.fisio-laser { border-color: #fecaca; background: #fef2f2; }
+.fisio-botao.fisio-laser:active { background: #fee2e2; }
+.fisio-botao.fisio-laser .fisio-conta b { color: #dc2626; }
+.fisio-icone { height: 30px; display: flex; align-items: center; }
+.ficha-fisio { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.ficha-fisio h2 { display: flex; align-items: center; gap: 8px; }
+.cao-zonas { width: 100%; max-width: 380px; align-self: center; touch-action: manipulation; }
+.cao-zona { cursor: pointer; transition: fill .15s; -webkit-tap-highlight-color: transparent; }
+.cao-zona:focus { outline: none; }
+.cao-zona:focus-visible path { stroke: #0f172a; }
+.fisio-zonas-texto { margin: 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--texto); }

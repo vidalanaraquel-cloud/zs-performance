@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO } from '../lib/datas'
+import { FichaFisio, IconeFisio } from './FichaFisio'
 import { FISIO, contarFisio, iconeSaude, itensSaude, nomeRepetir, textoPrazo, tituloSaude, type ItemSaude, type RegistoSaude } from '../lib/saude'
 
 /** "✓ Feito hoje": grava mais uma vez a mesma coisa, com a data de hoje. A próxima data é calculada sozinha. */
@@ -67,24 +68,24 @@ function LinhaSaude({ item, aoFazer }: { item: ItemSaude; aoFazer: () => void })
 }
 
 /**
- * Quadro "Fisio": um toque regista uma sessão de hoje (clínica, laser ou massagem em casa)
- * e mostra quantas vezes foi este mês e este ano. "Desfazer" apaga o que acabou de registar.
+ * Quadro "Fisio": tocar em Clínica / Laser / Massagem abre uma janela para escolher o dia, os minutos
+ * e as zonas (no desenho do cão). Cada botão mostra quantas vezes foi este mês e este ano.
  */
 function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSaude[]; aoMudar: () => void }) {
   const hoje = hojeISO()
   const contas = contarFisio(registos, hoje)
-  const [aGuardar, setAGuardar] = useState<string | null>(null)
-  const [feito, setFeito] = useState<{ id: string; curto: string } | null>(null)
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [feito, setFeito] = useState<{ id: string; texto: string } | null>(null)
   const ano = hoje.slice(0, 4)
 
-  async function registar(nome: string, curto: string) {
-    setAGuardar(nome)
+  async function guardar(nome: string, v: { data: string; nota: string | null }) {
+    const f = FISIO.find((x) => x.nome === nome)!
     const { data, error } = await supabase.from('saude_registos')
-      .insert({ cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: contas[nome]?.ultimo?.repetir ?? '', data: hoje })
+      .insert({ cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: contas[nome]?.ultimo?.repetir ?? '', data: v.data, nota: v.nota })
       .select('id').single()
-    setAGuardar(null)
     if (error) return window.alert('Não foi possível guardar. Tente outra vez.')
-    setFeito({ id: (data as { id: string }).id, curto })
+    setAberto(null)
+    setFeito({ id: (data as { id: string }).id, texto: `${f.curto}${v.data === hoje ? ' hoje' : ` a ${formatarData(v.data).slice(0, 5)}`}${v.nota ? ` · ${v.nota}` : ''}` })
     aoMudar()
   }
   async function desfazer() {
@@ -93,19 +94,20 @@ function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSa
     setFeito(null)
     aoMudar()
   }
+  const ultimas = (FISIO.map((f) => contas[f.nome].ultimo).filter(Boolean) as RegistoSaude[]).sort((a, b) => b.data.localeCompare(a.data))
 
   return (
     <div className="cartao fisio-quadro">
       <div className="fisio-cabecalho">
         <strong>🩺 Fisio</strong>
-        <span>Toque para registar hoje</span>
+        <span>Toque para registar</span>
       </div>
       <div className="fisio-botoes">
         {FISIO.map((f) => {
           const c = contas[f.nome]
           return (
-            <button key={f.nome} type="button" className="fisio-botao" disabled={aGuardar != null} onClick={() => registar(f.nome, f.curto)}>
-              <span className="fisio-icone" aria-hidden>{f.icone}</span>
+            <button key={f.nome} type="button" className={`fisio-botao ${f.nome === 'Laser em casa' ? 'fisio-laser' : ''}`} onClick={() => { setFeito(null); setAberto(f.nome) }}>
+              <span className="fisio-icone"><IconeFisio nome={f.nome} /></span>
               <span className="fisio-nome">{f.curto}</span>
               <span className="fisio-conta"><b>{c.mes}</b> este mês</span>
               <span className="fisio-conta">{c.ano} em {ano}</span>
@@ -114,10 +116,9 @@ function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSa
         })}
       </div>
       {feito
-        ? <p className="fisio-feito">✓ Registado hoje: {feito.curto}. <button type="button" className="link" onClick={desfazer}>Desfazer</button></p>
-        : <p className="fisio-rodape">Foi noutro dia? <Link to={`/agility/${cao.id}/saude/novo?fisio=1`} className="link">Registar com data</Link>
-          {FISIO.some((f) => contas[f.nome].ultimo) && <> · <Link to={`/agility/${cao.id}/saude/${(FISIO.map((f) => contas[f.nome].ultimo).filter(Boolean) as RegistoSaude[]).sort((a, b) => b.data.localeCompare(a.data))[0].id}`} className="link">Ver últimas</Link></>}
-        </p>}
+        ? <p className="fisio-feito">✓ Registado: {feito.texto}. <button type="button" className="link" onClick={desfazer}>Desfazer</button></p>
+        : ultimas.length > 0 && <p className="fisio-rodape">Última: {formatarData(ultimas[0].data).slice(0, 5)} · {FISIO.find((f) => f.nome === ultimas[0].nome)?.curto ?? ultimas[0].nome}{ultimas[0].nota ? ` · ${ultimas[0].nota}` : ''} · <Link to={`/agility/${cao.id}/saude/${ultimas[0].id}`} className="link">Ver todas</Link></p>}
+      {aberto && <FichaFisio nome={aberto} nomeCao={cao.nome} anterior={contas[aberto]?.ultimo ?? null} aoGuardar={(v) => guardar(aberto, v)} aoFechar={() => setAberto(null)} />}
     </div>
   )
 }
