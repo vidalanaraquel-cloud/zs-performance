@@ -990,3 +990,19 @@ a.chip { text-decoration: none; }
 .proximo-treino-foco { background: #fff7ed; border: 1px solid #fed7aa; }
 .proximo-treino-foco strong { color: #9a3412; }
 .aviso-foco .botao-agility { background: #ea580c; border-color: #ea580c; }
+/* Quadro "Fisio" na Saúde do cão: um toque regista hoje + contagem */
+.fisio-quadro { margin: 10px 0 12px; padding: 14px; border-left: 5px solid #0d9488; }
+.fisio-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.fisio-cabecalho strong { font-size: 16px; }
+.fisio-cabecalho span { font-size: 13px; color: var(--suave); }
+.fisio-botoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fisio-botao { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 96px; padding: 10px 4px; border: 2px solid #99f6e4; background: #f0fdfa; border-radius: 14px; font: inherit; color: var(--texto); cursor: pointer; }
+.fisio-botao:active { background: #ccfbf1; }
+.fisio-botao:disabled { opacity: .6; }
+.fisio-icone { font-size: 26px; }
+.fisio-nome { font-weight: 700; font-size: 15px; }
+.fisio-conta { font-size: 12px; color: var(--suave); }
+.fisio-conta b { color: #0f766e; font-size: 14px; }
+.fisio-feito { margin-top: 10px; background: #dcfce7; color: #166534; border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.fisio-rodape { margin-top: 10px; font-size: 14px; color: var(--suave); }
+.fisio-feito .link, .fisio-rodape .link { font-size: 14px; }

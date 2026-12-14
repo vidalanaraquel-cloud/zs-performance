@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
@@ -11,16 +11,18 @@ import { IcLixo, IcVoltar } from '../componentes/Icones'
 export default function SaudeForm() {
   const { id, rid } = useParams()
   const navegar = useNavigate()
+  const [pesquisa] = useSearchParams()
+  const fisio = !rid && pesquisa.get('fisio') === '1'
   const hoje = hojeISO()
   const [cao, setCao] = useState<Cao | null>(null)
   const [todos, setTodos] = useState<RegistoSaude[] | null>(null)
   const [original, setOriginal] = useState<RegistoSaude | null>(null)
-  const [tipo, setTipo] = useState<TipoSaude>('vacina')
-  const [nome, setNome] = useState(QUAIS.vacina[0])
+  const [tipo, setTipo] = useState<TipoSaude>(fisio ? 'fisioterapia' : 'vacina')
+  const [nome, setNome] = useState(QUAIS[fisio ? 'fisioterapia' : 'vacina'][0])
   const [escrever, setEscrever] = useState(false)
   const [data, setData] = useState(hoje)
-  const [outroDia, setOutroDia] = useState(false)
-  const [repetir, setRepetir] = useState(REPETIR_PRE.vacina)
+  const [outroDia, setOutroDia] = useState(fisio)
+  const [repetir, setRepetir] = useState(REPETIR_PRE[fisio ? 'fisioterapia' : 'vacina'])
   const [nota, setNota] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
@@ -116,7 +118,7 @@ export default function SaudeForm() {
           </fieldset>
 
           <label>Nota (opcional)
-            <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder={tipo === 'fisioterapia' ? 'Ex.: ombro esquerdo' : 'Ex.: marca, veterinário'} />
+            <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder={tipo === 'fisioterapia' ? 'Ex.: ombro esquerdo, 10 min' : 'Ex.: marca, veterinário'} />
           </label>
         </section>
 
