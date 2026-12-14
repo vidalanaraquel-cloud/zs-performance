@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { hojeISO } from '../lib/datas'
+import { hojeISO, somarDias } from '../lib/datas'
 import { diasEntre } from '../lib/evolucao'
 import { caesCansados } from './AvisoPrecisaDescanso'
 import type { Cao } from '../lib/tipos'
 import { IcMais } from './Icones'
 
 /** Ao fim de quantos dias sem Fitness feito aparece o aviso (contando com hoje). */
-export const DIAS_SEM_FITNESS = 3
+export const DIAS_SEM_FITNESS = 5
 
 type Falta = { cao: Cao; dias: number | null }
 
 /**
  * Aviso "há X dias sem Fitness": para cada cão, procura o último Fitness FEITO
- * (planeados e cancelados não contam). Se já passaram 3 dias ou mais, ou se nunca fez, avisa.
+ * (planeados e cancelados não contam). Se já passaram 5 dias ou mais (um fim de semana de provas de 3 dias não chega para avisar), ou se nunca fez, avisa.
  */
 export function AvisoFitness({ caes }: { caes: Cao[] }) {
   const hoje = hojeISO()
@@ -24,7 +24,16 @@ export function AvisoFitness({ caes }: { caes: Cao[] }) {
   useEffect(() => {
     let ativo = true
     // Um cão que precisa de descansar não recebe o aviso de Fitness (seria contraditório)
-    caesCansados(caes, hoje).then((cansados) => Promise.all(caes.filter((c) => !cansados.some((x) => x.cao.id === c.id)).map(async (cao) => {
+    const ids = caes.map((c) => c.id)
+    Promise.all([
+      caesCansados(caes, hoje),
+      // Em dia de prova, no dia a seguir, ou em dia marcado como descanso, não faz sentido pedir Fitness
+      supabase.from('competicoes').select('cao_id').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).gte('data', somarDias(hoje, -1)).lte('data', hoje),
+      supabase.from('treinos_agility').select('cao_id').in('cao_id', ids).eq('categoria', 'descanso').eq('data', hoje),
+    ]).then(([cansados, provas, desc]) => {
+      const fora = new Set([...cansados.map((x) => x.cao.id), ...[...((provas.data as { cao_id: string }[] | null) ?? []), ...((desc.data as { cao_id: string }[] | null) ?? [])].map((x) => x.cao_id)])
+      return caes.filter((c) => !fora.has(c.id))
+    }).then((lista) => Promise.all(lista.map(async (cao) => {
       const { data, error } = await supabase.from('sessoes_fitness').select('data')
         .eq('cao_id', cao.id).eq('estado', 'realizado').neq('categoria', 'descanso').lte('data', hoje)
         .order('data', { ascending: false }).limit(1)
