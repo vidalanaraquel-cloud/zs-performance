@@ -1,27 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
-import type { Cao, Competicao, Objetivo, SessaoFitness, Treino } from '../lib/tipos'
-import { SELECAO_FITNESS } from '../lib/fitness'
-import { ResumoFitness } from '../componentes/Fitness'
-import { formatarData, hojeISO, idade, segundaDe, somarDias } from '../lib/datas'
-import { Carregando, Erro, FotoCao, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
-import { ResumoTreino } from '../componentes/Treinos'
-import { ResumoCompeticao, SELECAO_COMPETICAO } from '../componentes/Competicoes'
+import type { Cao, Objetivo } from '../lib/tipos'
+import { formatarData, idade } from '../lib/datas'
+import { Carregando, Erro, FotoCao, LinkBotao, traduzirErro } from '../componentes/Comuns'
 import { SecaoSaude } from '../componentes/Saude'
-import { IcCalendario, IcDiario, IcEditar, IcVoltar } from '../componentes/Icones'
+import { IcEditar, IcVoltar } from '../componentes/Icones'
 
 export default function CaoPerfil() {
   const { id } = useParams()
-  const competencias = useCompetencias()
   const [cao, setCao] = useState<Cao | null>(null)
   const [objetivos, setObjetivos] = useState<Objetivo[]>([])
-  const [semana, setSemana] = useState<Treino[]>([])
-  const [ultimos, setUltimos] = useState<Treino[] | null>(null)
-  const [provas, setProvas] = useState<Competicao[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const [fitness, setFitness] = useState<SessaoFitness[] | null>(null)
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('id', id!).single().then(({ data, error }) => {
@@ -29,15 +19,6 @@ export default function CaoPerfil() {
       setCao(data)
     })
     supabase.from('objetivos').select('*').eq('cao_id', id!).eq('estado', 'ativo').order('data_alvo', { nullsFirst: false }).then(({ data }) => setObjetivos(data ?? []))
-    const seg = segundaDe(hojeISO())
-    supabase.from('treinos_agility').select(SELECAO_TREINO).eq('cao_id', id!).gte('data', seg).lte('data', somarDias(seg, 6)).order('data')
-      .then(({ data }) => setSemana((data as Treino[]) ?? []))
-    supabase.from('treinos_agility').select(SELECAO_TREINO).eq('cao_id', id!).eq('estado', 'realizado').order('data', { ascending: false }).limit(5)
-      .then(({ data }) => setUltimos((data as Treino[]) ?? []))
-    supabase.from('competicoes').select(SELECAO_COMPETICAO).eq('cao_id', id!).order('data', { ascending: false }).limit(50)
-      .then(({ data }) => setProvas((data as Competicao[]) ?? []))
-    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('cao_id', id!).neq('categoria', 'descanso').lte('data', hojeISO()).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(5)
-      .then(({ data }) => setFitness((data as SessaoFitness[]) ?? []))
   }, [id])
 
   if (erro) return <div className="pagina"><Erro mensagem={erro} /></div>
@@ -50,11 +31,6 @@ export default function CaoPerfil() {
     ['Categoria', cao.categoria_competicao],
     ['Altura', cao.altura_cm ? `${String(cao.altura_cm).replace('.', ',')} cm` : null],
   ].filter(([, v]) => v)
-  const porFazer = semana.filter((t) => t.estado === 'planeado').length
-  const feitos = semana.filter((t) => t.estado === 'realizado').length
-  const hoje = hojeISO()
-  const proximas = (provas ?? []).filter((p) => (p.estado === 'planeada' || p.estado === 'inscrita') && p.data >= hoje).sort((a, b) => a.data.localeCompare(b.data))
-  const ultimasProvas = (provas ?? []).filter((p) => p.estado === 'realizada').slice(0, 3)
 
   return (
     <div className="pagina">
@@ -72,67 +48,19 @@ export default function CaoPerfil() {
         </div>
       </div>
 
-      <div className="grelha-atalhos">
-        <Link to={`/calendario?cao=${cao.id}`} className="cartao atalho">
-          <span className="atalho-icone"><IcCalendario /></span>
-          <span><strong>Semana</strong>
-            <span className="detalhe">{semana.length === 0 ? 'Planear treinos, fitness e provas' : `Esta semana: ${feitos} feitos, ${porFazer} por fazer`}</span>
-          </span>
-        </Link>
-        <Link to={`/agility/diario?cao=${cao.id}`} className="cartao atalho">
-          <span className="atalho-icone"><IcDiario /></span>
-          <span><strong>Diário de treinos</strong><span className="detalhe">Consultar treinos anteriores</span></span>
-        </Link>
-      </div>
-
       <SecaoSaude cao={cao} />
 
-      <section className="secao">
-        <div className="cabecalho-secao">
-          <h2>Últimos treinos</h2>
-          {ultimos && ultimos.length > 0 && <Link to={`/agility/diario?cao=${cao.id}`} className="link">Ver todos</Link>}
-        </div>
-        {!ultimos ? <Carregando /> : ultimos.length === 0 ? <Vazio titulo={`Ainda sem treinos registados para ${cao.nome}`} /> : (
-          <div className="lista-treinos">{ultimos.map((t) => <ResumoTreino key={t.id} t={t} competencias={competencias} />)}</div>
-        )}
-      </section>
-
-      <section className="secao">
-        <div className="cabecalho-secao">
-          <h2>Provas</h2>
-          <Link to={`/provas/nova?cao=${cao.id}`} className="link">+ Nova prova</Link>
-        </div>
-        {!provas ? <Carregando /> : proximas.length + ultimasProvas.length === 0 ? <Vazio titulo={`Ainda sem provas para ${cao.nome}`} /> : (
-          <div className="lista-treinos">
-            {[...proximas, ...ultimasProvas].map((p) => <ResumoCompeticao key={p.id} c={p} />)}
-            <Link to={`/provas?cao=${cao.id}`} className="link ver-mais">Ver todas</Link>
-          </div>
-        )}
-      </section>
-
-      <section className="secao">
-        <div className="cabecalho-secao">
-          <h2>Fitness</h2>
-          <Link to={`/fitness?cao=${cao.id}`} className="link">Abrir Fitness</Link>
-        </div>
-        {!fitness ? <Carregando /> : fitness.length === 0 ? <Vazio titulo={`Ainda sem fitness registado para ${cao.nome}`} /> : (
-          <div className="lista-treinos">{fitness.map((f) => <ResumoFitness key={f.id} s={f} mostrarTipo={false} />)}</div>
-        )}
-      </section>
-
-      <section className="secao">
-        <div className="cabecalho-secao">
-          <h2>Objetivos ativos</h2>
-          <Link to={`/objetivos?novo=agility&cao=${cao.id}`} className="link">+ Novo objetivo</Link>
-        </div>
-        {objetivos.length === 0 ? <Vazio titulo={`Sem objetivos ativos para ${cao.nome}`} /> : (
+      <details className="secao objetivos-discretos">
+        <summary>🎯 Objetivos ativos{objetivos.length > 0 ? ` (${objetivos.length})` : ''}</summary>
+        {objetivos.length === 0 ? <p className="detalhe">Sem objetivos ativos para {cao.nome}.</p> : (
           <ul className="lista-objetivos">
             {objetivos.map((o) => (
               <li key={o.id} className="cartao objetivo"><strong>{o.titulo}</strong>{o.data_alvo && <span className="detalhe">até {formatarData(o.data_alvo)}</span>}</li>
             ))}
           </ul>
         )}
-      </section>
+        <Link to={`/objetivos?novo=agility&cao=${cao.id}`} className="link">+ Novo objetivo</Link>
+      </details>
 
     </div>
   )
