@@ -669,6 +669,7 @@ a.chip { text-decoration: none; }
 .aviso-fitness-linha strong { font-size: 16px; }
 .aviso-fitness-linha span { font-size: 14px; color: var(--suave); }
 .aviso-fitness-linha .botao { flex: none; min-height: 44px; }
+.aviso-fitness-linha > div:first-child { flex: 1; }
 
 /* ---------- Aviso: descanso depois da prova ---------- */
 .aviso-descanso { background: #f0fdfa; border: 1px solid #99f6e4; border-left: 5px solid var(--agility); border-radius: var(--raio); padding: 14px 16px; margin: 0; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 10px; }

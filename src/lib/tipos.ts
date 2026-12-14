@@ -13,6 +13,8 @@ export type Cao = {
   notas: string | null
   ativo: boolean
   criado_em: string
+  /** X no aviso "sem Fitness" da A Team: data do último Fitness (ou 'nunca') quando a Ana o fechou. */
+  aviso_fitness_visto?: string | null
 }
 
 export type Competencia = {
