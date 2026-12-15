@@ -71,7 +71,7 @@ function LinhaSaude({ item, aoFazer }: { item: ItemSaude; aoFazer: () => void })
           <strong>{tituloSaude(r)}</strong>
           {item.vezes > 0 && <span>Última {formatarData(r.data).slice(0, 5)}{r.repetir && !item.marcado ? ` · ${nomeRepetir(r.repetir)}` : ''}</span>}
           {item.proxima && <span className={item.estado === 'atraso' ? 'saude-vermelho' : ''}>{item.estado === 'emdia' ? <>{item.marcado ? '📅 Marcada' : 'Próxima'} <b>{diaSemana(item.proxima)} {formatarData(item.proxima)}</b></> : textoPrazo(item)}</span>}
-          {r.nota && <span>{r.nota}</span>}
+          {r.nota && !item.marcado && <span>{r.nota}</span>}
         </span>
       </Link>
       {(item.estado === 'atraso' || item.estado === 'breve') && !(item.marcado && (item.dias ?? 0) > 0)

@@ -71,7 +71,8 @@ export function FichaFisio({ nome, nomeCao, anterior, marcada, aoGuardar, aoFech
 }) {
   const hoje = hojeISO()
   const f = FISIO.find((x) => x.nome === nome)!
-  const antes = lerNotaFisio(anterior?.nota ?? null)
+  // Em casa repete a última escolha; na clínica é sempre surpresa, por isso começa vazia
+  const antes = lerNotaFisio(nome === 'Na clínica' ? null : anterior?.nota ?? null)
   const opcoes = MINUTOS_FISIO[nome]
   const [data, setData] = useState(hoje)
   const [outroDia, setOutroDia] = useState(false)
