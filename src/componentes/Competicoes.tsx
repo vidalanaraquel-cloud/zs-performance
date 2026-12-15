@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Cao, Competicao, EstadoCompeticao, Manga } from '../lib/tipos'
 import { NOMES_QUALIFICACAO, nomeEstadoCompeticao, NOMES_TIPO_MANGA } from '../lib/tipos'
-import { dataCurta } from '../lib/datas'
+import { dataCurta, hojeISO } from '../lib/datas'
 import { Estrelas } from './Treinos'
 import { IcTrofeu } from './Icones'
 import { contarPontos, textoPontos } from '../lib/pontos'
@@ -90,7 +90,8 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
         <span className="icone-prova"><IcTrofeu tamanho={16} /></span>
         <strong>{tituloProva(p)}</strong>
         {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
-        {estadoGeral && <EtiquetaEstadoCompeticao estado={estadoGeral} data={dias[dias.length - 1]?.data} />}
+        {/* "Planeada" é o normal de uma prova futura: não se mostra (o visto "Inscrever" já o diz) */}
+        {estadoGeral && !(estadoGeral === 'planeada' && dias[dias.length - 1].data >= hojeISO()) && <EtiquetaEstadoCompeticao estado={estadoGeral} data={dias[dias.length - 1]?.data} />}
       </div>
       <div className="resumo-texto">
         <span className="detalhe">{[dias.map((d) => diaCurto(d.data)).join(', '), p.organizador].filter(Boolean).join(' · ')}</span>

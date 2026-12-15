@@ -1039,3 +1039,13 @@ a.chip { text-decoration: none; }
 .tabela-fisio .fisio-zero { color: var(--suave); }
 .tabela-fisio td.fisio-zonas { font-size: 14px; line-height: 1.35; }
 .pc-jovem { border-left: 4px solid; padding: 6px 0 6px 10px; margin: 10px 0 0; }
+
+/* Página Fitness: "há X dias sem Fitness" dentro do cartão do cão (em vez de um aviso à parte) */
+.falta-fitness { color: var(--fitness, #db2777); font-weight: 700; font-size: 14px; margin: 2px 0 6px; }
+
+/* Saúde: o que está em dia num só cartão, uma linha por coisa */
+.saude-emdia-lista { padding: 10px 14px; border-left: 5px solid var(--sucesso); display: flex; flex-direction: column; }
+.saude-emdia-titulo { font-size: 13px; font-weight: 700; color: #166534; margin-bottom: 2px; }
+.saude-emdia-linha { display: flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none; border-top: 1px solid #f1f5f9; font-size: 15px; }
+.saude-emdia-linha:first-of-type { border-top: 0; }
+.saude-emdia-nome { flex: 1; min-width: 0; }

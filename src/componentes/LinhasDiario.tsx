@@ -14,8 +14,8 @@ export type Linha = LinhaAgrupada<Treino>
 
 /** Junta no mesmo dia os descansos e trilhos iguais dos dois cães numa só linha. */
 export function agruparDiasTreino(lista: Treino[]): [string, Linha[]][] {
-  const dias = agruparPorDia(lista, (t) => (t.categoria === 'descanso' || t.categoria === 'trilho') && t.estado === 'realizado'
-    ? `${t.categoria}|${Number(t.km ?? 0)}|${Boolean(t.nadou)}|${t.motivo_tipo ?? ''}|${t.categoria === 'descanso' ? t.observacoes ?? '' : ''}` : null)
+  const dias = agruparPorDia(lista, (t) => (t.categoria === 'descanso' || t.categoria === 'trilho') && t.estado !== 'cancelado'
+    ? `${t.estado}|${t.categoria}|${Number(t.km ?? 0)}|${Boolean(t.nadou)}|${t.motivo_tipo ?? ''}|${t.categoria === 'descanso' ? t.observacoes ?? '' : ''}` : null)
   const ordem = { treino: 0, trilho: 1, descanso: 2 } as Record<string, number>
   for (const [, linhas] of dias) linhas.sort((a, b) => (a.item.estado === 'cancelado' ? 1 : 0) - (b.item.estado === 'cancelado' ? 1 : 0) || ordem[a.item.categoria ?? 'treino'] - ordem[b.item.categoria ?? 'treino'])
   return dias

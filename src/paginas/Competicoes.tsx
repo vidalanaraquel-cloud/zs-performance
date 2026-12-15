@@ -19,6 +19,8 @@ export default function Competicoes() {
   const [erro, setErro] = useState<string | null>(null)
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
   const hoje = hojeISO()
+  const [verTodasProximas, setVerTodasProximas] = useState(false)
+  const [verTodasAnteriores, setVerTodasAnteriores] = useState(false)
 
   useEffect(() => {
     supabase.from('epocas').select('*').order('inicio', { ascending: false }).then(({ data }) => setEpocas((data as Epoca[]) ?? []))
@@ -109,21 +111,26 @@ export default function Competicoes() {
           <section className="secao">
             <h2>Próximas provas</h2>
             {proximas.length === 0 ? <Vazio titulo="Sem provas marcadas" texto="Ponha aqui todas as provas que pretende fazer (por exemplo, o calendário do ano). Quando se inscrever, toque no visto ao lado da prova." acao={<LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Marcar prova</LinkBotao>} /> : (
-              <div className="lista-treinos">{proximas.map((g) => <Grupo key={g[0].id} dias={g} />)}</div>
+              <div className="lista-treinos">
+                {(verTodasProximas ? proximas : proximas.slice(0, 4)).map((g) => <Grupo key={g[0].id} dias={g} />)}
+                {!verTodasProximas && proximas.length > 4 && <button type="button" className="botao botao-secundario" onClick={() => setVerTodasProximas(true)}>Ver mais ({proximas.length - 4})</button>}
+              </div>
             )}
           </section>
 
           <section className="secao">
             <h2>Provas anteriores</h2>
             {anteriores.length === 0 ? <Vazio titulo="Ainda sem provas registadas" /> : (
-              <div className="lista-treinos">{anteriores.map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao={!filtroCao} />)}</div>
+              <div className="lista-treinos">
+                {(verTodasAnteriores ? anteriores : anteriores.slice(0, 4)).map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao={!filtroCao} />)}
+                {!verTodasAnteriores && anteriores.length > 4 && <button type="button" className="botao botao-secundario" onClick={() => setVerTodasAnteriores(true)}>Ver mais ({anteriores.length - 4})</button>}
+              </div>
             )}
           </section>
 
           {epocas && (
             <section className="secao">
               <h2>Épocas</h2>
-              <p className="detalhe">Cada época junta todas as provas e treinos desse período. Os pontos do campeonato estão na Evolução.</p>
               <div className="separadores-epocas">
                 {epocas.map((e) => {
                   const atual = e.inicio <= hoje && hoje <= e.fim

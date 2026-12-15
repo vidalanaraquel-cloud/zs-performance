@@ -40,7 +40,13 @@ export function SecaoSaude({ cao, aoMudar }: { cao: Cao; aoMudar?: () => void })
   }, [cao.id, versao])
 
   // As sessões de fisio sem data marcada ficam só no quadro "Fisio" (contagem + um toque)
-  const itens = registos ? itensSaude(registos, hoje).filter((i) => !(i.ultimo.tipo === 'fisioterapia' && i.estado === 'sem')) : []
+  const todos = registos ? itensSaude(registos, hoje).filter((i) => !(i.ultimo.tipo === 'fisioterapia' && i.estado === 'sem')) : []
+  // Sessão de fisio marcada e ainda longe: aparece só no quadro Fisio (não se repete na lista)
+  const fisioMarcada = todos.find((i) => i.ultimo.tipo === 'fisioterapia' && i.marcado && i.estado === 'emdia')
+  const itens = todos.filter((i) => i !== fisioMarcada)
+  // O que está "Em dia" fica num só cartão, uma linha por coisa; só o que pede atenção tem cartão próprio
+  const emDia = itens.filter((i) => i.estado === 'emdia')
+  const outros = itens.filter((i) => i.estado !== 'emdia')
   return (
     <section className="secao">
       <div className="cabecalho-secao">
@@ -52,9 +58,21 @@ export function SecaoSaude({ cao, aoMudar }: { cao: Cao; aoMudar?: () => void })
           Ainda sem vacinas, desparasitações ou exames. <b>Registar a primeira</b>
         </Link>
       )}
-      {registos && <QuadroFisio cao={cao} registos={registos} aoMudar={() => { setVersao((v) => v + 1); aoMudar?.() }} />}
+      {registos && <QuadroFisio cao={cao} registos={registos} marcada={fisioMarcada} aoMudar={() => { setVersao((v) => v + 1); aoMudar?.() }} />}
       <div className="saude-lista">
-        {itens.map((i) => <LinhaSaude key={i.ultimo.id} item={i} aoFazer={() => setVersao((v) => v + 1)} />)}
+        {outros.map((i) => <LinhaSaude key={i.ultimo.id} item={i} aoFazer={() => setVersao((v) => v + 1)} />)}
+        {emDia.length > 0 && (
+          <div className="cartao saude-emdia-lista">
+            <div className="saude-emdia-titulo">✓ Em dia</div>
+            {emDia.map((i) => (
+              <Link key={i.ultimo.id} to={`/agility/${i.ultimo.cao_id}/saude/${i.ultimo.id}`} className="saude-emdia-linha">
+                <span aria-hidden>{iconeSaude(i.ultimo.tipo)}</span>
+                <span className="saude-emdia-nome">{tituloSaude(i.ultimo)}</span>
+                {i.proxima && <span className="detalhe">{formatarData(i.proxima)}</span>}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -85,7 +103,7 @@ function LinhaSaude({ item, aoFazer }: { item: ItemSaude; aoFazer: () => void })
  * Quadro "Fisio": tocar em Clínica / Laser / Massagem abre uma janela para escolher o dia, os minutos
  * e as zonas (no desenho do cão). Cada botão mostra quantas vezes foi este mês e este ano.
  */
-function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSaude[]; aoMudar: () => void }) {
+function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: RegistoSaude[]; marcada?: ItemSaude; aoMudar: () => void }) {
   const hoje = hojeISO()
   const contas = contarFisio(registos, hoje)
   const [aberto, setAberto] = useState<string | null>(null)
@@ -146,7 +164,9 @@ function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSa
       {feito
         ? <p className="fisio-feito">✓ Registado: {feito.texto}. <button type="button" className="link" onClick={desfazer}>Desfazer</button></p>
         : ultimas.length > 0 && <p className="fisio-rodape">Última: {formatarData(ultimas[0].data).slice(0, 5)} · {FISIO.find((f) => f.nome === ultimas[0].nome)?.curto ?? ultimas[0].nome}{ultimas[0].nota ? ` · ${ultimas[0].nota}` : ''} · <Link to={`/agility/${cao.id}/saude/${ultimas[0].id}`} className="link">Ver todas</Link></p>}
-      {!feito && <p className="fisio-marcar"><button type="button" className="link" onClick={() => setMarcar(true)}>📅 Marcar sessão</button></p>}
+      {!feito && (marcada?.proxima
+        ? <p className="fisio-marcar"><Link to={`/agility/${cao.id}/saude/${marcada.ultimo.id}`} className="link">📅 {tituloSaude(marcada.ultimo).replace('Fisio · ', '')} marcada <b>{diaSemana(marcada.proxima)} {formatarData(marcada.proxima)}</b></Link></p>
+        : <p className="fisio-marcar"><button type="button" className="link" onClick={() => setMarcar(true)}>📅 Marcar sessão</button></p>)}
       {marcar && <MarcarFisio nomeCao={cao.nome} aoGuardar={guardarMarcada} aoFechar={() => setMarcar(false)} />}
       {aberto && <FichaFisio nome={aberto} nomeCao={cao.nome} anterior={contas[aberto]?.ultimo ?? null} marcada={registos.find((r) => r.planeado && r.tipo === 'fisioterapia' && r.nome === aberto && r.data > hoje)?.data ?? null} aoGuardar={(v) => guardar(aberto, v)} aoFechar={() => setAberto(null)} />}
     </div>

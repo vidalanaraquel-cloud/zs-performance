@@ -5,7 +5,7 @@ import { SELECAO_FITNESS } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
 import { anoInteiro, epocaAtual, mesAtual } from '../lib/evolucao'
 import { MOTIVOS } from '../lib/motivos'
-import { DESCANSO_POR_30_DIAS, resumoDescanso, type DiaEsforco } from '../lib/descanso'
+import { resumoDescanso, type DiaEsforco } from '../lib/descanso'
 import { somarDias } from '../lib/datas'
 import type { Cao, Competicao, Epoca, ExercicioFitness, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
@@ -157,13 +157,13 @@ export default function Evolucao() {
         <p className="detalhe">{periodo === 'outro-mes' || periodo === 'mes' ? `${intervalo.nome[0].toUpperCase()}${intervalo.nome.slice(1)} · ` : ''}De {formatarData(intervalo.inicio)} a {formatarData(intervalo.fim)}</p>
         {caes.length === 1 ? (
           <div className="numeros">
-            {LINHAS_RESUMO.map(([k, t]) => <Numero key={k} valor={resumos[0].r[k]} texto={t} />)}
+            {LINHAS_RESUMO.filter(([k]) => k === 'agility' || (resumos[0].r[k] !== 0 && resumos[0].r[k] !== '–')).map(([k, t]) => <Numero key={k} valor={resumos[0].r[k]} texto={t} />)}
           </div>
         ) : (
           <table className="tabela-caes">
             <thead><tr><th />{resumos.map(({ c }) => <th key={c.id} style={{ color: c.cor_calendario }}>{c.nome}</th>)}</tr></thead>
             <tbody>
-              {LINHAS_RESUMO.map(([k, t]) => (
+              {LINHAS_RESUMO.filter(([k]) => k === 'agility' || resumos.some(({ r }) => r[k] !== 0 && r[k] !== '–')).map(([k, t]) => (
                 <tr key={k}><td>{t}</td>{resumos.map(({ c, r }) => <td key={c.id}><strong>{r[k]}</strong></td>)}</tr>
               ))}
             </tbody>
@@ -171,7 +171,7 @@ export default function Evolucao() {
         )}
         {refDescanso && (
           <div className="descanso-resumo">
-            <p className="detalhe">😴 Descanso recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')}</strong> em {refDescanso.total} {plural(refDescanso.total, 'dia', 'dias')} ({DESCANSO_POR_30_DIAS} em cada 30, cerca de 2 por semana). Conta como descanso todo o dia sem Agility, Grids, Fitness nem prova.</p>
+            <p className="detalhe">😴 Descanso recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')}</strong> em {refDescanso.total}.</p>
             {descansos.filter((x) => x.d?.poucos).map(({ c, d }) => (
               <p key={c.id} className="aviso-pouco-descanso">⚠️ <strong>{c.nome}</strong> descansou só {d!.descanso} {plural(d!.descanso, 'dia', 'dias')} em {d!.total} (recomendado {d!.recomendado}). Precisa de mais descanso.</p>
             ))}
@@ -236,7 +236,6 @@ function Cabecalho() {
   return (
     <>
       <h1 className="titulo-pagina cor-texto-evolucao">Evolução</h1>
-      <p className="subtitulo">Tudo calculado a partir do que registas. Não há nada para preencher aqui.</p>
     </>
   )
 }
@@ -254,7 +253,7 @@ function QuadroFisio({ caes, registos, inicio, fim }: { caes: Cao[]; registos: R
         <table className="tabela-caes tabela-fisio">
           <thead><tr><th />{resumos.map(({ c }) => <th key={c.id} style={{ color: c.cor_calendario }}>{c.nome}</th>)}</tr></thead>
           <tbody>
-            {resumos[0].f.tipos.map((t, i) => (
+            {resumos[0].f.tipos.map((t, i) => resumos.every(({ f }) => !f.tipos[i].sessoes) ? null : (
               <tr key={t.nome}>
                 <td><span className="fisio-linha"><IconeFisio nome={t.nome} tamanho={18} /> {t.curto}</span></td>
                 {resumos.map(({ c, f }) => {
