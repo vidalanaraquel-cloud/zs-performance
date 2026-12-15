@@ -241,7 +241,7 @@ function Cabecalho() {
   )
 }
 
-/** 🩺 Fisio: sessões de Clínica / Laser / Massagem no mesmo período do Resumo, com minutos e as zonas mais tratadas. */
+/** 🩺 Fisio: sessões de Clínica / Laser / Massagem no mesmo período do Resumo, com minutos e todas as zonas tratadas. */
 function QuadroFisio({ caes, registos, inicio, fim }: { caes: Cao[]; registos: RegistoSaude[]; inicio: string; fim: string }) {
   const resumos = caes.map((c) => ({ c, f: resumoFisio(registos, c.id, inicio, fim) }))
   const algum = resumos.some((x) => x.f.total > 0)
@@ -265,8 +265,8 @@ function QuadroFisio({ caes, registos, inicio, fim }: { caes: Cao[]; registos: R
               </tr>
             ))}
             <tr>
-              <td>Zonas mais tratadas</td>
-              {resumos.map(({ c, f }) => <td key={c.id} className="fisio-zonas">{f.zonas.length ? f.zonas.slice(0, 2).map((z) => z.zona).join(', ') : '–'}</td>)}
+              <td>Zonas tratadas</td>
+              {resumos.map(({ c, f }) => <td key={c.id} className="fisio-zonas">{f.zonas.length ? f.zonas.map((z) => (z.n > 1 ? `${z.zona} ${z.n}×` : z.zona)).join(', ') : '–'}</td>)}
             </tr>
           </tbody>
         </table>
