@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
-import { QUAIS, REPETIR, REPETIR_PRE, TIPOS_SAUDE, chaveSaude, nomeRepetir, proximaData, type RegistoSaude, type TipoSaude } from '../lib/saude'
+import { FISIO, MINUTOS_FISIO, NA_CLINICA, QUAIS, REPETIR, REPETIR_PRE, TIPOS_SAUDE, ZONAS, chaveSaude, diaSemana, lerNotaFisio, nomeRepetir, notaFisio, proximaData, restoNotaFisio, type RegistoSaude, type TipoSaude } from '../lib/saude'
+import { CaoZonas } from '../componentes/FichaFisio'
+import { marcarProxima } from '../componentes/Saude'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 
@@ -25,6 +27,14 @@ export default function SaudeForm() {
   const [repetir, setRepetir] = useState(REPETIR_PRE[fisio ? 'fisioterapia' : 'vacina'])
   const [nota, setNota] = useState('')
   const [erro, setErro] = useState<string | null>(null)
+  // Fisio: minutos, o que fez, zonas (no desenho do cão) e peso, para poder corrigir
+  const [fMin, setFMin] = useState<number | null>(null)
+  const [fZonas, setFZonas] = useState<string[]>([])
+  const [fOQue, setFOQue] = useState<string[]>([])
+  const [fPeso, setFPeso] = useState('')
+  // Próxima vez numa data escolhida (em vez de "repetir a cada")
+  const [escolher, setEscolher] = useState(false)
+  const [dataProxima, setDataProxima] = useState('')
   const [aGuardar, setAGuardar] = useState(false)
 
   useEffect(() => {
@@ -36,6 +46,13 @@ export default function SaudeForm() {
       const r = rid ? lista.find((x) => x.id === rid) : null
       if (r) {
         setOriginal(r); setTipo(r.tipo); setNome(r.nome); setData(r.data); setRepetir(r.repetir); setNota(r.nota ?? '')
+        if (r.tipo === 'fisioterapia' && FISIO.some((f) => f.nome === r.nome)) {
+          const f = lerNotaFisio(r.nota)
+          setFMin(f.minutos); setFZonas(f.zonas); setFOQue(f.oQue); setNota(restoNotaFisio(r.nota))
+          setFPeso(r.peso != null ? String(r.peso).replace('.', ',') : '')
+        }
+        const marcada = lista.find((x) => x.planeado && x.id !== r.id && chaveSaude(x) === chaveSaude(r))
+        if (marcada && !r.planeado) { setEscolher(true); setDataProxima(marcada.data) }
         setEscrever(!QUAIS[r.tipo].includes(r.nome) && !lista.some((x) => x.id !== r.id && x.tipo === r.tipo && x.nome === r.nome))
         if (r.data !== hoje && r.data !== somarDias(hoje, -1)) setOutroDia(true)
       }
@@ -47,7 +64,11 @@ export default function SaudeForm() {
   // Sugestões: as da lista + as que já usou para este cão
   const usados = todos.filter((r) => r.tipo === tipo).map((r) => r.nome)
   const sugestoes = [...new Set([...QUAIS[tipo], ...usados])]
-  const proxima = proximaData(data, repetir)
+  const proxima = escolher ? (dataProxima || null) : proximaData(data, repetir)
+  const marcada = original?.planeado === true
+  const eFisio = tipo === 'fisioterapia' && FISIO.some((f) => f.nome === nome) && !marcada
+  const clinica = nome === 'Na clínica'
+  const pesoNum = Number(fPeso.replace(',', '.'))
   const anteriores = original ? todos.filter((r) => r.id !== original.id && chaveSaude(r) === chaveSaude(original)) : []
 
   function mudarTipo(t: TipoSaude) {
@@ -59,10 +80,15 @@ export default function SaudeForm() {
   async function guardar() {
     if (!nome.trim()) return setErro('Escreva o que foi.')
     setAGuardar(true); setErro(null)
-    const linha = { cao_id: cao!.id, tipo, nome: nome.trim(), data, repetir, nota: nota.trim() || null }
+    const notaFinal = eFisio ? [notaFisio(fMin, fZonas, clinica ? fOQue : []), nota.trim()].filter(Boolean).join(' · ') : nota.trim()
+    const linha = {
+      cao_id: cao!.id, tipo, nome: nome.trim(), data, repetir: escolher ? '' : repetir, nota: notaFinal || null,
+      ...(eFisio ? { peso: clinica && pesoNum > 0 && pesoNum < 150 ? Math.round(pesoNum * 10) / 10 : null } : {}),
+    }
     const { error } = original
       ? await supabase.from('saude_registos').update(linha).eq('id', original.id)
       : await supabase.from('saude_registos').insert(linha)
+    if (!error && !marcada) await marcarProxima({ cao_id: cao!.id, tipo, nome: nome.trim() }, escolher && dataProxima ? dataProxima : null)
     setAGuardar(false)
     if (error) return setErro(traduzirErro(error))
     navegar(`/agility/${cao!.id}`, { replace: true })
@@ -78,7 +104,7 @@ export default function SaudeForm() {
   return (
     <div className="pagina estreita">
       <Link to={`/agility/${cao.id}`} className="voltar"><IcVoltar tamanho={18} /> {cao.nome}</Link>
-      <h1 className="titulo-pagina cor-texto-agility">{original ? 'Saúde' : 'Registar saúde'}</h1>
+      <h1 className="titulo-pagina cor-texto-agility">{marcada ? '📅 Marcada' : original ? 'Saúde' : 'Registar saúde'}</h1>
       <div className="formulario">
         <section className="cartao formulario">
           <fieldset><legend>O quê?</legend>
@@ -108,16 +134,51 @@ export default function SaudeForm() {
             {outroDia && <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />}
           </fieldset>
 
-          <fieldset><legend>Repetir a cada</legend>
-            <div className="chips">
-              {[...new Set([...REPETIR[tipo], repetir])].map((r) => (
-                <button key={r || 'nao'} type="button" aria-pressed={repetir === r} className={`chip ${repetir === r ? 'ativo' : ''}`} onClick={() => setRepetir(r)}>{nomeRepetir(r, true)}</button>
-              ))}
-            </div>
-            {proxima && <p className="saude-proxima">🔔 Próxima: <b>{formatarData(proxima)}</b> (aviso na A Team)</p>}
-          </fieldset>
+          {eFisio && <>
+            {clinica && (
+              <fieldset><legend>O que fez?</legend>
+                <div className="chips">
+                  {NA_CLINICA.map((t) => (
+                    <button key={t} type="button" aria-pressed={fOQue.includes(t)} className={`chip ${fOQue.includes(t) ? 'ativo' : ''}`}
+                      onClick={() => setFOQue((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]))}>{t}</button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <fieldset><legend>Quantos minutos?</legend>
+              <div className="chips">
+                {[...new Set([...(MINUTOS_FISIO[nome] ?? []), ...(fMin ? [fMin] : [])])].sort((a, b) => a - b).map((m) => (
+                  <button key={m} type="button" aria-pressed={fMin === m} className={`chip ${fMin === m ? 'ativo' : ''}`} onClick={() => setFMin(fMin === m ? null : m)}>{m} min</button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset><legend>Onde? Toque no {cao.nome}</legend>
+              <CaoZonas escolhidas={fZonas} aoTocar={(z) => setFZonas((l) => (l.includes(z) ? l.filter((x) => x !== z) : [...l, z]))} cor={nome === 'Laser em casa' ? '#ef4444' : '#14b8a6'} />
+              <p className="fisio-zonas-texto">{fZonas.length ? ZONAS.filter((z) => fZonas.includes(z)).join(', ') : 'Corpo todo (ou toque nas zonas)'}</p>
+            </fieldset>
+            {clinica && (
+              <label className="fisio-peso">⚖️ Peso <span>(opcional)</span>
+                <input type="text" inputMode="decimal" value={fPeso} onChange={(e) => setFPeso(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="kg" />
+                <span>kg</span>
+              </label>
+            )}
+          </>}
 
-          <label>Nota (opcional)
+          {!marcada && (
+            <fieldset><legend>{tipo === 'fisioterapia' ? 'Próxima sessão' : 'Próxima vez'}</legend>
+              <div className="chips">
+                {[...new Set([...REPETIR[tipo], repetir])].map((r) => (
+                  <button key={r || 'nao'} type="button" aria-pressed={!escolher && repetir === r} className={`chip ${!escolher && repetir === r ? 'ativo' : ''}`} onClick={() => { setEscolher(false); setRepetir(r) }}>{r ? `A cada ${nomeRepetir(r, true)}` : 'Não marcar'}</button>
+                ))}
+                <button type="button" aria-pressed={escolher} className={`chip ${escolher ? 'ativo' : ''}`}
+                  onClick={() => { setEscolher(true); if (!dataProxima) setDataProxima(proximaData(data, repetir || REPETIR_PRE[tipo] || '1m') ?? somarDias(hoje, 7)) }}>📅 Escolher data</button>
+              </div>
+              {escolher && <input type="date" value={dataProxima} min={somarDias(hoje, 1)} onChange={(e) => e.target.value && setDataProxima(e.target.value)} />}
+              {proxima && <p className="saude-proxima">🔔 Próxima: <b>{diaSemana(proxima)} {formatarData(proxima)}</b> (aviso na A Team)</p>}
+            </fieldset>
+          )}
+
+          <label>{eFisio ? 'Mais alguma nota? (opcional)' : 'Nota (opcional)'}
             <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder={tipo === 'fisioterapia' ? 'Ex.: ombro esquerdo, 10 min' : tipo === 'exame' ? 'Ex.: tudo normal, anca esquerda' : 'Ex.: marca, veterinário'} />
           </label>
         </section>

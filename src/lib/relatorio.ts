@@ -73,7 +73,7 @@ export async function carregarDados(caes: Cao[], periodo: Periodo, seccoes: Secc
     grids: no(grids).filter((x) => x.estado !== 'planeado'),
     sessoes: no(sessoes).filter((x) => x.estado !== 'planeado'),
     provas: no(provas).filter((x) => x.estado === 'realizada' || x.estado === 'cancelada' || x.estado === 'nao_foi'),
-    saude: no((sa.data as RegistoSaude[]) ?? []),
+    saude: no(((sa.data as RegistoSaude[]) ?? []).filter((r) => !r.planeado)),
     exercGrids: (eg.data as { id: string; nome: string }[]) ?? [],
   }
 }

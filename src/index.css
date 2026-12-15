@@ -100,6 +100,7 @@ input:not([type=checkbox]), select, textarea { width: 100%; padding: 11px 13px; 
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--agility); box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
 textarea { resize: vertical; }
 .formulario label.caixa { flex-direction: row; align-items: center; gap: 10px; font-weight: 400; }
+.formulario label.fisio-peso { flex-direction: row; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
 .caixa input { width: 18px; height: 18px; accent-color: var(--agility); }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .acoes { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -1007,6 +1008,8 @@ a.chip { text-decoration: none; }
 .fisio-feito { margin-top: 10px; background: #dcfce7; color: #166534; border-radius: 10px; padding: 10px 12px; font-size: 15px; }
 .fisio-rodape { margin-top: 10px; font-size: 14px; color: var(--suave); }
 .fisio-feito .link, .fisio-rodape .link { font-size: 14px; }
+.fisio-marcar { margin: 8px 0 0; text-align: right; }
+.fisio-marcar .link { font-size: 14px; }
 .fisio-botao.fisio-laser { border-color: #fecaca; background: #fef2f2; }
 .fisio-botao.fisio-laser:active { background: #fee2e2; }
 .fisio-botao.fisio-laser .fisio-conta b { color: #dc2626; }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { hojeISO, somarDias } from '../lib/datas'
-import { FISIO, MINUTOS_FISIO, NA_CLINICA, ZONAS, notaFisio, lerNotaFisio, type RegistoSaude } from '../lib/saude'
+import { formatarData, hojeISO, somarDias } from '../lib/datas'
+import { FISIO, MINUTOS_FISIO, NA_CLINICA, ZONAS, diaSemana, notaFisio, lerNotaFisio, sugestoesProxima, type RegistoSaude } from '../lib/saude'
 
 /** Ícone do laser: uma luz vermelha (a cor do laser). */
 export function IconeLaser({ tamanho = 28 }: { tamanho?: number }) {
@@ -60,11 +60,13 @@ export function CaoZonas({ escolhidas, aoTocar, cor }: { escolhidas: string[]; a
 }
 
 /** Janela que abre ao tocar em Clínica / Laser / Massagem: quando, minutos e onde. */
-export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
+export function FichaFisio({ nome, nomeCao, anterior, marcada, aoGuardar, aoFechar }: {
   nome: string
   nomeCao: string
   anterior: RegistoSaude | null
-  aoGuardar: (v: { data: string; nota: string | null; peso: number | null }) => Promise<void>
+  /** sessão que já está marcada para depois de hoje (fica escolhida como "próxima") */
+  marcada: string | null
+  aoGuardar: (v: { data: string; nota: string | null; peso: number | null; proxima: string | null }) => Promise<void>
   aoFechar: () => void
 }) {
   const hoje = hojeISO()
@@ -80,6 +82,8 @@ export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
   const [peso, setPeso] = useState('')
   const pesoNum = Number(peso.replace(',', '.'))
   const pesoOk = peso.trim() !== '' && pesoNum > 0 && pesoNum < 150
+  // Próxima sessão: a que já estava marcada; na clínica sugere daqui a 1 semana
+  const [proxima, setProxima] = useState<string | null>(marcada ?? (clinica ? somarDias(hoje, 7) : null))
   const [aGuardar, setAGuardar] = useState(false)
   const cor = nome === 'Laser em casa' ? '#ef4444' : '#14b8a6'
   const tocar = (z: string) => setZonas((l) => (l.includes(z) ? l.filter((x) => x !== z) : [...l, z]))
@@ -117,6 +121,8 @@ export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
         <CaoZonas escolhidas={zonas} aoTocar={tocar} cor={cor} />
         <p className="fisio-zonas-texto">{zonas.length ? ZONAS.filter((z) => zonas.includes(z)).join(', ') : 'Corpo todo (ou toque nas zonas)'}</p>
 
+        <EscolherProxima desde={data} valor={proxima} aoMudar={setProxima} />
+
         {clinica && (
           <label className="fisio-peso">⚖️ Peso <span>(opcional)</span>
             <input type="text" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="kg" />
@@ -126,7 +132,60 @@ export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
 
         <div className="confirmar-botoes">
           <button type="button" className="botao botao-agility confirmar-grande" disabled={aGuardar}
-            onClick={async () => { setAGuardar(true); await aoGuardar({ data, nota: notaFisio(minutos, zonas, clinica ? oQue : []), peso: clinica && pesoOk ? Math.round(pesoNum * 10) / 10 : null }); setAGuardar(false) }}>✓ Guardar</button>
+            onClick={async () => { setAGuardar(true); await aoGuardar({ data, nota: notaFisio(minutos, zonas, clinica ? oQue : []), peso: clinica && pesoOk ? Math.round(pesoNum * 10) / 10 : null, proxima }); setAGuardar(false) }}>✓ Guardar</button>
+          <button type="button" className="botao botao-secundario confirmar-grande" onClick={aoFechar}>Cancelar</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** "Próxima sessão?": não marcar, daqui a 1 ou 2 semanas, ou outro dia à escolha. */
+function EscolherProxima({ desde, valor, aoMudar, semNao = false }: { desde: string; valor: string | null; aoMudar: (d: string | null) => void; semNao?: boolean }) {
+  const hoje = hojeISO()
+  const base = desde > hoje ? desde : hoje
+  const sugestoes = sugestoesProxima(base)
+  const [outro, setOutro] = useState(valor != null && !sugestoes.some((x) => x.data === valor))
+  const amanha = somarDias(hoje, 1)
+  return (
+    <>
+      <p className="confirmar-sub">{semNao ? 'Quando?' : '📅 Próxima sessão?'}</p>
+      <div className="chips">
+        {!semNao && <button type="button" aria-pressed={valor == null} className={`chip ${valor == null ? 'ativo' : ''}`} onClick={() => { setOutro(false); aoMudar(null) }}>Não marcar</button>}
+        {semNao && <button type="button" aria-pressed={!outro && valor === amanha} className={`chip ${!outro && valor === amanha ? 'ativo' : ''}`} onClick={() => { setOutro(false); aoMudar(amanha) }}>Amanhã</button>}
+        {sugestoes.map((x) => (
+          <button key={x.data} type="button" aria-pressed={!outro && valor === x.data} className={`chip ${!outro && valor === x.data ? 'ativo' : ''}`} onClick={() => { setOutro(false); aoMudar(x.data) }}>{x.texto}</button>
+        ))}
+        <button type="button" aria-pressed={outro} className={`chip ${outro ? 'ativo' : ''}`} onClick={() => { setOutro(true); aoMudar(valor ?? somarDias(base, 7)) }}>Outro dia</button>
+      </div>
+      {outro && <input type="date" value={valor ?? ''} min={amanha} onChange={(e) => e.target.value && aoMudar(e.target.value)} />}
+      {outro && valor && <p className="fisio-zonas-texto">{diaSemana(valor)} {formatarData(valor)}</p>}
+    </>
+  )
+}
+
+/** "📅 Marcar sessão": escolher Clínica / Laser / Massagem e o dia. Dá aviso na A Team 3 dias antes. */
+export function MarcarFisio({ nomeCao, aoGuardar, aoFechar }: { nomeCao: string; aoGuardar: (nome: string, data: string) => Promise<void>; aoFechar: () => void }) {
+  const hoje = hojeISO()
+  const [nome, setNome] = useState(FISIO[0].nome)
+  const [data, setData] = useState<string | null>(somarDias(hoje, 7))
+  const [aGuardar, setAGuardar] = useState(false)
+  return (
+    <div className="confirmar-fundo" onClick={aoFechar}>
+      <div className="confirmar-caixa ficha-fisio" role="dialog" aria-modal="true" aria-labelledby="marcar-titulo" onClick={(e) => e.stopPropagation()}>
+        <h2 id="marcar-titulo">📅 Marcar sessão · {nomeCao}</h2>
+        <div className="chips">
+          {FISIO.map((f) => (
+            <button key={f.nome} type="button" aria-pressed={nome === f.nome} className={`chip chip-grande ${nome === f.nome ? 'ativo' : ''}`} onClick={() => setNome(f.nome)}>
+              <IconeFisio nome={f.nome} tamanho={20} /> {f.curto}
+            </button>
+          ))}
+        </div>
+        <EscolherProxima desde={hoje} valor={data} aoMudar={setData} semNao />
+        <p className="confirmar-sub">🔔 Aviso na A Team 3 dias antes.</p>
+        <div className="confirmar-botoes">
+          <button type="button" className="botao botao-agility confirmar-grande" disabled={aGuardar || !data}
+            onClick={async () => { if (!data) return; setAGuardar(true); await aoGuardar(nome, data); setAGuardar(false) }}>✓ Marcar</button>
           <button type="button" className="botao botao-secundario confirmar-grande" onClick={aoFechar}>Cancelar</button>
         </div>
       </div>

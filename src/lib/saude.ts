@@ -1,6 +1,10 @@
 import { diasEntre } from './evolucao'
 import { formatarData, somarDias } from './datas'
 
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+/** "sex" */
+export const diaSemana = (iso: string) => DIAS_SEMANA[new Date(`${iso}T12:00:00`).getDay()]
+
 export type TipoSaude = 'vacina' | 'desparasitacao' | 'exame' | 'fisioterapia' | 'outro'
 
 /** Uma vez que se fez (vacina, desparasitação, sessão de fisioterapia…). */
@@ -15,6 +19,8 @@ export type RegistoSaude = {
   nota: string | null
   /** kg, opcional (pesa-se na clínica); só aparece no perfil do cão como "último peso" */
   peso?: number | null
+  /** true = vez MARCADA (ainda por fazer): não conta nas contagens, dá aviso na A Team */
+  planeado?: boolean
   criado_em: string
 }
 
@@ -77,6 +83,11 @@ export function notaFisio(minutos: number | null, zonas: string[], oQue: string[
   ].filter(Boolean)
   return partes.length ? partes.join(' · ') : null
 }
+/** O texto livre da nota de fisio (o que não é "o que fez", minutos nem zonas). */
+export function restoNotaFisio(nota: string | null): string {
+  const so = (parte: string, lista: string[]) => parte.split(', ').every((x) => lista.includes(x))
+  return (nota ?? '').split(' · ').filter((p) => p.trim() && !/^\d+ min$/.test(p) && !so(p, NA_CLINICA) && !so(p, ZONAS)).join(' · ')
+}
 export function lerNotaFisio(nota: string | null): { minutos: number | null; zonas: string[]; oQue: string[] } {
   const m = nota?.match(/(\d+) min/)
   const primeira = nota?.split(' · ')[0] ?? ''
@@ -92,7 +103,7 @@ const eDeFisio = (r: RegistoSaude, nome: string) => r.nome.trim().toLowerCase() 
 
 /** Fisio de um cão num período (para a Evolução): sessões e minutos de cada tipo e as zonas mais tratadas. */
 export function resumoFisio(registos: RegistoSaude[], caoId: string, inicio: string, fim: string) {
-  const l = registos.filter((r) => r.tipo === 'fisioterapia' && r.cao_id === caoId && r.data >= inicio && r.data <= fim)
+  const l = registos.filter((r) => r.tipo === 'fisioterapia' && !r.planeado && r.cao_id === caoId && r.data >= inicio && r.data <= fim)
   const tipos = FISIO.map((f) => {
     const s = l.filter((r) => eDeFisio(r, f.nome))
     // Na clínica: quantas vezes fez cada coisa (Laser 3 · Hidro 1)
@@ -106,7 +117,7 @@ export function resumoFisio(registos: RegistoSaude[], caoId: string, inicio: str
 
 /** Quantas vezes cada sessão de fisio foi feita: este mês e este ano. */
 export function contarFisio(registos: RegistoSaude[], hoje: string): Record<string, { mes: number; ano: number; ultimo: RegistoSaude | null }> {
-  const fisio = registos.filter((r) => r.tipo === 'fisioterapia')
+  const fisio = registos.filter((r) => r.tipo === 'fisioterapia' && !r.planeado)
   const res: Record<string, { mes: number; ano: number; ultimo: RegistoSaude | null }> = {}
   for (const f of FISIO) {
     const l = fisio.filter((r) => eDeFisio(r, f.nome))
@@ -160,7 +171,16 @@ export function ultimoPeso(registos: RegistoSaude[]): { peso: number; data: stri
 }
 
 /** Um "item" = a última vez de cada coisa (ex.: Vacina · Raiva) de um cão, com a próxima data e o estado. */
-export type ItemSaude = { ultimo: RegistoSaude; vezes: number; proxima: string | null; estado: EstadoSaude; dias: number | null }
+export type ItemSaude = {
+  /** a última vez feita (ou, se ainda nunca foi feita, a vez marcada) */
+  ultimo: RegistoSaude
+  vezes: number
+  proxima: string | null
+  estado: EstadoSaude
+  dias: number | null
+  /** a próxima vez marcada (data escolhida), se houver */
+  marcado: RegistoSaude | null
+}
 
 const chave = (r: Pick<RegistoSaude, 'cao_id' | 'tipo' | 'nome'>) => `${r.cao_id}|${r.tipo}|${r.nome.trim().toLowerCase()}`
 
@@ -168,12 +188,15 @@ export function itensSaude(registos: RegistoSaude[], hoje: string): ItemSaude[] 
   const grupos = new Map<string, RegistoSaude[]>()
   for (const r of registos) grupos.set(chave(r), [...(grupos.get(chave(r)) ?? []), r])
   const itens: ItemSaude[] = []
-  for (const lista of grupos.values()) {
-    const ultimo = [...lista].sort((a, b) => b.data.localeCompare(a.data) || b.criado_em.localeCompare(a.criado_em))[0]
-    const proxima = proximaData(ultimo.data, ultimo.repetir)
+  for (const todos of grupos.values()) {
+    const lista = todos.filter((r) => !r.planeado)
+    // A vez marcada que vem primeiro (uma data escolhida ganha a "repetir a cada")
+    const marcado = todos.filter((r) => r.planeado).sort((a, b) => a.data.localeCompare(b.data))[0] ?? null
+    const ultimo = [...lista].sort((a, b) => b.data.localeCompare(a.data) || b.criado_em.localeCompare(a.criado_em))[0] ?? marcado!
+    const proxima = marcado ? marcado.data : proximaData(ultimo.data, ultimo.repetir)
     const dias = proxima ? diasEntre(hoje, proxima) : null
     const estado: EstadoSaude = dias == null ? 'sem' : dias < 0 ? 'atraso' : dias <= ANTECEDENCIA[ultimo.tipo] ? 'breve' : 'emdia'
-    itens.push({ ultimo, vezes: lista.length, proxima, estado, dias })
+    itens.push({ ultimo, vezes: lista.length, proxima, estado, dias, marcado })
   }
   const peso = { atraso: 0, breve: 1, emdia: 2, sem: 3 }
   return itens.sort((a, b) => peso[a.estado] - peso[b.estado] || (a.proxima ?? '9').localeCompare(b.proxima ?? '9') || b.ultimo.data.localeCompare(a.ultimo.data))
@@ -183,6 +206,7 @@ export function tituloSaude(r: Pick<RegistoSaude, 'tipo' | 'nome'>): string {
   if (r.tipo === 'vacina') return `Vacina · ${r.nome}`
   if (r.tipo === 'desparasitacao') return `Desparasitação · ${r.nome}`
   if (r.tipo === 'exame') return `Exame · ${r.nome}`
+  if (r.tipo === 'fisioterapia') return `Fisio · ${FISIO.find((f) => f.nome === r.nome)?.curto ?? r.nome}`
   return r.nome
 }
 
@@ -193,6 +217,7 @@ export function textoPrazo(item: ItemSaude): string {
   if (item.dias < 0) return `Em atraso desde ${d}`
   if (item.dias === 0) return `É hoje (${d})`
   if (item.dias === 1) return `É amanhã (${d})`
+  if (item.marcado) return `Marcada ${diaSemana(item.proxima)} ${d} · faltam ${item.dias} dias`
   return `${d} · faltam ${item.dias} dias`
 }
 
@@ -211,3 +236,11 @@ export function adiar(r: RegistoSaude, hoje: string) {
   localStorage.setItem(ADIAR, JSON.stringify(todos))
 }
 export const chaveSaude = chave
+
+/** Sugestões para a próxima vez: daqui a 1 e 2 semanas (a contar do dia em que se fez). */
+export function sugestoesProxima(desde: string): { data: string; texto: string }[] {
+  return [1, 2].map((n) => {
+    const d = somarDias(desde, n * 7)
+    return { data: d, texto: `${diaSemana(d)} ${formatarData(d).slice(0, 5)}` }
+  })
+}
