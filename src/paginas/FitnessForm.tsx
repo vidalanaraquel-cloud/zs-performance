@@ -166,9 +166,20 @@ export default function FitnessForm() {
         const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
         if (error) throw error
       } else {
-        const { data, error } = await supabase.from('sessoes_fitness').insert(dadosCao).select('id').single()
-        if (error) throw error
-        id = data.id as string
+        // Registo feito num dia que já tinha Fitness planeado para este cão: o planeado passa a feito (não fica em duplicado)
+        if (feito && s.data <= hoje) {
+          const { data: plano } = await supabase.from('sessoes_fitness').select('id').eq('cao_id', caoDoRegisto).eq('data', s.data)
+            .eq('estado', 'planeado').eq('categoria', cat).limit(1)
+          id = plano?.[0]?.id as string | undefined
+        }
+        if (id) {
+          const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
+          if (error) throw error
+        } else {
+          const { data, error } = await supabase.from('sessoes_fitness').insert(dadosCao).select('id').single()
+          if (error) throw error
+          id = data.id as string
+        }
       }
       idsPorCao[caoDoRegisto] = id
       // Exercícios: substitui os antigos pelos que estão no ecrã

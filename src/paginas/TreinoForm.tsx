@@ -229,9 +229,20 @@ export default function TreinoForm() {
         const { error } = await supabase.from('treinos_agility').update(dadosCao).eq('id', id)
         if (error) throw error
       } else {
-        const { data, error } = await supabase.from('treinos_agility').insert(dadosCao).select('id').single()
-        if (error) throw error
-        id = data.id as string
+        // Registo feito num dia que já tinha treino planeado para este cão: o planeado passa a feito (não fica em duplicado)
+        if (estado === 'realizado' && t.data <= hojeISO()) {
+          const { data: plano } = await supabase.from('treinos_agility').select('id').eq('cao_id', caoDoRegisto).eq('data', t.data)
+            .eq('estado', 'planeado').eq('categoria', cat).limit(1)
+          id = plano?.[0]?.id as string | undefined
+        }
+        if (id) {
+          const { error } = await supabase.from('treinos_agility').update(dadosCao).eq('id', id)
+          if (error) throw error
+        } else {
+          const { data, error } = await supabase.from('treinos_agility').insert(dadosCao).select('id').single()
+          if (error) throw error
+          id = data.id as string
+        }
       }
       idsPorCao[caoDoRegisto] = id
 
