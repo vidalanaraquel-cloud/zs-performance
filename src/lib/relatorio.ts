@@ -13,8 +13,8 @@ import type { Regras } from './regras'
 import { TIPOS_SAUDE, type RegistoSaude } from './saude'
 import { tituloTreinoGrid, type TreinoGrid } from './gridsTreinos'
 import type { ExercicioGrid } from './grids'
-import { NOMES_CATEGORIA, nomeEstadoCompeticao, type Cao, type Competencia, type Competicao, type SessaoFitness, type Treino } from './tipos'
-import { SELECAO_COMPETICAO, contarProvas, nomeManga, textoManga, tituloProva } from '../componentes/Competicoes'
+import { NOMES_CATEGORIA, nomeEstadoCompeticao, type Cao, type Competencia, type Competicao, type Manga, type SessaoFitness, type Treino } from './tipos'
+import { SELECAO_COMPETICAO, contarMotivos, contarProvas, nomeManga, textoManga, tituloProva } from '../componentes/Competicoes'
 
 import { SECCOES, type Seccao } from './relatorioSeccoes'
 
@@ -229,7 +229,7 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
           const mangas = p.estado !== 'realizada' ? `${nomeEstadoCompeticao(p.estado, p.data)}${p.notas ? `: ${p.notas}` : ''}`
             : [...(p.competicao_mangas ?? [])].sort((a, b) => a.ordem - b.ordem).map((m) => {
               const faltas = m.faltas_obstaculos?.length ? ` (faltas: ${m.faltas_obstaculos.join(', ')})` : ''
-              return `${nomeManga(m)}: ${textoManga(m) || '-'}${faltas}${m.juiz ? ` · juiz ${m.juiz}` : ''}`
+              return `${nomeManga(m)}: ${textoManga(m) || '-'}${porqueEliminado(m)}${faltas}${m.juiz ? ` · juiz ${m.juiz}` : ''}`
             }).join('\n') || 'Sem mangas registadas'
           return variosCaes ? [formatarData(p.data), nomeCao(p.cao_id), nome, mangas, estrelas(p.estrelas)] : [formatarData(p.data), nome, mangas, estrelas(p.estrelas)]
         })
@@ -323,11 +323,14 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
       const melhores = medias.slice(0, 3)
       const piores = medias.length > 3 ? medias.slice(-3).reverse().filter((x) => !melhores.includes(x)) : []
       const fmt = (x: { id: string; media: number; n: number }) => `${nomeCurto(d.competencias, x.id)} (${virgula(x.media)}/5 em ${pl(x.n, 'treino', 'treinos')})`
-      if (!faltas.size && medias.length < 2) continue
+      if (!faltas.size && medias.length < 2 && !contarMotivos(ps).motivos.length && !contarMotivos(ps).corrigir) continue
       if (y > 250) { doc.addPage(); y = 18 }
       subtitulo(c.nome, c.cor_calendario)
       if (medias.length >= 2) paragrafo(`Corre melhor: ${melhores.map(fmt).join(' · ')}`)
       if (piores.length) paragrafo(`Precisa de mais trabalho: ${piores.map(fmt).join(' · ')}`)
+      const elim = contarMotivos(ps)
+      const elimTexto = [...elim.motivos.map(([mo, k]) => `${mo} ${k}`), ...(elim.corrigir ? [`De propósito, para corrigir ${elim.corrigir}`] : [])]
+      if (elimTexto.length) paragrafo(`Porquê das eliminações: ${elimTexto.join(' · ')}`)
       if (faltas.size) paragrafo(`O que dá faltas em prova: ${[...faltas.entries()].sort((a, b) => b[1] - a[1]).map(([o, n]) => `${o} ${n}`).join(' · ')}`)
       y += 3
     }
@@ -346,4 +349,19 @@ export async function exportarPDF(caes: Cao[], periodo: Periodo, seccoes: Seccao
   const d = await carregarDados(caes, periodo, seccoes, competencias, regras)
   const doc = desenharPDF(d)
   doc.save(nomeFicheiro(d))
+}
+
+/** " (porquê: Condução › Layering · Discriminação: túnel em vez da passarela)" numa manga eliminada, para o treinador. */
+function porqueEliminado(m: Manga): string {
+  if (!m.eliminado) return ''
+  const onde = m.eliminacao_onde ?? []
+  const outro = m.eliminacao_outro?.trim()
+  const partes = (m.eliminacao_motivos ?? []).map((mo) => {
+    const det = onde.filter((d) => d.startsWith(`${mo} › `)).map((d) => d.slice(mo.length + 3))
+      .map((d) => (d === 'Outro' && outro && !m.eliminacao_motivos?.includes('Discriminação') ? outro : d))
+    const nome = mo === 'Correção' ? 'Correção de propósito' : mo
+    if (mo === 'Discriminação') return outro ? `${nome}: ${outro}` : nome
+    return det.length ? `${nome} › ${det.join(', ')}` : nome
+  })
+  return partes.length ? ` (porquê: ${partes.join(' · ')})` : ''
 }
