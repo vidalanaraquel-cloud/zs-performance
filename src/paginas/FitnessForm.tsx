@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { SELECAO_FITNESS, tituloModelo, useExercicios, useNiveisExercicios, usePlataformas, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS, compararPorCodigo, nomeComCodigo, tituloModelo, useExercicios, useNiveisExercicios, usePlataformas, useProgramas, type NiveisExercicios } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -364,7 +364,7 @@ export default function FitnessForm() {
                   <option value="">Escolher…</option>
                   {gruposPorNivel(exercicios.filter((x) => x.ativo), niveisEx).map(([titulo, lista]) => (
                     <optgroup key={titulo} label={titulo}>
-                      {lista.map(({ x, outros }) => <option key={x.id} value={x.id}>{x.nome}{outros.length ? ` (também Nível ${outros.join(', ')})` : ''}</option>)}
+                      {lista.map(({ x, outros }) => <option key={x.id} value={x.id}>{nomeComCodigo(x.nome, niveisEx?.get(x.id))}{outros.length ? ` (também ${outros.join(' · ')})` : ''}</option>)}
                     </optgroup>
                   ))}
                 </select>
@@ -428,11 +428,11 @@ export default function FitnessForm() {
   )
 }
 
-/** Exercícios agrupados pelo primeiro nível em que aparecem ("Nível 1", "Nível 2"…; os outros no fim). */
-function gruposPorNivel<T extends { id: string }>(lista: T[], niveis: Map<string, number[]> | null): [string, { x: T; outros: number[] }[]][] {
+/** Exercícios agrupados pelo primeiro nível em que aparecem ("Nível 1", "Nível 2"…; os outros no fim), por código. */
+function gruposPorNivel<T extends { id: string; nome: string }>(lista: T[], niveis: NiveisExercicios | null): [string, { x: T; outros: number[] }[]][] {
   const grupos = new Map<number, { x: T; outros: number[] }[]>()
-  for (const x of lista) {
-    const ns = niveis?.get(x.id) ?? []
+  for (const x of [...lista].sort(compararPorCodigo(niveis))) {
+    const ns = niveis?.get(x.id)?.niveis ?? []
     const n = ns.length ? ns[0] : Infinity
     grupos.set(n, [...(grupos.get(n) ?? []), { x, outros: ns.slice(1) }])
   }
