@@ -28,6 +28,15 @@ function nomesSemana(provas: Competicao[]): string {
 }
 
 const chaveProva = (p: Competicao) => p.evento_id ?? p.id
+/** Bandeira do país: Espanha 🇪🇸, as outras são em Portugal 🇵🇹. */
+const bandeira = (p: Competicao) => (p.tipo_prova === 'Espanha' ? '🇪🇸' : '🇵🇹')
+/** "🇵🇹 18º e 19º Prova CN" (uma por prova dessa semana, sem repetir). */
+function nomesComBandeira(provas: Competicao[]): string {
+  const vistos = new Map<string, string>()
+  for (const p of provas) if (!vistos.has(chaveProva(p))) vistos.set(chaveProva(p), `${bandeira(p)} ${tituloProva(p)}`)
+  return Array.from(new Set(vistos.values())).join(' + ')
+}
+const clubes = (provas: Competicao[]) => Array.from(new Set(provas.map((p) => p.organizador).filter(Boolean))).join(' + ')
 
 /**
  * Calendário › Época: os fins de semana de prova de cada cão na época, mês a mês,
@@ -81,8 +90,8 @@ function EpocaDoCao({ cao, provas, hoje, mostrarNome }: { cao: Cao; provas: Comp
                   <Link to={`/provas/prova/${chaveProva(s.provas[0])}`} className={`epoca-linha ${passado ? 'passado' : ''}`}>
                     <span className="epoca-dias" style={{ color: cao.cor_calendario }}>{textoDias(s.provas)}</span>
                     <span className="epoca-nome">
-                      <span>{estrela && '⭐ '}{nomesSemana(s.provas)}</span>
-                      <small>{nDias} {nDias === 1 ? 'dia' : 'dias'}{mangas > 0 && ` · ${mangas} mangas`}</small>
+                      <span>{estrela && '⭐ '}{nomesComBandeira(s.provas)}</span>
+                      <small>{clubes(s.provas) && <strong className="epoca-clube">{clubes(s.provas)}</strong>}{clubes(s.provas) && ' · '}{nDias} {nDias === 1 ? 'dia' : 'dias'}{mangas > 0 && ` · ${mangas} mangas`}</small>
                     </span>
                   </Link>
                 </div>
