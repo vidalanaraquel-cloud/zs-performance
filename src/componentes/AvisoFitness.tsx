@@ -20,34 +20,7 @@ type Falta = { cao: Cao; dias: number | null; ultima: string | null }
  */
 export function AvisoFitness({ caes, comX = false }: { caes: Cao[]; comX?: boolean }) {
   const hoje = hojeISO()
-  const [faltas, setFaltas] = useState<Falta[]>([])
-  const chave = caes.map((c) => c.id).join(',')
-
-  useEffect(() => {
-    let ativo = true
-    // Um cão que precisa de descansar não recebe o aviso de Fitness (seria contraditório)
-    const ids = caes.map((c) => c.id)
-    Promise.all([
-      caesCansados(caes, hoje),
-      // Em dia de prova, no dia a seguir, ou em dia marcado como descanso, não faz sentido pedir Fitness
-      supabase.from('competicoes').select('cao_id').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).gte('data', somarDias(hoje, -1)).lte('data', hoje),
-      supabase.from('treinos_agility').select('cao_id').in('cao_id', ids).eq('categoria', 'descanso').eq('data', hoje),
-    ]).then(([cansados, provas, desc]) => {
-      const fora = new Set([...cansados.map((x) => x.cao.id), ...[...((provas.data as { cao_id: string }[] | null) ?? []), ...((desc.data as { cao_id: string }[] | null) ?? [])].map((x) => x.cao_id)])
-      return caes.filter((c) => !fora.has(c.id))
-    }).then((lista) => Promise.all(lista.map(async (cao) => {
-      const { data, error } = await supabase.from('sessoes_fitness').select('data')
-        .eq('cao_id', cao.id).eq('estado', 'realizado').neq('categoria', 'descanso').lte('data', hoje)
-        .order('data', { ascending: false }).limit(1)
-      if (error) return null
-      const ultima = (data as { data: string }[] | null)?.[0]?.data
-      const dias = ultima ? diasEntre(ultima, hoje) : null
-      if (comX && cao.aviso_fitness_visto && cao.aviso_fitness_visto === (ultima ?? 'nunca')) return null
-      return dias === null || dias >= DIAS_SEM_FITNESS ? { cao, dias, ultima: ultima ?? null } : null
-    }))).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
-    return () => { ativo = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave, hoje])
+  const [faltas, setFaltas] = useFaltasFitness(caes, comX)
 
   async function fechar(f: Falta) {
     setFaltas((l) => l.filter((x) => x.cao.id !== f.cao.id))
@@ -75,4 +48,39 @@ export function AvisoFitness({ caes, comX = false }: { caes: Cao[]; comX?: boole
       </div>
     </section>
   )
+}
+
+/** Cães que estão há 5 ou mais dias sem Fitness feito (ver AvisoFitness). Também usado nos cartões da página Fitness. */
+export function useFaltasFitness(caes: Cao[], comX = false) {
+  const hoje = hojeISO()
+  const [faltas, setFaltas] = useState<Falta[]>([])
+
+  const chave = caes.map((c) => c.id).join(',')
+
+  useEffect(() => {
+    let ativo = true
+    // Um cão que precisa de descansar não recebe o aviso de Fitness (seria contraditório)
+    const ids = caes.map((c) => c.id)
+    Promise.all([
+      caesCansados(caes, hoje),
+      // Em dia de prova, no dia a seguir, ou em dia marcado como descanso, não faz sentido pedir Fitness
+      supabase.from('competicoes').select('cao_id').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).gte('data', somarDias(hoje, -1)).lte('data', hoje),
+      supabase.from('treinos_agility').select('cao_id').in('cao_id', ids).eq('categoria', 'descanso').eq('data', hoje),
+    ]).then(([cansados, provas, desc]) => {
+      const fora = new Set([...cansados.map((x) => x.cao.id), ...[...((provas.data as { cao_id: string }[] | null) ?? []), ...((desc.data as { cao_id: string }[] | null) ?? [])].map((x) => x.cao_id)])
+      return caes.filter((c) => !fora.has(c.id))
+    }).then((lista) => Promise.all(lista.map(async (cao) => {
+      const { data, error } = await supabase.from('sessoes_fitness').select('data')
+        .eq('cao_id', cao.id).eq('estado', 'realizado').neq('categoria', 'descanso').lte('data', hoje)
+        .order('data', { ascending: false }).limit(1)
+      if (error) return null
+      const ultima = (data as { data: string }[] | null)?.[0]?.data
+      const dias = ultima ? diasEntre(ultima, hoje) : null
+      if (comX && cao.aviso_fitness_visto && cao.aviso_fitness_visto === (ultima ?? 'nunca')) return null
+      return dias === null || dias >= DIAS_SEM_FITNESS ? { cao, dias, ultima: ultima ?? null } : null
+    }))).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
+    return () => { ativo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, hoje])
+  return [faltas, setFaltas] as const
 }

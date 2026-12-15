@@ -9,7 +9,7 @@ import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoFitness } from '../componentes/Fitness'
 import { IcCalendario, IcDiario, IcMais } from '../componentes/Icones'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
-import { AvisoFitness } from '../componentes/AvisoFitness'
+import { useFaltasFitness } from '../componentes/AvisoFitness'
 import { QuadroAtraso } from '../componentes/QuadroAtraso'
 import { useExercicios } from '../lib/fitness'
 import { useAtrasoFitness } from '../lib/fitnessAtraso'
@@ -22,6 +22,7 @@ export default function Fitness() {
   const [filtro, setFiltro] = useFiltroCao()
   const exercicios = useExercicios()
   const atrasos = useAtrasoFitness((caes ?? []).map((c) => c.id), exercicios)
+  const [faltas] = useFaltasFitness(caes ?? [])
 
   useEffect(() => {
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('data', hoje).eq('categoria', 'treino').then(({ data }) => setDeHoje((data as SessaoFitness[]) ?? []))
@@ -40,24 +41,25 @@ export default function Fitness() {
           <LinkBotao para="/fitness/programa" cor="secundario"><IcCalendario tamanho={18} /> Programa</LinkBotao>
         </div>
       </div>
-      <p className="subtitulo">A preparação física de cada cão.</p>
 
       {caes.length === 0 ? (
         <Vazio titulo="Ainda não tem cães registados" acao={<LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Criar o primeiro cão</LinkBotao>} />
       ) : (
         <>
         <FiltroCaes caes={caes} atual={filtro} aoMudar={setFiltro} cor="fitness" />
-        <AvisoFitness caes={caes.filter((c) => !filtro || c.id === filtro)} />
         <div className="grelha-caes">
           {caes.filter((c) => !filtro || c.id === filtro).map((c) => {
             const hojeCao = deHoje.filter((f) => f.cao_id === c.id && f.estado !== 'cancelado')
             const planeadoHoje = hojeCao.find((f) => f.estado === 'planeado')
+            const falta = faltas.find((f) => f.cao.id === c.id)
             return (
               <section key={c.id} className="cartao cartao-cao cartao-fitness">
                 <FotoCao caminho={c.foto_caminho} nome={c.nome} tamanho={72} />
                 <div>
                   <h2 style={{ color: c.cor_calendario }}>{c.nome}</h2>
-                  <p className="detalhe">{hojeCao.some((f) => f.estado === 'realizado') ? '✓ Hoje já treinou' : planeadoHoje ? 'Há fitness planeado para hoje' : 'Hoje ainda sem fitness'}</p>
+                  {falta && !hojeCao.some((f) => f.estado === 'realizado')
+                    ? <p className="falta-fitness">⚠️ {falta.dias === null ? 'Ainda não fez Fitness' : `Há ${falta.dias} dias sem Fitness`}</p>
+                    : <p className="detalhe">{hojeCao.some((f) => f.estado === 'realizado') ? '✓ Hoje já treinou' : planeadoHoje ? 'Há fitness planeado para hoje' : 'Hoje ainda sem fitness'}</p>}
                   <div className="acoes">
                     <Link to={planeadoHoje ? `/fitness/sessao/${planeadoHoje.id}` : `/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>
                     <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
@@ -79,7 +81,7 @@ export default function Fitness() {
         {recentes === null ? <Carregando /> : recentes.filter((s) => !filtro || s.cao_id === filtro).length === 0 ? (
           <Vazio titulo="Ainda sem sessões de fitness" texto="Registe a primeira em Registar hoje, ou planeie na semana de cada cão." />
         ) : (
-          <div className="lista-treinos">{recentes.filter((s) => !filtro || s.cao_id === filtro).slice(0, 10).map((s) => <ResumoFitness key={s.id} s={s} mostrarTipo={false} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao={!filtro} />)}</div>
+          <div className="lista-treinos">{recentes.filter((s) => !filtro || s.cao_id === filtro).slice(0, 3).map((s) => <ResumoFitness key={s.id} s={s} mostrarTipo={false} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao={!filtro} />)}</div>
         )}
       </section>
     </div>

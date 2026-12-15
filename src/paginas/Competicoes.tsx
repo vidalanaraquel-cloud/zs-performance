@@ -19,6 +19,8 @@ export default function Competicoes() {
   const [erro, setErro] = useState<string | null>(null)
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
   const hoje = hojeISO()
+  const [verTodasProximas, setVerTodasProximas] = useState(false)
+  const [verTodasAnteriores, setVerTodasAnteriores] = useState(false)
 
   useEffect(() => {
     supabase.from('epocas').select('*').order('inicio', { ascending: false }).then(({ data }) => setEpocas((data as Epoca[]) ?? []))
@@ -47,6 +49,13 @@ export default function Competicoes() {
     if (error) return setErro(traduzirErro(error))
     setProvas((ps) => (ps ?? []).map((x) => (ids.includes(x.id) ? { ...x, estado: novo } : x)))
   }
+  async function alternarImportante(dias: Competicao[]) {
+    const novo = !dias.some((d) => d.importante)
+    const ids = dias.map((d) => d.id)
+    setProvas((ps) => (ps ?? []).map((x) => (ids.includes(x.id) ? { ...x, importante: novo } : x)))
+    const { error } = await supabase.from('competicoes').update({ importante: novo }).in('id', ids)
+    if (error) setErro(traduzirErro(error))
+  }
   /** Junta os dias do mesmo evento (o mesmo fim de semana de provas) e o mesmo cão. */
   function agrupar(l: Competicao[]): Competicao[][] {
     const grupos = new Map<string, Competicao[]>()
@@ -59,6 +68,7 @@ export default function Competicoes() {
   function Grupo({ dias }: { dias: Competicao[] }) {
     // Conta como inscrita se está inscrita nos dias em que vai (os dias "Não vou" ou cancelados não contam)
     const vai = dias.filter((d) => !naoAconteceu(d.estado))
+    const importante = dias.some((d) => d.importante)
     const inscrita = vai.length > 0 && vai.every((d) => d.estado === 'inscrita' || d.estado === 'realizada') && vai.some((d) => d.estado === 'inscrita')
     return (
       <div className="grupo-prova">
@@ -67,7 +77,11 @@ export default function Competicoes() {
           <span className="visto-caixa">{inscrita ? '✓' : ''}</span>
           <span className="visto-texto">{inscrita ? 'Inscrita' : 'Inscrever'}</span>
         </button>
-        <div className="grupo-dias"><ResumoProva dias={dias} cao={caoDe(dias[0].cao_id)} mostrarCao={!filtroCao} /></div>
+        <div className="grupo-dias">
+          <ResumoProva dias={dias} cao={caoDe(dias[0].cao_id)} mostrarCao={!filtroCao} mostrarEstrela={false} />
+          <button type="button" className={`prova-estrela ${importante ? 'ativa' : ''}`} aria-pressed={importante} onClick={() => alternarImportante(dias)}
+            aria-label={importante ? 'Tirar a estrela' : 'Marcar como importante'} title={importante ? 'Importante (toque para tirar)' : 'Toque se vai mesmo fazer ou é muito importante'}>{importante ? '★' : '☆'}</button>
+        </div>
       </div>
     )
   }
@@ -109,21 +123,26 @@ export default function Competicoes() {
           <section className="secao">
             <h2>Próximas provas</h2>
             {proximas.length === 0 ? <Vazio titulo="Sem provas marcadas" texto="Ponha aqui todas as provas que pretende fazer (por exemplo, o calendário do ano). Quando se inscrever, toque no visto ao lado da prova." acao={<LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Marcar prova</LinkBotao>} /> : (
-              <div className="lista-treinos">{proximas.map((g) => <Grupo key={g[0].id} dias={g} />)}</div>
+              <div className="lista-treinos">
+                {(verTodasProximas ? proximas : proximas.slice(0, 4)).map((g) => <Grupo key={g[0].id} dias={g} />)}
+                {!verTodasProximas && proximas.length > 4 && <button type="button" className="botao botao-secundario" onClick={() => setVerTodasProximas(true)}>Ver mais ({proximas.length - 4})</button>}
+              </div>
             )}
           </section>
 
           <section className="secao">
             <h2>Provas anteriores</h2>
             {anteriores.length === 0 ? <Vazio titulo="Ainda sem provas registadas" /> : (
-              <div className="lista-treinos">{anteriores.map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao={!filtroCao} />)}</div>
+              <div className="lista-treinos">
+                {(verTodasAnteriores ? anteriores : anteriores.slice(0, 4)).map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao={!filtroCao} />)}
+                {!verTodasAnteriores && anteriores.length > 4 && <button type="button" className="botao botao-secundario" onClick={() => setVerTodasAnteriores(true)}>Ver mais ({anteriores.length - 4})</button>}
+              </div>
             )}
           </section>
 
           {epocas && (
             <section className="secao">
               <h2>Épocas</h2>
-              <p className="detalhe">Cada época junta todas as provas e treinos desse período. Os pontos do campeonato estão na Evolução.</p>
               <div className="separadores-epocas">
                 {epocas.map((e) => {
                   const atual = e.inicio <= hoje && hoje <= e.fim

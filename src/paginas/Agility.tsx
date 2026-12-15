@@ -36,7 +36,7 @@ export default function Agility() {
   useEffect(() => {
     let q = supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').neq('categoria', 'descanso')
     if (filtro) q = q.eq('cao_id', filtro)
-    q.order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(8)
+    q.order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(3)
       .then(({ data }) => setRecentes((data as Treino[]) ?? []))
   }, [filtro])
 

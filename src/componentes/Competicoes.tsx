@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Cao, Competicao, EstadoCompeticao, Manga } from '../lib/tipos'
 import { NOMES_QUALIFICACAO, nomeEstadoCompeticao, NOMES_TIPO_MANGA } from '../lib/tipos'
-import { dataCurta } from '../lib/datas'
+import { dataCurta, hojeISO } from '../lib/datas'
 import { Estrelas } from './Treinos'
 import { IcTrofeu } from './Icones'
 import { contarPontos, textoPontos } from '../lib/pontos'
@@ -79,7 +79,7 @@ const DIAS_ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 export const diaCurto = (iso: string) => `${DIAS_ABREV[new Date(iso + 'T12:00:00Z').getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /** Uma linha por prova (todas as datas juntas), usada na lista de competições. */
-export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competicao[]; cao?: Cao; mostrarCao?: boolean }) {
+export function ResumoProva({ dias, cao, mostrarCao = false, mostrarEstrela = true }: { dias: Competicao[]; cao?: Cao; mostrarCao?: boolean; mostrarEstrela?: boolean }) {
   const p = dias[0]
   const estados = Array.from(new Set(dias.map((d) => d.estado)))
   // Fim de semana com pelo menos um dia feito conta como Realizada (ex.: sábado feito, domingo "Não fui")
@@ -88,12 +88,13 @@ export function ResumoProva({ dias, cao, mostrarCao = false }: { dias: Competica
     <Link to={`/provas/prova/${p.evento_id ?? p.id}`} className={`resumo-treino resumo-competicao estado-${estadoGeral ?? 'misto'}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
       <div className="resumo-topo">
         <span className="icone-prova"><IcTrofeu tamanho={16} /></span>
-        <strong>{tituloProva(p)}</strong>
+        <strong>{mostrarEstrela && dias.some((d) => d.importante) && <span className="prova-estrela-mini" aria-label="Importante">⭐ </span>}{tituloProva(p)}</strong>
         {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
-        {estadoGeral && <EtiquetaEstadoCompeticao estado={estadoGeral} data={dias[dias.length - 1]?.data} />}
+        {/* "Planeada" é o normal de uma prova futura: não se mostra (o visto "Inscrever" já o diz) */}
+        {estadoGeral && !(estadoGeral === 'planeada' && dias[dias.length - 1].data >= hojeISO()) && <EtiquetaEstadoCompeticao estado={estadoGeral} data={dias[dias.length - 1]?.data} />}
       </div>
       <div className="resumo-texto">
-        <span className="detalhe">{[dias.map((d) => diaCurto(d.data)).join(', '), p.organizador].filter(Boolean).join(' · ')}</span>
+        <span className="detalhe">{dias.map((d) => diaCurto(d.data)).join(', ')}{p.organizador && <> · <b className="prova-organizador">{p.organizador}</b></>}</span>
       </div>
       {dias.some((d) => d.estado === 'realizada' || (estados.length > 1)) && (
         <ul className="resumo-mangas">

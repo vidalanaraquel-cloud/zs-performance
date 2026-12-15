@@ -6,7 +6,7 @@ import { SELECAO_FITNESS } from '../lib/fitness'
 import { ResumoFitness } from '../componentes/Fitness'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
 import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
-import { ResumoCompeticao, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
+import { ResumoCompeticao, ResumoProva, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
 import { formatarData, hojeISO, idade, numeroSemana, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcMais, IcMontanha, IcTrofeu } from '../componentes/Icones'
@@ -49,7 +49,7 @@ export default function Inicio() {
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
     supabase.from('competicoes').select(SELECAO_COMPETICAO).gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['planeada', 'inscrita', 'realizada'])
       .then(({ data }) => setProvasSemana((data as Competicao[]) ?? []))
-    supabase.from('competicoes').select(SELECAO_COMPETICAO).in('estado', ['planeada', 'inscrita']).gte('data', hojeISO()).order('data').limit(5)
+    supabase.from('competicoes').select(SELECAO_COMPETICAO).in('estado', ['planeada', 'inscrita']).gte('data', hojeISO()).order('data').limit(20)
       .then(({ data }) => setProximas((data as Competicao[]) ?? []))
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setFitnessSemana((data as SessaoFitness[]) ?? []))
@@ -69,7 +69,7 @@ export default function Inicio() {
   return (
     <div className="pagina">
       <h1 className="titulo-pagina">A Team</h1>
-      <p className="subtitulo">{saudacao()}, Ana! Toque num cão para ver tudo dele.</p>
+      <p className="subtitulo">{saudacao()}, Ana!</p>
       {caes && caes.length > 0 && <AvisoGrau caes={caes} />}
       {caes && caes.length > 0 && <AvisoSaude caes={caes} />}
       {caes && caes.length > 0 && <AvisoOntem caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
@@ -95,9 +95,7 @@ export default function Inicio() {
                   <FotoCao caminho={c.foto_caminho} nome={c.nome} tamanho={88} />
                   <div>
                     <h2 style={{ color: c.cor_calendario }}>{c.nome}</h2>
-                    <p className="detalhe">{[c.raca, idade(c.data_nascimento)].filter(Boolean).join(' · ') || 'Sem detalhes ainda'}</p>
-                    {c.grau_competicao && <span className="etiqueta">{c.grau_competicao}</span>}
-                    {c.categoria_competicao && <span className="etiqueta">{c.categoria_competicao}</span>}
+                    <p className="detalhe">{[c.raca, idade(c.data_nascimento), c.grau_competicao, c.categoria_competicao].filter(Boolean).join(' · ') || 'Sem detalhes ainda'}</p>
                   </div>
                 </Link>
                 <div className="cao-equipa-hoje">
@@ -117,14 +115,12 @@ export default function Inicio() {
                   <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-agility pequeno"><IcMais tamanho={16} /> Treino</Link>
                   <Link to={`/agility/grids/novo?cao=${c.id}&data=${hoje}`} className="botao botao-grids pequeno"><IcMais tamanho={16} /> Grids</Link>
                   <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno"><IcMais tamanho={16} /> Fitness</Link>
-                  <Link to={`/calendario?cao=${c.id}`} className="botao botao-secundario pequeno">Semana</Link>
                 </div>
               </section>
             )
           })}
         </div>
       )}
-      {caes && caes.length > 0 && <Link to="/agility/novo" className="link">+ Acrescentar outro cão</Link>}
 
       <section className="cartao semana">
         <div className="cabecalho-secao">
@@ -165,10 +161,20 @@ export default function Inicio() {
           {proximas === null ? null : proximas.length === 0 ? (
             <Vazio titulo="Sem competições marcadas" acao={<Link to="/provas/nova" className="botao botao-agility pequeno">Marcar prova</Link>} />
           ) : (
-            <div className="lista-treinos">{proximas.map((p) => <ResumoCompeticao key={p.id} c={p} cao={caoDe(p.cao_id)} mostrarCao />)}</div>
+            <div className="lista-treinos">{agruparPorEvento(proximas).slice(0, 3).map((g) => <ResumoProva key={g[0].id} dias={g} cao={caoDe(g[0].cao_id)} mostrarCao />)}</div>
           )}
         </section>
       </div>
     </div>
   )
+}
+
+/** Junta os dias do mesmo fim de semana de provas (mesmo evento), pela ordem das datas. */
+function agruparPorEvento(lista: Competicao[]): Competicao[][] {
+  const grupos = new Map<string, Competicao[]>()
+  for (const p of lista) {
+    const k = p.evento_id ?? p.id
+    grupos.set(k, [...(grupos.get(k) ?? []), p])
+  }
+  return Array.from(grupos.values())
 }

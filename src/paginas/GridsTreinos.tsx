@@ -65,15 +65,17 @@ export default function GridsTreinos() {
             </section>
           )}
 
+          {feitos.length > 0 && (
           <section className="secao">
             <h2>Últimos treinos de Grids</h2>
-            {feitos.length === 0 ? <Vazio titulo="Ainda sem treinos de Grids" texto="Toque em “Grids hoje” para registar o primeiro." /> : (
+            {(
               <div className="lista-treinos">
                 {feitos.slice(0, quantos).map((t) => <ResumoGrid key={t.id} t={t} exercicios={exercicios} cao={caoDe(t.cao_id)} mostrarCao={mostrarCao} />)}
                 {feitos.length > quantos && <button type="button" className="botao botao-secundario" onClick={() => setQuantos(quantos + 20)}>Ver mais</button>}
               </div>
             )}
           </section>
+          )}
         </>
       )}
 
@@ -91,11 +93,11 @@ export default function GridsTreinos() {
                 <Link key={e.id} to={`/agility/grid/${e.id}`} className={`grids-biblioteca-linha ${e.ativo ? '' : 'inativo'}`}>
                   <strong>{nomeCurtoGrid(e)}</strong>
                   <span className="detalhe">
-                    {(caes ?? []).filter((cao) => !filtro || cao.id === filtro).map((cao, i) => {
+                    {!u ? 'ainda não feito' : (caes ?? []).filter((cao) => !filtro || cao.id === filtro).map((cao, i) => {
                       const n = contagem(e.id, cao.id)
                       return <span key={cao.id}>{i > 0 && ' · '}<b style={{ color: cao.cor_calendario }}>{cao.nome} {n ? `${n}×` : '–'}</b></span>
                     })}
-                    {u ? ` · último ${u === hoje ? 'hoje' : formatarData(u)}` : ' · ainda não feito'}
+                    {u && ` · último ${u === hoje ? 'hoje' : formatarData(u)}`}
                   </span>
                 </Link>
               )

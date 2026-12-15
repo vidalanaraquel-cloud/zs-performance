@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { dataCurta, hojeISO, somarDias } from '../lib/datas'
+import { dataCurta, hojeISO, segundaDe, somarDias } from '../lib/datas'
 import type { Cao, Competicao } from '../lib/tipos'
-import { tituloProva } from './Competicoes'
+import { SELECAO_COMPETICAO, tituloProva } from './Competicoes'
+import { descansoRecomendado, diasDistintos } from '../lib/carga'
 
 /** Quantos dias de descanso se podem escolher (o 1.º é sempre o dia a seguir à prova, ou seja, hoje). */
 const MAX_DIAS = 3
 
-type Grupo = { chave: string; cao: Cao; provas: Competicao[]; ultima: string; jaDescanso: string[] }
+type Grupo = { chave: string; cao: Cao; provas: Competicao[]; ultima: string; jaDescanso: string[]; seguido: boolean }
 
 /**
  * No dia a seguir a uma prova (ou ao último dia de um fim de semana de provas), pergunta se o cão descansa hoje.
@@ -22,7 +23,7 @@ export function AvisoDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () =
   useEffect(() => {
     let ativo = true
     ;(async () => {
-      const { data, error } = await supabase.from('competicoes').select('*')
+      const { data, error } = await supabase.from('competicoes').select(SELECAO_COMPETICAO)
         .in('estado', ['inscrita', 'realizada']).eq('descanso_decidido', false)
         .gte('data', somarDias(hoje, -7)).lte('data', somarDias(hoje, 7)).order('data')
       if (error || !data) return
@@ -37,10 +38,14 @@ export function AvisoDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () =
         const ultima = provas[provas.length - 1].data
         // Só no dia a seguir ao último dia de provas
         if (ultima !== somarDias(hoje, -1)) continue
-        lista.push({ chave, cao: caes.find((c) => c.id === provas[0].cao_id)!, provas, ultima, jaDescanso: [] })
+        lista.push({ chave, cao: caes.find((c) => c.id === provas[0].cao_id)!, provas, ultima, jaDescanso: [], seguido: false })
       }
-      // Dias que já estão marcados como descanso, para não repetir
+      // Dias que já estão marcados como descanso, para não repetir; e se a semana passada também teve prova
       for (const g of lista) {
+        const seg = segundaDe(g.provas[0].data)
+        const { data: antes } = await supabase.from('competicoes').select('id').eq('cao_id', g.cao.id)
+          .in('estado', ['inscrita', 'realizada']).gte('data', somarDias(seg, -7)).lt('data', seg).limit(1)
+        g.seguido = !!antes && antes.length > 0
         const { data: d } = await supabase.from('treinos_agility').select('data').eq('cao_id', g.cao.id).eq('categoria', 'descanso')
           .gte('data', hoje).lte('data', somarDias(hoje, MAX_DIAS - 1))
         g.jaDescanso = ((d as { data: string }[] | null) ?? []).map((x) => x.data)
@@ -65,7 +70,10 @@ export function AvisoDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () =
 function CartaoDescanso({ g, aoResponder }: { g: Grupo; aoResponder: (marcou: boolean) => void }) {
   const hoje = hojeISO()
   // Quantos dias descansa, a contar de hoje (1 = só hoje)
-  const [n, setN] = useState(1)
+  const nDias = diasDistintos(g.provas)
+  const recomendado = descansoRecomendado(nDias, g.seguido)
+  const mangas = g.provas.reduce((t, p) => t + (p.competicao_mangas?.length ?? 0), 0)
+  const [n, setN] = useState<number>(recomendado)
   const [aGuardar, setAGuardar] = useState(false)
   const varios = g.provas.length > 1
 
@@ -84,14 +92,20 @@ function CartaoDescanso({ g, aoResponder }: { g: Grupo; aoResponder: (marcou: bo
   return (
     <section className="aviso-descanso" role="alert">
       <h2>🛌 {g.cao.nome} teve prova ontem</h2>
-      <p className="detalhe">{tituloProva(g.provas[0])}{varios ? ` (${g.provas.length} dias)` : ''}. Descansa hoje?</p>
+      <p className="detalhe">{tituloProva(g.provas[0])}{varios || mangas > 0 ? ` (${[varios ? `${nDias} dias` : '', mangas > 0 ? `${mangas} mangas` : ''].filter(Boolean).join(', ')})` : ''}. Descansa hoje?</p>
       <div className="chips">
         {opcoes.map((k) => (
           <button key={k} type="button" disabled={aGuardar} className={`chip chip-grande ${n === k ? 'ativo' : ''}`} onClick={() => setN(k)}>
-            {k === 1 ? 'Só hoje' : `${k} dias (até ${dataCurta(somarDias(hoje, k - 1)).split(',')[0].toLowerCase()})`}
+            {k === 1 ? 'Só hoje' : `${k} dias (até ${dataCurta(somarDias(hoje, k - 1)).split(',')[0].toLowerCase().slice(0, 3)})`}{k === recomendado ? ' · recomendado' : ''}
           </button>
         ))}
       </div>
+      <p className="detalhe">{
+        g.seguido ? 'Foi o 2.º fim de semana seguido: o corpo precisa de cerca de 72 h.'
+          : nDias >= 3 ? `Depois de ${nDias} dias de prova o corpo precisa de cerca de 72 h.`
+            : nDias === 2 ? 'Depois de 2 dias de prova, 2 dias de descanso.'
+              : 'Depois de 1 dia de prova, basta hoje.'
+      } Nos dias seguintes: passeios e Fitness leve, sem saltos nem velocidade.</p>
       <div className="acoes">
         <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={() => responder(true)}>
           ✓ Sim, descansa

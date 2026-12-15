@@ -12,6 +12,8 @@ import { LinhaFitness, LinhaGrids, LinhaProva, LinhaTreino, agruparDiasFitness, 
 import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { IcMontanha, IcTrofeu } from '../componentes/Icones'
+import { FaixaSemana, VistaEpoca } from '../componentes/CargaProvas'
+import { epocaAtual } from '../lib/evolucao'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -31,7 +33,8 @@ export default function Calendario() {
   const competencias = useCompetencias()
   const exerciciosGrids = useGrids()
   const hoje = hojeISO()
-  const vista = params.get('v') === 'mes' ? 'mes' : 'semana'
+  const v = params.get('v')
+  const vista = v === 'mes' ? 'mes' : v === 'epoca' ? 'epoca' : 'semana'
   const dia = params.get('d') ?? hoje
   const cao = params.get('cao') ?? ''
 
@@ -44,8 +47,10 @@ export default function Calendario() {
   // Intervalo visível
   const inicioMes = dia.slice(0, 8) + '01'
   const fimMes = somarDias(somarDias(inicioMes, 31).slice(0, 8) + '01', -1)
-  const de = vista === 'mes' ? segundaDe(inicioMes) : segundaDe(dia)
-  const ate = vista === 'mes' ? somarDias(segundaDe(fimMes), 6) : somarDias(segundaDe(dia), 6)
+  // Época: de 11 de junho a 10 de junho (só as provas)
+  const epoca = epocaAtual([], dia)
+  const de = vista === 'epoca' ? epoca.inicio : vista === 'mes' ? segundaDe(inicioMes) : segundaDe(dia)
+  const ate = vista === 'epoca' ? epoca.fim : vista === 'mes' ? somarDias(segundaDe(fimMes), 6) : somarDias(segundaDe(dia), 6)
 
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -53,11 +58,13 @@ export default function Calendario() {
   useEffect(() => {
     let vivo = true
     setDados(null)
+    const so = vista === 'epoca'
+    const nada = Promise.resolve({ data: [], error: null })
     Promise.all([
-      supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', de).lte('data', ate).neq('estado', 'cancelado').order('data').order('criado_em'),
-      supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', de).lte('data', ate).neq('estado', 'cancelado').neq('categoria', 'descanso').order('data').order('criado_em'),
+      so ? nada : supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', de).lte('data', ate).neq('estado', 'cancelado').order('data').order('criado_em'),
+      so ? nada : supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', de).lte('data', ate).neq('estado', 'cancelado').neq('categoria', 'descanso').order('data').order('criado_em'),
       supabase.from('competicoes').select(SELECAO_COMPETICAO).gte('data', de).lte('data', ate).in('estado', ['planeada', 'inscrita', 'realizada']).order('data'),
-      supabase.from('treinos_grids').select('*').gte('data', de).lte('data', ate).neq('estado', 'cancelado').order('data').order('criado_em'),
+      so ? nada : supabase.from('treinos_grids').select('*').gte('data', de).lte('data', ate).neq('estado', 'cancelado').order('data').order('criado_em'),
     ]).then(([t, f, p, g]) => {
       if (!vivo) return
       const e = t.error ?? f.error ?? p.error ?? g.error
@@ -65,7 +72,7 @@ export default function Calendario() {
       setDados({ treinos: (t.data as Treino[]) ?? [], fitness: (f.data as SessaoFitness[]) ?? [], provas: (p.data as Competicao[]) ?? [], grids: (g.data as TreinoGrid[]) ?? [] })
     })
     return () => { vivo = false }
-  }, [de, ate, versao])
+  }, [de, ate, versao, vista])
 
   // Descanso num toque: grava logo para o cão escolhido (ou para os dois, se "Ambos")
   async function marcarDescanso(iso: string) {
@@ -110,6 +117,7 @@ export default function Calendario() {
 
   const passo = vista === 'mes' ? null : 7
   function andar(sentido: 1 | -1) {
+    if (vista === 'epoca') return mudar({ d: sentido > 0 ? somarDias(epoca.fim, 1) : somarDias(epoca.inicio, -1) })
     if (passo) return mudar({ d: somarDias(dia, sentido * passo) })
     const [a, m] = inicioMes.split('-').map(Number)
     const nm = m + sentido
@@ -117,10 +125,10 @@ export default function Calendario() {
     mudar({ d: novo })
   }
   const semana = diasDaSemana(segundaDe(dia))
-  const titulo = vista === 'mes'
+  const titulo = vista === 'epoca' ? epoca.nome : vista === 'mes'
     ? `${MESES[Number(inicioMes.slice(5, 7)) - 1]} ${inicioMes.slice(0, 4)}`
     : `${diaMes(semana[0].iso)} – ${diaMes(semana[6].iso)}`
-  const estaNoHoje = vista === 'mes' ? hoje.slice(0, 7) === dia.slice(0, 7) : segundaDe(hoje) === segundaDe(dia)
+  const estaNoHoje = vista === 'epoca' ? epocaAtual([], hoje).inicio === epoca.inicio : vista === 'mes' ? hoje.slice(0, 7) === dia.slice(0, 7) : segundaDe(hoje) === segundaDe(dia)
 
   return (
     <div className="pagina calendario">
@@ -130,6 +138,7 @@ export default function Calendario() {
         <div className="chips cal-vista filtro-calendario" role="radiogroup" aria-label="Vista">
           <button type="button" role="radio" aria-checked={vista === 'semana'} className={`chip ${vista === 'semana' ? 'ativo' : ''}`} onClick={() => mudar({ v: '' })}>Semana</button>
           <button type="button" role="radio" aria-checked={vista === 'mes'} className={`chip ${vista === 'mes' ? 'ativo' : ''}`} onClick={() => mudar({ v: 'mes' })}>Mês</button>
+          <button type="button" role="radio" aria-checked={vista === 'epoca'} className={`chip ${vista === 'epoca' ? 'ativo' : ''}`} onClick={() => mudar({ v: 'epoca' })}>Época</button>
         </div>
         {caes && <FiltroCaes caes={caes} atual={cao} aoMudar={(id) => mudar({ cao: id })} cor="calendario" />}
       </div>
@@ -139,14 +148,18 @@ export default function Calendario() {
         <div className="cal-titulo">
           <strong>{titulo}</strong>
           {vista === 'semana' && <span className="detalhe">Semana {numeroSemana(semana[0].iso)}</span>}
+          {vista === 'epoca' && <span className="detalhe">11 jun – 10 jun</span>}
         </div>
         <button type="button" className="cal-seta" onClick={() => andar(1)} aria-label="Seguinte">›</button>
       </div>
       {vista === 'semana' && filtrados && <ResumoSemana dados={filtrados} de={semana[0].iso} ate={semana[6].iso} />}
+      {vista === 'semana' && caes && <FaixaSemana caes={caes} cao={cao} segunda={semana[0].iso} />}
       {!estaNoHoje && <button type="button" className="link cal-hoje" onClick={() => mudar({ d: '' })}>Voltar a hoje</button>}
 
       <Erro mensagem={erro} />
-      {!filtrados || !caes ? <Carregando /> : vista === 'semana' ? (
+      {!filtrados || !caes ? <Carregando /> : vista === 'epoca' ? (
+        <VistaEpoca provas={filtrados.provas} caes={caes} cao={cao} hoje={hoje} />
+      ) : vista === 'semana' ? (
         <div className="cal-semana">
           {semana.map((d) => <BlocoDia key={d.iso} iso={d.iso} hoje={hoje} cao={cao} linhas={linhasPorDia.get(d.iso)} aoDescansar={marcarDescanso} />)}
         </div>
