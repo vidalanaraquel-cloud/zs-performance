@@ -37,7 +37,8 @@ export default function Competicoes() {
   // Cada prova (com todas as suas datas) fica numa só secção
   const eventos = agrupar(lista).map((g) => [...g].sort((a, b) => a.data.localeCompare(b.data)))
   const porRegistar = eventos.filter((g) => g.some((d) => porAcontecer(d.estado) && d.data < hoje))
-  const proximas = eventos.filter((g) => !porRegistar.includes(g) && g.some((d) => porAcontecer(d.estado))).sort((a, b) => a[0].data.localeCompare(b[0].data))
+  // Provas futuras ficam nas próximas mesmo marcadas "Não vou" (só passam a anteriores quando a data passar)
+  const proximas = eventos.filter((g) => !porRegistar.includes(g) && g.some((d) => porAcontecer(d.estado) || d.data >= hoje)).sort((a, b) => a[0].data.localeCompare(b[0].data))
   const anteriores = eventos.filter((g) => !porRegistar.includes(g) && !proximas.includes(g)).sort((a, b) => b[b.length - 1].data.localeCompare(a[a.length - 1].data))
 
   // Um toque no visto: inscrita (ou volta a planeada), em todos os dias do evento ainda por acontecer
@@ -72,11 +73,16 @@ export default function Competicoes() {
     const inscrita = vai.length > 0 && vai.every((d) => d.estado === 'inscrita' || d.estado === 'realizada') && vai.some((d) => d.estado === 'inscrita')
     return (
       <div className="grupo-prova">
+        {vai.length === 0 ? (
+          // "Não vou" em todos os dias: sem visto para inscrever (fica o espaço para alinhar)
+          <span className="visto" aria-hidden="true" style={{ visibility: 'hidden' }}><span className="visto-caixa" /><span className="visto-texto">Inscrever</span></span>
+        ) : (
         <button type="button" className={`visto ${inscrita ? 'feito' : ''}`} aria-pressed={inscrita} onClick={() => alternarInscrita(dias)}
           title={inscrita ? 'Inscrita (toque para desfazer)' : 'Toque quando se inscrever'}>
           <span className="visto-caixa">{inscrita ? '✓' : ''}</span>
           <span className="visto-texto">{inscrita ? 'Inscrita' : 'Inscrever'}</span>
         </button>
+        )}
         <div className="grupo-dias">
           <ResumoProva dias={dias} cao={caoDe(dias[0].cao_id)} mostrarCao={!filtroCao} mostrarEstrela={false} />
           <button type="button" className={`prova-estrela ${importante ? 'ativa' : ''}`} aria-pressed={importante} onClick={() => alternarImportante(dias)}
