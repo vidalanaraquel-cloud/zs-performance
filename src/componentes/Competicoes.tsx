@@ -158,6 +158,30 @@ export function contarProvas(realizadas: Competicao[]) {
   }
 }
 
+/** Porquê das eliminações: "Discriminação 3 · Condução 2"; "Correção" (de propósito) conta à parte. */
+export function contarMotivos(realizadas: Competicao[]) {
+  const n = new Map<string, number>()
+  let corrigir = 0
+  for (const m of realizadas.flatMap((p) => p.competicao_mangas ?? [])) {
+    if (!m.eliminado) continue
+    for (const mo of m.eliminacao_motivos ?? []) {
+      if (mo === 'Correção') corrigir++
+      else n.set(mo, (n.get(mo) ?? 0) + 1)
+    }
+  }
+  return { motivos: [...n.entries()].sort((a, b) => b[1] - a[1]), corrigir }
+}
+
+export function LinhaEliminacoes({ e }: { e: ReturnType<typeof contarMotivos> }) {
+  if (e.motivos.length === 0 && e.corrigir === 0) return null
+  return (
+    <p className="detalhe linha-eliminacoes">
+      {e.motivos.length > 0 && <>Eliminações: {e.motivos.map(([mo, k]) => `${mo} ${k}`).join(' · ')}</>}
+      {e.corrigir > 0 && <>{e.motivos.length > 0 ? <br /> : null}De propósito, para corrigir: {e.corrigir}</>}
+    </p>
+  )
+}
+
 const NOME_TIPO: Record<string, [string, string]> = {
   'Campeonato Nacional': ['🇵🇹 CN', '🇵🇹 CN'], Espanha: ['🇪🇸 Espanha', '🇪🇸 Espanha'], Joker: ['Joker', 'Joker'],
   Seletiva: ['Seletiva', 'Seletivas'], Open: ['Open', 'Open'], Outra: ['Outra', 'Outras'], 'Sem tipo': ['sem tipo', 'sem tipo'],
@@ -185,14 +209,14 @@ export function ResultadosEpoca({ caes, provas, epoca }: { caes: Cao[]; provas: 
     const ps = provas.filter((p) => p.cao_id === c.id && p.estado === 'realizada' && p.data >= epoca.inicio && p.data <= epoca.fim)
     const faltas = new Map<string, number>()
     for (const m of ps.flatMap((p) => p.competicao_mangas ?? [])) for (const o of m.faltas_obstaculos ?? []) faltas.set(o, (faltas.get(o) ?? 0) + 1)
-    return { c, ps, contas: contarProvas(ps), faltas: [...faltas.entries()].sort((x, y) => y[1] - x[1]) }
+    return { c, ps, contas: contarProvas(ps), faltas: [...faltas.entries()].sort((x, y) => y[1] - x[1]), elim: contarMotivos(ps) }
   }).filter((b) => b.ps.length > 0)
   if (blocos.length === 0) return null
   const pl = (n: number, um: string, varios: string) => `${n === 1 ? um : varios}`
   return (
     <section className="cartao">
       <h2>{epoca.nome}</h2>
-      {blocos.map(({ c, ps, contas, faltas }) => {
+      {blocos.map(({ c, ps, contas, faltas, elim }) => {
         const max = faltas[0]?.[1] ?? 1
         return (
           <div key={c.id} className="bloco-cao" style={{ borderLeftColor: c.cor_calendario }}>
@@ -205,6 +229,7 @@ export function ResultadosEpoca({ caes, provas, epoca }: { caes: Cao[]; provas: 
               <span><strong>{contas.eliminados}</strong> {pl(contas.eliminados, 'Eliminado', 'Eliminados')}</span>
             </div>
             <PaisesProvas c={contas} />
+            <LinhaEliminacoes e={elim} />
             <h4 className="titulo-bloco">O que dá faltas</h4>
             {faltas.length === 0 ? <p className="detalhe">Sem faltas registadas por obstáculo.</p> : (
               <ul className="barras">

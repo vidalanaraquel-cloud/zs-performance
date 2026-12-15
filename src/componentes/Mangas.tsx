@@ -1,5 +1,5 @@
 import { useFotoUrl } from '../lib/fotos'
-import { NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, OBSTACULOS_FALTA, type Competicao, type Manga, type Qualificacao, type TipoManga } from '../lib/tipos'
+import { DETALHE_ELIMINACAO, MOTIVOS_ELIMINACAO, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, OBSTACULOS_FALTA, type Competicao, type Manga, type Qualificacao, type TipoManga } from '../lib/tipos'
 import { Estrelas } from './Treinos'
 import { EtiquetaPontos, penalizacao } from './Competicoes'
 import { IcLixo } from './Icones'
@@ -11,7 +11,7 @@ export const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 export const numero = (v: string) => (v === '' ? null : Number(v))
 
 export function novaManga(tipo: TipoManga, ordem: number): MangaRascunho {
-  return { chave: crypto.randomUUID(), ordem, tipo, nome: null, outra_de: null, juiz: null, faltas: null, faltas_obstaculos: [], recusas: null, eliminado: false, tempo: null, tsp: null, velocidade: null, penalizacao_tempo: null, lugar: null, participantes: null, qualificacao: null, estrelas: null, nota: null }
+  return { chave: crypto.randomUUID(), ordem, tipo, nome: null, outra_de: null, juiz: null, faltas: null, faltas_obstaculos: [], recusas: null, eliminado: false, eliminacao_motivos: [], eliminacao_onde: [], eliminacao_outro: null, tempo: null, tsp: null, velocidade: null, penalizacao_tempo: null, lugar: null, participantes: null, qualificacao: null, estrelas: null, nota: null }
 }
 /** Uma manga sem nada preenchido além do tipo não é guardada. */
 export const mangaVazia = (m: Manga) => !m.nome && !m.outra_de && !m.juiz && m.faltas == null && !m.faltas_obstaculos.length && m.recusas == null && !m.eliminado && m.tempo == null && m.velocidade == null && m.penalizacao_tempo == null && !m.lugar && !m.participantes && !m.qualificacao && !m.estrelas && !m.nota
@@ -90,6 +90,7 @@ export function CartaoManga({ m, i, mudar, remover, juizes = [], prova }: { m: M
       <label className="caixa">
         <input type="checkbox" checked={m.eliminado} onChange={(e) => mudar({ eliminado: e.target.checked })} /> Eliminado
       </label>
+      {m.eliminado && <PorqueEliminado m={m} mudar={mudar} />}
       {!m.eliminado && <>
       <fieldset>
         <legend>Faltas: onde foram?</legend>
@@ -160,6 +161,49 @@ export function CartaoManga({ m, i, mudar, remover, juizes = [], prova }: { m: M
   )
 }
 
+
+/** "Porquê?" numa manga eliminada: Discriminação (+ o que foi), Condução e Correção (+ o que houve). Pode ser mais de um. */
+function PorqueEliminado({ m, mudar }: { m: Manga; mudar: (d: Partial<Manga>) => void }) {
+  const motivos = m.eliminacao_motivos ?? []
+  const detalhe = m.eliminacao_onde ?? []
+  const alternar = (l: string[], v: string) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v])
+  const comTexto = motivos.includes('Discriminação') || detalhe.some((d) => d.endsWith('› Outro'))
+  function mudarMotivo(v: string) {
+    const novos = alternar(motivos, v)
+    const det = detalhe.filter((d) => novos.includes(d.split(' › ')[0]))
+    const texto = novos.includes('Discriminação') || det.some((d) => d.endsWith('› Outro'))
+    mudar({ eliminacao_motivos: novos, eliminacao_onde: det, ...(texto ? {} : { eliminacao_outro: null }) })
+  }
+  function mudarDetalhe(v: string) {
+    const det = alternar(detalhe, v)
+    const texto = motivos.includes('Discriminação') || det.some((d) => d.endsWith('› Outro'))
+    mudar({ eliminacao_onde: det, ...(texto ? {} : { eliminacao_outro: null }) })
+  }
+  return (
+    <fieldset className="porque-eliminado">
+      <legend>Porquê?</legend>
+      <div className="chips">
+        {MOTIVOS_ELIMINACAO.map((o) => (
+          <button type="button" key={o} aria-pressed={motivos.includes(o)} className={`chip chip-sub ${motivos.includes(o) ? 'ativo' : ''}`} onClick={() => mudarMotivo(o)}>{o}</button>
+        ))}
+      </div>
+      {motivos.filter((mo) => DETALHE_ELIMINACAO[mo]).map((mo) => (
+        <div key={mo} className="campo">
+          <span className="detalhe">{mo === 'Correção' ? 'Correção: de quê?' : `${mo}: o que foi?`}</span>
+          <div className="chips">
+            {DETALHE_ELIMINACAO[mo].map((d) => {
+              const v = `${mo} › ${d}`
+              return <button type="button" key={v} aria-pressed={detalhe.includes(v)} className={`chip chip-sub ${detalhe.includes(v) ? 'ativo' : ''}`} onClick={() => mudarDetalhe(v)}>{d}</button>
+            })}
+          </div>
+        </div>
+      ))}
+      {comTexto && (
+        <input value={m.eliminacao_outro ?? ''} onChange={(e) => mudar({ eliminacao_outro: e.target.value })} placeholder={motivos.includes('Discriminação') ? 'O que foi? Ex.: túnel em vez da passarela' : 'O que foi?'} aria-label="O que foi" />
+      )}
+    </fieldset>
+  )
+}
 
 /** Um ou mais juízes: uma linha por juiz, com "+ Acrescentar juiz". */
 export function ListaJuizes({ valor, aoMudar }: { valor: string[]; aoMudar: (v: string[]) => void }) {
