@@ -16,7 +16,7 @@ export async function feitoHoje(r: RegistoSaude): Promise<boolean> {
 const ETIQUETA = { emdia: 'Em dia', sem: 'Não repete' }
 
 /** Secção "Saúde" na página de cada cão: a última vez de cada coisa, a próxima e o estado. */
-export function SecaoSaude({ cao }: { cao: Cao }) {
+export function SecaoSaude({ cao, aoMudar }: { cao: Cao; aoMudar?: () => void }) {
   const hoje = hojeISO()
   const [registos, setRegistos] = useState<RegistoSaude[] | null>(null)
   const [versao, setVersao] = useState(0)
@@ -35,10 +35,10 @@ export function SecaoSaude({ cao }: { cao: Cao }) {
       </div>
       {registos && itens.length === 0 && (
         <Link to={`/agility/${cao.id}/saude/novo`} className="cartao vazio-saude">
-          Ainda sem vacinas ou desparasitações. <b>Registar a primeira</b>
+          Ainda sem vacinas, desparasitações ou exames. <b>Registar a primeira</b>
         </Link>
       )}
-      {registos && <QuadroFisio cao={cao} registos={registos} aoMudar={() => setVersao((v) => v + 1)} />}
+      {registos && <QuadroFisio cao={cao} registos={registos} aoMudar={() => { setVersao((v) => v + 1); aoMudar?.() }} />}
       <div className="saude-lista">
         {itens.map((i) => <LinhaSaude key={i.ultimo.id} item={i} aoFazer={() => setVersao((v) => v + 1)} />)}
       </div>
@@ -78,14 +78,14 @@ function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSa
   const [feito, setFeito] = useState<{ id: string; texto: string } | null>(null)
   const ano = hoje.slice(0, 4)
 
-  async function guardar(nome: string, v: { data: string; nota: string | null }) {
+  async function guardar(nome: string, v: { data: string; nota: string | null; peso: number | null }) {
     const f = FISIO.find((x) => x.nome === nome)!
     const { data, error } = await supabase.from('saude_registos')
-      .insert({ cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: contas[nome]?.ultimo?.repetir ?? '', data: v.data, nota: v.nota })
+      .insert({ cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: contas[nome]?.ultimo?.repetir ?? '', data: v.data, nota: v.nota, peso: v.peso })
       .select('id').single()
     if (error) return window.alert('Não foi possível guardar. Tente outra vez.')
     setAberto(null)
-    setFeito({ id: (data as { id: string }).id, texto: `${f.curto}${v.data === hoje ? ' hoje' : ` a ${formatarData(v.data).slice(0, 5)}`}${v.nota ? ` · ${v.nota}` : ''}` })
+    setFeito({ id: (data as { id: string }).id, texto: `${f.curto}${v.data === hoje ? ' hoje' : ` a ${formatarData(v.data).slice(0, 5)}`}${v.nota ? ` · ${v.nota}` : ''}${v.peso ? ` · ${String(v.peso).replace('.', ',')} kg` : ''}` })
     aoMudar()
   }
   async function desfazer() {

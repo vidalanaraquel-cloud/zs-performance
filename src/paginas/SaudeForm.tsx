@@ -118,7 +118,7 @@ export default function SaudeForm() {
           </fieldset>
 
           <label>Nota (opcional)
-            <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder={tipo === 'fisioterapia' ? 'Ex.: ombro esquerdo, 10 min' : 'Ex.: marca, veterinário'} />
+            <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder={tipo === 'fisioterapia' ? 'Ex.: ombro esquerdo, 10 min' : tipo === 'exame' ? 'Ex.: tudo normal, anca esquerda' : 'Ex.: marca, veterinário'} />
           </label>
         </section>
 

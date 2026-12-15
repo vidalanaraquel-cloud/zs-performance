@@ -5,6 +5,7 @@ import type { Cao, Objetivo } from '../lib/tipos'
 import { formatarData, idade } from '../lib/datas'
 import { Carregando, Erro, FotoCao, LinkBotao, traduzirErro } from '../componentes/Comuns'
 import { SecaoSaude } from '../componentes/Saude'
+import { ultimoPeso, type RegistoSaude } from '../lib/saude'
 import { IcEditar, IcVoltar } from '../componentes/Icones'
 
 export default function CaoPerfil() {
@@ -12,6 +13,8 @@ export default function CaoPerfil() {
   const [cao, setCao] = useState<Cao | null>(null)
   const [objetivos, setObjetivos] = useState<Objetivo[]>([])
   const [erro, setErro] = useState<string | null>(null)
+  const [peso, setPeso] = useState<{ peso: number; data: string } | null>(null)
+  const [versaoPeso, setVersaoPeso] = useState(0)
 
   useEffect(() => {
     supabase.from('caes').select('*').eq('id', id!).single().then(({ data, error }) => {
@@ -20,6 +23,10 @@ export default function CaoPerfil() {
     })
     supabase.from('objetivos').select('*').eq('cao_id', id!).eq('estado', 'ativo').order('data_alvo', { nullsFirst: false }).then(({ data }) => setObjetivos(data ?? []))
   }, [id])
+  useEffect(() => {
+    supabase.from('saude_registos').select('*').eq('cao_id', id!).not('peso', 'is', null).order('data', { ascending: false }).limit(5)
+      .then(({ data }) => setPeso(ultimoPeso((data as RegistoSaude[]) ?? [])))
+  }, [id, versaoPeso])
 
   if (erro) return <div className="pagina"><Erro mensagem={erro} /></div>
   if (!cao) return <div className="pagina"><Carregando /></div>
@@ -30,6 +37,7 @@ export default function CaoPerfil() {
     ['Grau', cao.grau_competicao],
     ['Categoria', cao.categoria_competicao],
     ['Altura', cao.altura_cm ? `${String(cao.altura_cm).replace('.', ',')} cm` : null],
+    ['Último peso', peso ? `${String(peso.peso).replace('.', ',')} kg (${formatarData(peso.data).slice(0, 5)})` : null],
   ].filter(([, v]) => v)
 
   return (
@@ -48,7 +56,7 @@ export default function CaoPerfil() {
         </div>
       </div>
 
-      <SecaoSaude cao={cao} />
+      <SecaoSaude cao={cao} aoMudar={() => setVersaoPeso((v) => v + 1)} />
 
       <details className="secao objetivos-discretos">
         <summary>🎯 Objetivos ativos{objetivos.length > 0 ? ` (${objetivos.length})` : ''}</summary>

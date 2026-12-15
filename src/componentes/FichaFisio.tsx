@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { hojeISO, somarDias } from '../lib/datas'
-import { FISIO, MINUTOS_FISIO, ZONAS, notaFisio, lerNotaFisio, type RegistoSaude } from '../lib/saude'
+import { FISIO, MINUTOS_FISIO, NA_CLINICA, ZONAS, notaFisio, lerNotaFisio, type RegistoSaude } from '../lib/saude'
 
 /** Ícone do laser: uma luz vermelha (a cor do laser). */
 export function IconeLaser({ tamanho = 28 }: { tamanho?: number }) {
@@ -64,7 +64,7 @@ export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
   nome: string
   nomeCao: string
   anterior: RegistoSaude | null
-  aoGuardar: (v: { data: string; nota: string | null }) => Promise<void>
+  aoGuardar: (v: { data: string; nota: string | null; peso: number | null }) => Promise<void>
   aoFechar: () => void
 }) {
   const hoje = hojeISO()
@@ -75,6 +75,11 @@ export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
   const [outroDia, setOutroDia] = useState(false)
   const [minutos, setMinutos] = useState<number | null>(antes.minutos ?? null)
   const [zonas, setZonas] = useState<string[]>(antes.zonas)
+  const clinica = nome === 'Na clínica'
+  const [oQue, setOQue] = useState<string[]>(antes.oQue)
+  const [peso, setPeso] = useState('')
+  const pesoNum = Number(peso.replace(',', '.'))
+  const pesoOk = peso.trim() !== '' && pesoNum > 0 && pesoNum < 150
   const [aGuardar, setAGuardar] = useState(false)
   const cor = nome === 'Laser em casa' ? '#ef4444' : '#14b8a6'
   const tocar = (z: string) => setZonas((l) => (l.includes(z) ? l.filter((x) => x !== z) : [...l, z]))
@@ -91,6 +96,16 @@ export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
         </div>
         {outroDia && <input type="date" value={data} max={hoje} onChange={(e) => e.target.value && setData(e.target.value)} />}
 
+        {clinica && <>
+          <p className="confirmar-sub">O que fez?</p>
+          <div className="chips">
+            {NA_CLINICA.map((t) => (
+              <button key={t} type="button" aria-pressed={oQue.includes(t)} className={`chip ${oQue.includes(t) ? 'ativo' : ''}`}
+                onClick={() => setOQue((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]))}>{t}</button>
+            ))}
+          </div>
+        </>}
+
         <p className="confirmar-sub">Quantos minutos?</p>
         <div className="chips">
           {opcoes.map((m) => (
@@ -102,9 +117,16 @@ export function FichaFisio({ nome, nomeCao, anterior, aoGuardar, aoFechar }: {
         <CaoZonas escolhidas={zonas} aoTocar={tocar} cor={cor} />
         <p className="fisio-zonas-texto">{zonas.length ? ZONAS.filter((z) => zonas.includes(z)).join(', ') : 'Corpo todo (ou toque nas zonas)'}</p>
 
+        {clinica && (
+          <label className="fisio-peso">⚖️ Peso <span>(opcional)</span>
+            <input type="text" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="kg" />
+            <span>kg</span>
+          </label>
+        )}
+
         <div className="confirmar-botoes">
           <button type="button" className="botao botao-agility confirmar-grande" disabled={aGuardar}
-            onClick={async () => { setAGuardar(true); await aoGuardar({ data, nota: notaFisio(minutos, zonas) }); setAGuardar(false) }}>✓ Guardar</button>
+            onClick={async () => { setAGuardar(true); await aoGuardar({ data, nota: notaFisio(minutos, zonas, clinica ? oQue : []), peso: clinica && pesoOk ? Math.round(pesoNum * 10) / 10 : null }); setAGuardar(false) }}>✓ Guardar</button>
           <button type="button" className="botao botao-secundario confirmar-grande" onClick={aoFechar}>Cancelar</button>
         </div>
       </div>

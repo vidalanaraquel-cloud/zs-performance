@@ -7,7 +7,7 @@ import { DIAS_ADIAR, adiados, adiar, chaveSaude, itensSaude, textoPrazo, tituloS
 import { feitoHoje } from './Saude'
 
 /**
- * Aviso "🩺 Saúde" na A Team: vacinas a vencer (14 dias antes) e desparasitações / fisioterapia
+ * Aviso "🩺 Saúde" na A Team: vacinas e exames a vencer (10 dias antes) e desparasitações / fisioterapia
  * (3 dias antes) ou em atraso. "✓ Feito hoje" regista com um toque; ✕ esconde o aviso uns dias.
  */
 export function AvisoSaude({ caes }: { caes: Cao[] }) {
