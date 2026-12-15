@@ -1095,3 +1095,4 @@ a.chip { text-decoration: none; }
 .ficha-fit-codigo { flex: none; min-width: 34px; text-align: center; font-weight: 800; font-size: 14px; padding: 2px 6px; border-radius: 8px; background: var(--fitness-claro); color: var(--fitness); }
 .titulo-codigo { color: var(--suave); font-weight: 700; margin-right: 8px; }
 .fichas-fit-repete { margin: -2px 0 8px; font-size: 14px; }
+.epoca-clube { color: #334155; font-weight: 600; }
