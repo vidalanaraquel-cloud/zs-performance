@@ -49,6 +49,13 @@ export default function Competicoes() {
     if (error) return setErro(traduzirErro(error))
     setProvas((ps) => (ps ?? []).map((x) => (ids.includes(x.id) ? { ...x, estado: novo } : x)))
   }
+  async function alternarImportante(dias: Competicao[]) {
+    const novo = !dias.some((d) => d.importante)
+    const ids = dias.map((d) => d.id)
+    setProvas((ps) => (ps ?? []).map((x) => (ids.includes(x.id) ? { ...x, importante: novo } : x)))
+    const { error } = await supabase.from('competicoes').update({ importante: novo }).in('id', ids)
+    if (error) setErro(traduzirErro(error))
+  }
   /** Junta os dias do mesmo evento (o mesmo fim de semana de provas) e o mesmo cão. */
   function agrupar(l: Competicao[]): Competicao[][] {
     const grupos = new Map<string, Competicao[]>()
@@ -61,6 +68,7 @@ export default function Competicoes() {
   function Grupo({ dias }: { dias: Competicao[] }) {
     // Conta como inscrita se está inscrita nos dias em que vai (os dias "Não vou" ou cancelados não contam)
     const vai = dias.filter((d) => !naoAconteceu(d.estado))
+    const importante = dias.some((d) => d.importante)
     const inscrita = vai.length > 0 && vai.every((d) => d.estado === 'inscrita' || d.estado === 'realizada') && vai.some((d) => d.estado === 'inscrita')
     return (
       <div className="grupo-prova">
@@ -69,7 +77,11 @@ export default function Competicoes() {
           <span className="visto-caixa">{inscrita ? '✓' : ''}</span>
           <span className="visto-texto">{inscrita ? 'Inscrita' : 'Inscrever'}</span>
         </button>
-        <div className="grupo-dias"><ResumoProva dias={dias} cao={caoDe(dias[0].cao_id)} mostrarCao={!filtroCao} /></div>
+        <div className="grupo-dias">
+          <ResumoProva dias={dias} cao={caoDe(dias[0].cao_id)} mostrarCao={!filtroCao} mostrarEstrela={false} />
+          <button type="button" className={`prova-estrela ${importante ? 'ativa' : ''}`} aria-pressed={importante} onClick={() => alternarImportante(dias)}
+            aria-label={importante ? 'Tirar a estrela' : 'Marcar como importante'} title={importante ? 'Importante (toque para tirar)' : 'Toque se vai mesmo fazer ou é muito importante'}>{importante ? '★' : '☆'}</button>
+        </div>
       </div>
     )
   }

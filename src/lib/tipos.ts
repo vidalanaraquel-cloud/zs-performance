@@ -172,6 +172,8 @@ export type Competicao = {
   nome: string | null
   local: string | null
   organizador: string | null
+  /** Estrela: prova que vai mesmo fazer ou muito importante */
+  importante?: boolean
   tipo_prova: string | null
   juizes: string[] | null
   grau: string | null
