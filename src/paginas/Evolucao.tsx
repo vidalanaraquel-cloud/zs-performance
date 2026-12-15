@@ -13,7 +13,7 @@ import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { PontosCampeonato } from '../componentes/PontosCampeonato'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { IconeFisio } from '../componentes/FichaFisio'
-import { resumoFisio, type RegistoSaude } from '../lib/saude'
+import { CURTO_CLINICA, resumoFisio, type RegistoSaude } from '../lib/saude'
 
 const virgula = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 const plural = (n: number, um: string, varios: string) => `${n === 1 ? um : varios}`
@@ -259,7 +259,8 @@ function QuadroFisio({ caes, registos, inicio, fim }: { caes: Cao[]; registos: R
                 <td><span className="fisio-linha"><IconeFisio nome={t.nome} tamanho={18} /> {t.curto}</span></td>
                 {resumos.map(({ c, f }) => {
                   const x = f.tipos[i]
-                  return <td key={c.id}>{x.sessoes ? <><strong>{x.sessoes}</strong>{x.minutos ? <span className="fisio-min"> · {x.minutos} min</span> : null}</> : <span className="fisio-zero">–</span>}</td>
+                  return <td key={c.id}>{x.sessoes ? <><strong>{x.sessoes}</strong>{x.minutos ? <span className="fisio-min"> · {x.minutos} min</span> : null}
+                    {x.oQue.length > 0 && <span className="fisio-tipos">{x.oQue.map((o) => `${CURTO_CLINICA[o.nome] ?? o.nome} ${o.n}`).join(' · ')}</span>}</> : <span className="fisio-zero">–</span>}</td>
                 })}
               </tr>
             ))}

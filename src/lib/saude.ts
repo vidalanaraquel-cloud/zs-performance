@@ -1,7 +1,7 @@
 import { diasEntre } from './evolucao'
 import { formatarData, somarDias } from './datas'
 
-export type TipoSaude = 'vacina' | 'desparasitacao' | 'fisioterapia' | 'outro'
+export type TipoSaude = 'vacina' | 'desparasitacao' | 'exame' | 'fisioterapia' | 'outro'
 
 /** Uma vez que se fez (vacina, desparasitação, sessão de fisioterapia…). */
 export type RegistoSaude = {
@@ -13,12 +13,15 @@ export type RegistoSaude = {
   /** '' = não repete; '1s','2s','4s' semanas; '1m','3m','6m' meses; '1a','3a' anos */
   repetir: string
   nota: string | null
+  /** kg, opcional (pesa-se na clínica); só aparece no perfil do cão como "último peso" */
+  peso?: number | null
   criado_em: string
 }
 
 export const TIPOS_SAUDE: { id: TipoSaude; nome: string; icone: string }[] = [
   { id: 'vacina', nome: 'Vacina', icone: '💉' },
   { id: 'desparasitacao', nome: 'Desparasitação', icone: '🐛' },
+  { id: 'exame', nome: 'Exame', icone: '🔬' },
   { id: 'fisioterapia', nome: 'Fisioterapia', icone: '🩺' },
   { id: 'outro', nome: 'Outro', icone: '📋' },
 ]
@@ -28,6 +31,7 @@ export const iconeSaude = (t: TipoSaude) => TIPOS_SAUDE.find((x) => x.id === t)?
 export const QUAIS: Record<TipoSaude, string[]> = {
   vacina: ['Raiva', 'Polivalente', 'Leptospirose', 'Tosse do canil', 'Leishmaniose'],
   desparasitacao: ['Interna', 'Externa (pipeta)', 'Externa (coleira)', 'Comprimido'],
+  exame: ['Raio X', 'Ecografia', 'Análises'],
   fisioterapia: ['Na clínica', 'Laser em casa', 'Massagem em casa'],
   outro: [],
 }
@@ -36,10 +40,11 @@ export const QUAIS: Record<TipoSaude, string[]> = {
 export const REPETIR: Record<TipoSaude, string[]> = {
   vacina: ['', '6m', '1a', '3a'],
   desparasitacao: ['', '1m', '3m', '6m'],
+  exame: ['', '6m', '1a'],
   fisioterapia: ['', '1s', '2s', '4s'],
   outro: ['', '1m', '3m', '1a'],
 }
-export const REPETIR_PRE: Record<TipoSaude, string> = { vacina: '1a', desparasitacao: '3m', fisioterapia: '', outro: '' }
+export const REPETIR_PRE: Record<TipoSaude, string> = { vacina: '1a', desparasitacao: '3m', exame: '', fisioterapia: '', outro: '' }
 
 /** As 3 sessões de fisio que se registam com um toque (na página do cão). */
 export const FISIO: { nome: string; curto: string; icone: string }[] = [
@@ -58,14 +63,28 @@ export const MINUTOS_FISIO: Record<string, number[]> = {
 /** Zonas do corpo que se tocam no desenho do cão (pela ordem em que aparecem escritas). */
 export const ZONAS = ['Cabeça', 'Pescoço', 'Ombros', 'Costas', 'Ancas', 'Cauda', 'Patas da frente', 'Patas de trás']
 
-/** Os minutos e as zonas ficam na nota: "10 min · Ombros, Ancas". */
-export function notaFisio(minutos: number | null, zonas: string[]): string | null {
-  const partes = [minutos ? `${minutos} min` : '', ZONAS.filter((z) => zonas.includes(z)).join(', ')].filter(Boolean)
+/** O que se pode fazer numa sessão na clínica (escolhe-se um ou vários). */
+export const NA_CLINICA = ['Laser', 'Quiropráxia', 'Hidroginástica', 'Acupuntura', 'Outro']
+/** Nome curto para a linha pequena da Evolução. */
+export const CURTO_CLINICA: Record<string, string> = { 'Quiropráxia': 'Quiro', 'Hidroginástica': 'Hidro', 'Acupuntura': 'Acupunt.' }
+
+/** O que fez, os minutos e as zonas ficam na nota: "Laser, Hidroginástica · 45 min · Ombros, Ancas". */
+export function notaFisio(minutos: number | null, zonas: string[], oQue: string[] = []): string | null {
+  const partes = [
+    NA_CLINICA.filter((t) => oQue.includes(t)).join(', '),
+    minutos ? `${minutos} min` : '',
+    ZONAS.filter((z) => zonas.includes(z)).join(', '),
+  ].filter(Boolean)
   return partes.length ? partes.join(' · ') : null
 }
-export function lerNotaFisio(nota: string | null): { minutos: number | null; zonas: string[] } {
+export function lerNotaFisio(nota: string | null): { minutos: number | null; zonas: string[]; oQue: string[] } {
   const m = nota?.match(/(\d+) min/)
-  return { minutos: m ? Number(m[1]) : null, zonas: ZONAS.filter((z) => nota?.includes(z)) }
+  const primeira = nota?.split(' · ')[0] ?? ''
+  return {
+    minutos: m ? Number(m[1]) : null,
+    zonas: ZONAS.filter((z) => nota?.includes(z)),
+    oQue: NA_CLINICA.filter((t) => primeira.split(', ').includes(t)),
+  }
 }
 
 /** É uma sessão deste tipo de fisio? (os registos antigos "Fisioterapia" contam como clínica) */
@@ -76,7 +95,9 @@ export function resumoFisio(registos: RegistoSaude[], caoId: string, inicio: str
   const l = registos.filter((r) => r.tipo === 'fisioterapia' && r.cao_id === caoId && r.data >= inicio && r.data <= fim)
   const tipos = FISIO.map((f) => {
     const s = l.filter((r) => eDeFisio(r, f.nome))
-    return { ...f, sessoes: s.length, minutos: s.reduce((t, r) => t + (lerNotaFisio(r.nota).minutos ?? 0), 0) }
+    // Na clínica: quantas vezes fez cada coisa (Laser 3 · Hidro 1)
+    const oQue = NA_CLINICA.map((t) => ({ nome: t, n: s.filter((r) => lerNotaFisio(r.nota).oQue.includes(t)).length })).filter((x) => x.n > 0)
+    return { ...f, sessoes: s.length, minutos: s.reduce((t, r) => t + (lerNotaFisio(r.nota).minutos ?? 0), 0), oQue }
   })
   const zonas = ZONAS.map((z) => ({ zona: z, n: l.filter((r) => lerNotaFisio(r.nota).zonas.includes(z)).length }))
     .filter((x) => x.n > 0).sort((a, b) => b.n - a.n)
@@ -99,7 +120,7 @@ export function contarFisio(registos: RegistoSaude[], hoje: string): Record<stri
 }
 
 /** Quantos dias antes da data aparece o aviso na A Team (vacinas: tempo para marcar o veterinário). */
-export const ANTECEDENCIA: Record<TipoSaude, number> = { vacina: 14, desparasitacao: 3, fisioterapia: 3, outro: 3 }
+export const ANTECEDENCIA: Record<TipoSaude, number> = { vacina: 10, desparasitacao: 3, exame: 10, fisioterapia: 3, outro: 3 }
 
 export function nomeRepetir(r: string, curto = false): string {
   if (!r) return 'Não repete'
@@ -132,6 +153,12 @@ export function proximaData(data: string, repetir: string): string | null {
 
 export type EstadoSaude = 'atraso' | 'breve' | 'emdia' | 'sem'
 
+/** O último peso registado (na clínica), para o perfil do cão. */
+export function ultimoPeso(registos: RegistoSaude[]): { peso: number; data: string } | null {
+  const r = registos.filter((x) => x.peso != null).sort((a, b) => b.data.localeCompare(a.data) || b.criado_em.localeCompare(a.criado_em))[0]
+  return r ? { peso: Number(r.peso), data: r.data } : null
+}
+
 /** Um "item" = a última vez de cada coisa (ex.: Vacina · Raiva) de um cão, com a próxima data e o estado. */
 export type ItemSaude = { ultimo: RegistoSaude; vezes: number; proxima: string | null; estado: EstadoSaude; dias: number | null }
 
@@ -155,6 +182,7 @@ export function itensSaude(registos: RegistoSaude[], hoje: string): ItemSaude[] 
 export function tituloSaude(r: Pick<RegistoSaude, 'tipo' | 'nome'>): string {
   if (r.tipo === 'vacina') return `Vacina · ${r.nome}`
   if (r.tipo === 'desparasitacao') return `Desparasitação · ${r.nome}`
+  if (r.tipo === 'exame') return `Exame · ${r.nome}`
   return r.nome
 }
 
