@@ -34,32 +34,65 @@ export function useExercicios() {
   return lista
 }
 
-/** Em que níveis do programa aparece cada exercício (id do exercício → níveis por ordem). */
-let niveisCache: Promise<Map<string, number[]>> | null = null
+/**
+ * Em que níveis do programa aparece cada exercício, e o seu código ("1.1", "7.3"…):
+ * o código é o primeiro nível em que aparece + a ordem de chegada nesse nível
+ * (pela ordem dos treinos X.1, X.2, X.3 e dos exercícios dentro de cada treino).
+ */
+export type NiveisExercicios = Map<string, { niveis: number[]; codigo: string }>
+let niveisCache: Promise<NiveisExercicios> | null = null
+function carregarNiveis(): Promise<NiveisExercicios> {
+  niveisCache ??= Promise.resolve(
+    supabase.from('fitness_modelo_linhas').select('exercicio_id, ordem, aquecimento, fitness_modelos(semana, numero)').then(({ data, error }) => {
+      if (error) niveisCache = null
+      type M = { semana: number; numero: number }
+      const linhas = ((data ?? []) as { exercicio_id: string | null; ordem: number; aquecimento: boolean; fitness_modelos: M | M[] | null }[])
+        .map((l) => ({ ...l, m: Array.isArray(l.fitness_modelos) ? l.fitness_modelos[0] : l.fitness_modelos }))
+        .filter((l): l is typeof l & { exercicio_id: string; m: M } => !!l.exercicio_id && !!l.m)
+        .sort((x, y) => x.m.semana - y.m.semana || x.m.numero - y.m.numero || Number(y.aquecimento) - Number(x.aquecimento) || x.ordem - y.ordem)
+      const mapa: NiveisExercicios = new Map()
+      const contador = new Map<number, number>()
+      for (const l of linhas) {
+        const atual = mapa.get(l.exercicio_id)
+        if (!atual) {
+          const n = (contador.get(l.m.semana) ?? 0) + 1
+          contador.set(l.m.semana, n)
+          mapa.set(l.exercicio_id, { niveis: [l.m.semana], codigo: `${l.m.semana}.${n}` })
+        } else if (!atual.niveis.includes(l.m.semana)) atual.niveis.push(l.m.semana)
+      }
+      return mapa
+    }),
+  )
+  return niveisCache
+}
+
+/** Níveis e código de cada exercício (id do exercício → { níveis por ordem, código }). */
 export function useNiveisExercicios() {
-  const [mapa, setMapa] = useState<Map<string, number[]> | null>(null)
-  useEffect(() => {
-    niveisCache ??= Promise.resolve(
-      supabase.from('fitness_modelo_linhas').select('exercicio_id, fitness_modelos(semana)').then(({ data, error }) => {
-        if (error) niveisCache = null
-        const m = new Map<string, number[]>()
-        for (const l of (data ?? []) as { exercicio_id: string | null; fitness_modelos: { semana: number } | { semana: number }[] | null }[]) {
-          const modelo = Array.isArray(l.fitness_modelos) ? l.fitness_modelos[0] : l.fitness_modelos
-          if (!l.exercicio_id || !modelo) continue
-          const lista = m.get(l.exercicio_id) ?? []
-          if (!lista.includes(modelo.semana)) lista.push(modelo.semana)
-          m.set(l.exercicio_id, lista.sort((a, b) => a - b))
-        }
-        return m
-      }),
-    )
-    niveisCache.then(setMapa)
-  }, [])
+  const [mapa, setMapa] = useState<NiveisExercicios | null>(null)
+  useEffect(() => { carregarNiveis().then(setMapa) }, [])
   return mapa
 }
 
-/** "Nível 2 · Nível 7" (ou null se o exercício não está em nenhum nível). */
-export const textoNiveis = (niveis?: number[]) => (niveis?.length ? niveis.map((n) => `Nível ${n}`).join(' · ') : null)
+/** "Nível 2" ou "Níveis 1 · 3 · 5" (ou null se o exercício não está em nenhum nível). */
+export const textoNiveis = (info?: { niveis: number[] }) =>
+  info?.niveis.length ? `${info.niveis.length === 1 ? 'Nível' : 'Níveis'} ${info.niveis.join(' · ')}` : null
+
+/** "1.3 Senta - Em pé" (o código à frente do nome, quando o exercício está no programa). */
+export const nomeComCodigo = (nome: string, info?: { codigo: string }) => (info ? `${info.codigo} ${nome}` : nome)
+
+/** Ordena exercícios pelo código (1.1, 1.2 … 7.x) e põe os que não estão no programa no fim, por nome. */
+export function compararPorCodigo(mapa: NiveisExercicios | null) {
+  const chave = (id: string) => {
+    const c = mapa?.get(id)?.codigo
+    if (!c) return [Infinity, 0]
+    const [n, i] = c.split('.').map(Number)
+    return [n, i]
+  }
+  return (a: { id: string; nome: string }, b: { id: string; nome: string }) => {
+    const [na, ia] = chave(a.id), [nb, ib] = chave(b.id)
+    return na - nb || ia - ib || a.nome.localeCompare(b.nome, 'pt')
+  }
+}
 
 /** A lista de plataformas do utilizador (ativas e escondidas). */
 export function usePlataformas(versao = 0) {

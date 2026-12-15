@@ -5,6 +5,7 @@ import type { ExercicioFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { CAMPOS_FICHA, DetalhesFicha } from '../componentes/Fitness'
 import { IcEditar, IcVoltar } from '../componentes/Icones'
+import { useNiveisExercicios } from '../lib/fitness'
 
 const VAZIA: ExercicioFitness = { id: '', nome: '', descricao: null, equipamento: null, duracao: null, o_que_procurar: null, o_que_trabalha: null, ordem: 999, ativo: true }
 
@@ -17,6 +18,7 @@ export default function FitnessExercicio() {
   const [editar, setEditar] = useState(nova)
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
+  const codigo = useNiveisExercicios()?.get(id ?? '')?.codigo
 
   useEffect(() => {
     if (nova) return
@@ -50,7 +52,7 @@ export default function FitnessExercicio() {
       {!editar ? (
         <>
           <div className="cabecalho-pagina">
-            <h1 className="titulo-pagina cor-texto-fitness">{e.nome}</h1>
+            <h1 className="titulo-pagina cor-texto-fitness">{codigo && <span className="titulo-codigo">{codigo}</span>}{e.nome}</h1>
             <button type="button" className="botao botao-secundario" onClick={() => setEditar(true)}><IcEditar tamanho={16} /> Editar</button>
           </div>
           <section className="cartao"><DetalhesFicha e={e} /></section>
