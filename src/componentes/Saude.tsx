@@ -3,14 +3,28 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO } from '../lib/datas'
-import { FichaFisio, IconeFisio } from './FichaFisio'
-import { FISIO, contarFisio, iconeSaude, itensSaude, nomeRepetir, textoPrazo, tituloSaude, type ItemSaude, type RegistoSaude } from '../lib/saude'
+import { FichaFisio, IconeFisio, MarcarFisio } from './FichaFisio'
+import { FISIO, contarFisio, diaSemana, iconeSaude, itensSaude, nomeRepetir, textoPrazo, tituloSaude, type ItemSaude, type RegistoSaude } from '../lib/saude'
 
-/** "✓ Feito hoje": grava mais uma vez a mesma coisa, com a data de hoje. A próxima data é calculada sozinha. */
-export async function feitoHoje(r: RegistoSaude): Promise<boolean> {
-  const { error } = await supabase.from('saude_registos').insert({ cao_id: r.cao_id, tipo: r.tipo, nome: r.nome, repetir: r.repetir, data: hojeISO() })
+/**
+ * "✓ Feito hoje": se havia uma vez marcada, passa a feita (hoje); senão grava mais uma vez a mesma coisa,
+ * com a data de hoje. A próxima data ("repetir a cada") é calculada sozinha.
+ */
+export async function feitoHoje(r: RegistoSaude, marcado: RegistoSaude | null = null): Promise<boolean> {
+  const { error } = marcado
+    ? await supabase.from('saude_registos').update({ planeado: false, data: hojeISO() }).eq('id', marcado.id)
+    : await supabase.from('saude_registos').insert({ cao_id: r.cao_id, tipo: r.tipo, nome: r.nome, repetir: r.repetir, data: hojeISO() })
   if (error) { window.alert('Não foi possível guardar. Tente outra vez.'); return false }
   return true
+}
+
+/** Marca a próxima vez (data escolhida). Tira as vezes marcadas que já havia para a mesma coisa. */
+export async function marcarProxima(r: Pick<RegistoSaude, 'cao_id' | 'tipo' | 'nome'>, data: string | null): Promise<boolean> {
+  const { error: e1 } = await supabase.from('saude_registos').delete().eq('cao_id', r.cao_id).eq('tipo', r.tipo).eq('nome', r.nome).eq('planeado', true)
+  if (e1) return false
+  if (!data) return true
+  const { error } = await supabase.from('saude_registos').insert({ cao_id: r.cao_id, tipo: r.tipo, nome: r.nome, repetir: '', data, planeado: true })
+  return !error
 }
 
 const ETIQUETA = { emdia: 'Em dia', sem: 'Não repete' }
@@ -55,14 +69,14 @@ function LinhaSaude({ item, aoFazer }: { item: ItemSaude; aoFazer: () => void })
         <span className="saude-icone" aria-hidden>{iconeSaude(r.tipo)}</span>
         <span className="saude-texto">
           <strong>{tituloSaude(r)}</strong>
-          <span>Última {formatarData(r.data).slice(0, 5)}{r.repetir ? ` · ${nomeRepetir(r.repetir)}` : ''}</span>
-          {item.proxima && <span className={item.estado === 'atraso' ? 'saude-vermelho' : ''}>{item.estado === 'emdia' ? <>Próxima <b>{formatarData(item.proxima)}</b></> : textoPrazo(item)}</span>}
+          {item.vezes > 0 && <span>Última {formatarData(r.data).slice(0, 5)}{r.repetir && !item.marcado ? ` · ${nomeRepetir(r.repetir)}` : ''}</span>}
+          {item.proxima && <span className={item.estado === 'atraso' ? 'saude-vermelho' : ''}>{item.estado === 'emdia' ? <>{item.marcado ? '📅 Marcada' : 'Próxima'} <b>{diaSemana(item.proxima)} {formatarData(item.proxima)}</b></> : textoPrazo(item)}</span>}
           {r.nota && <span>{r.nota}</span>}
         </span>
       </Link>
-      {item.estado === 'atraso' || item.estado === 'breve'
-        ? <button type="button" className="botao botao-agility saude-feito" disabled={aGuardar} onClick={async () => { setAGuardar(true); if (await feitoHoje(r)) aoFazer(); setAGuardar(false) }}>✓ Feito hoje</button>
-        : <span className={`etiqueta saude-etiqueta ${item.estado === 'sem' ? 'cinza' : ''}`}>{ETIQUETA[item.estado]}</span>}
+      {(item.estado === 'atraso' || item.estado === 'breve') && !(item.marcado && (item.dias ?? 0) > 0)
+        ? <button type="button" className="botao botao-agility saude-feito" disabled={aGuardar} onClick={async () => { setAGuardar(true); if (await feitoHoje(r, item.marcado)) aoFazer(); setAGuardar(false) }}>✓ Feito hoje</button>
+        : <span className={`etiqueta saude-etiqueta ${item.estado === 'sem' ? 'cinza' : ''}`}>{item.marcado ? 'Marcada' : ETIQUETA[item.estado as 'emdia' | 'sem']}</span>}
     </div>
   )
 }
@@ -78,14 +92,28 @@ function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSa
   const [feito, setFeito] = useState<{ id: string; texto: string } | null>(null)
   const ano = hoje.slice(0, 4)
 
-  async function guardar(nome: string, v: { data: string; nota: string | null; peso: number | null }) {
+  const [marcar, setMarcar] = useState(false)
+
+  async function guardar(nome: string, v: { data: string; nota: string | null; peso: number | null; proxima: string | null }) {
     const f = FISIO.find((x) => x.nome === nome)!
-    const { data, error } = await supabase.from('saude_registos')
-      .insert({ cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: contas[nome]?.ultimo?.repetir ?? '', data: v.data, nota: v.nota, peso: v.peso })
-      .select('id').single()
+    // A sessão que estava marcada para este dia (ou antes) passa a feita; senão grava uma nova
+    const marcada = registos.find((r) => r.planeado && r.tipo === 'fisioterapia' && r.nome === nome && r.data <= v.data)
+    const linha = { cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: '', data: v.data, nota: v.nota, peso: v.peso, planeado: false }
+    const { data, error } = marcada
+      ? await supabase.from('saude_registos').update(linha).eq('id', marcada.id).select('id').single()
+      : await supabase.from('saude_registos').insert(linha).select('id').single()
     if (error) return window.alert('Não foi possível guardar. Tente outra vez.')
+    if (!(await marcarProxima({ cao_id: cao.id, tipo: 'fisioterapia', nome }, v.proxima))) window.alert('A próxima sessão não ficou marcada. Tente outra vez.')
     setAberto(null)
-    setFeito({ id: (data as { id: string }).id, texto: `${f.curto}${v.data === hoje ? ' hoje' : ` a ${formatarData(v.data).slice(0, 5)}`}${v.nota ? ` · ${v.nota}` : ''}${v.peso ? ` · ${String(v.peso).replace('.', ',')} kg` : ''}` })
+    setFeito({
+      id: (data as { id: string }).id,
+      texto: `${f.curto}${v.data === hoje ? ' hoje' : ` a ${formatarData(v.data).slice(0, 5)}`}${v.nota ? ` · ${v.nota}` : ''}${v.peso ? ` · ${String(v.peso).replace('.', ',')} kg` : ''}${v.proxima ? `. Próxima: ${diaSemana(v.proxima)} ${formatarData(v.proxima).slice(0, 5)}` : ''}`,
+    })
+    aoMudar()
+  }
+  async function guardarMarcada(nome: string, data: string) {
+    if (!(await marcarProxima({ cao_id: cao.id, tipo: 'fisioterapia', nome }, data))) return window.alert('Não foi possível guardar. Tente outra vez.')
+    setMarcar(false)
     aoMudar()
   }
   async function desfazer() {
@@ -118,7 +146,9 @@ function QuadroFisio({ cao, registos, aoMudar }: { cao: Cao; registos: RegistoSa
       {feito
         ? <p className="fisio-feito">✓ Registado: {feito.texto}. <button type="button" className="link" onClick={desfazer}>Desfazer</button></p>
         : ultimas.length > 0 && <p className="fisio-rodape">Última: {formatarData(ultimas[0].data).slice(0, 5)} · {FISIO.find((f) => f.nome === ultimas[0].nome)?.curto ?? ultimas[0].nome}{ultimas[0].nota ? ` · ${ultimas[0].nota}` : ''} · <Link to={`/agility/${cao.id}/saude/${ultimas[0].id}`} className="link">Ver todas</Link></p>}
-      {aberto && <FichaFisio nome={aberto} nomeCao={cao.nome} anterior={contas[aberto]?.ultimo ?? null} aoGuardar={(v) => guardar(aberto, v)} aoFechar={() => setAberto(null)} />}
+      {!feito && <p className="fisio-marcar"><button type="button" className="link" onClick={() => setMarcar(true)}>📅 Marcar sessão</button></p>}
+      {marcar && <MarcarFisio nomeCao={cao.nome} aoGuardar={guardarMarcada} aoFechar={() => setMarcar(false)} />}
+      {aberto && <FichaFisio nome={aberto} nomeCao={cao.nome} anterior={contas[aberto]?.ultimo ?? null} marcada={registos.find((r) => r.planeado && r.tipo === 'fisioterapia' && r.nome === aberto && r.data > hoje)?.data ?? null} aoGuardar={(v) => guardar(aberto, v)} aoFechar={() => setAberto(null)} />}
     </div>
   )
 }

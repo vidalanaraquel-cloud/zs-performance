@@ -7,7 +7,7 @@ import { DIAS_ADIAR, adiados, adiar, chaveSaude, itensSaude, textoPrazo, tituloS
 import { feitoHoje } from './Saude'
 
 /**
- * Aviso "🩺 Saúde" na A Team: vacinas e exames a vencer (10 dias antes) e desparasitações / fisioterapia
+ * Aviso "🩺 Saúde" na A Team: sessões de fisio marcadas (3 dias antes), vacinas e exames a vencer (10 dias antes) e desparasitações / fisioterapia
  * (3 dias antes) ou em atraso. "✓ Feito hoje" regista com um toque; ✕ esconde o aviso uns dias.
  */
 export function AvisoSaude({ caes }: { caes: Cao[] }) {
@@ -17,7 +17,7 @@ export function AvisoSaude({ caes }: { caes: Cao[] }) {
   const chave = caes.map((c) => c.id).join(',')
 
   useEffect(() => {
-    supabase.from('saude_registos').select('*').in('cao_id', caes.map((c) => c.id)).neq('repetir', '').order('data', { ascending: false })
+    supabase.from('saude_registos').select('*').in('cao_id', caes.map((c) => c.id)).order('data', { ascending: false })
       .then(({ data }) => setRegistos((data as RegistoSaude[]) ?? []))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, versao])
@@ -39,7 +39,7 @@ export function AvisoSaude({ caes }: { caes: Cao[] }) {
                 <strong><span style={{ color: cao?.cor_calendario }}>{cao?.nome}</span> · {tituloSaude(i.ultimo)}</strong>
                 <span className={i.estado === 'atraso' ? 'saude-vermelho' : ''}>{textoPrazo(i)}</span>
               </Link>
-              <button type="button" className="botao botao-agility" onClick={async () => { if (await feitoHoje(i.ultimo)) setVersao((v) => v + 1) }}>✓ Feito hoje</button>
+              {(!i.marcado || (i.dias ?? 0) <= 0) && <button type="button" className="botao botao-agility" onClick={async () => { if (await feitoHoje(i.ultimo, i.marcado)) setVersao((v) => v + 1) }}>✓ Feito hoje</button>}
               <button type="button" className="aviso-inscricao-x" aria-label={`Lembrar daqui a ${DIAS_ADIAR} dias`} title={`Lembrar daqui a ${DIAS_ADIAR} dias`}
                 onClick={() => { adiar(i.ultimo, hoje); setVersao((v) => v + 1) }}>✕</button>
             </div>
