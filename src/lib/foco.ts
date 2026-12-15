@@ -52,11 +52,13 @@ export const OBSTACULO_GRUPO: Record<string, string> = {
   Passarela: 'Passarela', 'Balancé': 'Balancé', 'Paliçada': 'Paliçada',
 }
 
-/** Que grupo de treino corresponde a cada motivo de eliminação (para vir já marcado no cartão depois da prova). */
-export const MOTIVO_GRUPO: Record<string, string> = {
-  'Discriminação': 'Discriminação', Layering: 'Layering', 'Condução': 'Mini Sequência',
-}
-/** Onde foi o contacto / o que se quis corrigir → grupo de treino. */
-export const ONDE_GRUPO: Record<string, string> = {
-  Passarela: 'Passarela', 'Balancé': 'Balancé', 'Paliçada': 'Paliçada', Slalom: 'Slalom', Varas: 'Salto',
+/**
+ * Que grupo de treino vem marcado no cartão depois da prova, para cada motivo de eliminação.
+ * Chave = motivo ("Discriminação") ou detalhe ("Condução › Layering", "Correção › Varas").
+ */
+export const ELIMINACAO_GRUPO: Record<string, string> = {
+  'Discriminação': 'Discriminação',
+  'Condução': 'Mini Sequência', 'Condução › Layering': 'Layering',
+  'Correção › Paliçada': 'Paliçada', 'Correção › Balancé': 'Balancé', 'Correção › Passarela': 'Passarela',
+  'Correção › Slalom': 'Slalom', 'Correção › Varas': 'Salto',
 }

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { useCompetencias } from '../lib/dados'
 import { gruposAgility } from '../lib/evolucao'
-import { DIAS_FOCO, MOTIVO_GRUPO, OBSTACULO_GRUPO, ONDE_GRUPO } from '../lib/foco'
+import { DIAS_FOCO, ELIMINACAO_GRUPO, OBSTACULO_GRUPO } from '../lib/foco'
 import type { Cao, Competicao } from '../lib/tipos'
 import { tituloProva } from './Competicoes'
 
@@ -58,9 +58,10 @@ export function AvisoFoco({ caes }: { caes: Cao[] }) {
             g.eliminados++
             for (const mo of m.eliminacao_motivos ?? []) {
               g.motivos.set(mo, (g.motivos.get(mo) ?? 0) + 1)
-              if (MOTIVO_GRUPO[mo]) g.gruposEliminacao.add(MOTIVO_GRUPO[mo])
+              // Condução sem "Layering" escolhido → Mini Sequência
+              if (ELIMINACAO_GRUPO[mo] && !(mo === 'Condução' && (m.eliminacao_onde ?? []).includes('Condução › Layering'))) g.gruposEliminacao.add(ELIMINACAO_GRUPO[mo])
             }
-            for (const o of m.eliminacao_onde ?? []) if (ONDE_GRUPO[o]) g.gruposEliminacao.add(ONDE_GRUPO[o])
+            for (const o of m.eliminacao_onde ?? []) if (ELIMINACAO_GRUPO[o]) g.gruposEliminacao.add(ELIMINACAO_GRUPO[o])
           }
           for (const o of m.faltas_obstaculos ?? []) g.faltas.set(o, (g.faltas.get(o) ?? 0) + 1)
         }

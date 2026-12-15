@@ -158,14 +158,14 @@ export function contarProvas(realizadas: Competicao[]) {
   }
 }
 
-/** Porquê das eliminações: "Discriminação 3 · Condução 2"; "Corrigir algo" (de propósito) conta à parte. */
+/** Porquê das eliminações: "Discriminação 3 · Condução 2"; "Correção" (de propósito) conta à parte. */
 export function contarMotivos(realizadas: Competicao[]) {
   const n = new Map<string, number>()
   let corrigir = 0
   for (const m of realizadas.flatMap((p) => p.competicao_mangas ?? [])) {
     if (!m.eliminado) continue
     for (const mo of m.eliminacao_motivos ?? []) {
-      if (mo === 'Corrigir algo') corrigir++
+      if (mo === 'Correção') corrigir++
       else n.set(mo, (n.get(mo) ?? 0) + 1)
     }
   }
@@ -177,7 +177,7 @@ export function LinhaEliminacoes({ e }: { e: ReturnType<typeof contarMotivos> })
   return (
     <p className="detalhe linha-eliminacoes">
       {e.motivos.length > 0 && <>Eliminações: {e.motivos.map(([mo, k]) => `${mo} ${k}`).join(' · ')}</>}
-      {e.corrigir > 0 && <>{e.motivos.length > 0 ? <br /> : null}De propósito, para corrigir algo: {e.corrigir}</>}
+      {e.corrigir > 0 && <>{e.motivos.length > 0 ? <br /> : null}De propósito, para corrigir: {e.corrigir}</>}
     </p>
   )
 }

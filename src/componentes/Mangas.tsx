@@ -1,5 +1,5 @@
 import { useFotoUrl } from '../lib/fotos'
-import { MOTIVOS_ELIMINACAO, ONDE_CONTACTO, ONDE_CORRIGIR, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, OBSTACULOS_FALTA, type Competicao, type Manga, type Qualificacao, type TipoManga } from '../lib/tipos'
+import { DETALHE_ELIMINACAO, MOTIVOS_ELIMINACAO, NOMES_QUALIFICACAO, NOMES_TIPO_MANGA, OBSTACULOS_FALTA, type Competicao, type Manga, type Qualificacao, type TipoManga } from '../lib/tipos'
 import { Estrelas } from './Treinos'
 import { EtiquetaPontos, penalizacao } from './Competicoes'
 import { IcLixo } from './Icones'
@@ -162,16 +162,22 @@ export function CartaoManga({ m, i, mudar, remover, juizes = [], prova }: { m: M
 }
 
 
-/** "Porquê?" numa manga eliminada: chips de um toque (pode ser mais de um); Contacto e Corrigir algo perguntam onde. */
+/** "Porquê?" numa manga eliminada: Discriminação (+ o que foi), Condução e Correção (+ o que houve). Pode ser mais de um. */
 function PorqueEliminado({ m, mudar }: { m: Manga; mudar: (d: Partial<Manga>) => void }) {
   const motivos = m.eliminacao_motivos ?? []
-  const onde = m.eliminacao_onde ?? []
-  const opcoesOnde = motivos.includes('Corrigir algo') ? ONDE_CORRIGIR : motivos.includes('Contacto') ? ONDE_CONTACTO : []
+  const detalhe = m.eliminacao_onde ?? []
   const alternar = (l: string[], v: string) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v])
+  const comTexto = motivos.includes('Discriminação') || detalhe.some((d) => d.endsWith('› Outro'))
   function mudarMotivo(v: string) {
     const novos = alternar(motivos, v)
-    const permitidos = novos.includes('Corrigir algo') ? ONDE_CORRIGIR : novos.includes('Contacto') ? ONDE_CONTACTO : []
-    mudar({ eliminacao_motivos: novos, eliminacao_onde: onde.filter((o) => permitidos.includes(o)), ...(novos.includes('Outro') ? {} : { eliminacao_outro: null }) })
+    const det = detalhe.filter((d) => novos.includes(d.split(' › ')[0]))
+    const texto = novos.includes('Discriminação') || det.some((d) => d.endsWith('› Outro'))
+    mudar({ eliminacao_motivos: novos, eliminacao_onde: det, ...(texto ? {} : { eliminacao_outro: null }) })
+  }
+  function mudarDetalhe(v: string) {
+    const det = alternar(detalhe, v)
+    const texto = motivos.includes('Discriminação') || det.some((d) => d.endsWith('› Outro'))
+    mudar({ eliminacao_onde: det, ...(texto ? {} : { eliminacao_outro: null }) })
   }
   return (
     <fieldset className="porque-eliminado">
@@ -181,18 +187,19 @@ function PorqueEliminado({ m, mudar }: { m: Manga; mudar: (d: Partial<Manga>) =>
           <button type="button" key={o} aria-pressed={motivos.includes(o)} className={`chip chip-sub ${motivos.includes(o) ? 'ativo' : ''}`} onClick={() => mudarMotivo(o)}>{o}</button>
         ))}
       </div>
-      {opcoesOnde.length > 0 && (
-        <>
-          <span className="detalhe">Onde?</span>
+      {motivos.filter((mo) => DETALHE_ELIMINACAO[mo]).map((mo) => (
+        <div key={mo} className="campo">
+          <span className="detalhe">{mo === 'Correção' ? 'Correção: de quê?' : `${mo}: o que foi?`}</span>
           <div className="chips">
-            {opcoesOnde.map((o) => (
-              <button type="button" key={o} aria-pressed={onde.includes(o)} className={`chip chip-sub ${onde.includes(o) ? 'ativo' : ''}`} onClick={() => mudar({ eliminacao_onde: alternar(onde, o) })}>{o}</button>
-            ))}
+            {DETALHE_ELIMINACAO[mo].map((d) => {
+              const v = `${mo} › ${d}`
+              return <button type="button" key={v} aria-pressed={detalhe.includes(v)} className={`chip chip-sub ${detalhe.includes(v) ? 'ativo' : ''}`} onClick={() => mudarDetalhe(v)}>{d}</button>
+            })}
           </div>
-        </>
-      )}
-      {motivos.includes('Outro') && (
-        <input value={m.eliminacao_outro ?? ''} onChange={(e) => mudar({ eliminacao_outro: e.target.value })} placeholder="O que foi?" aria-label="Outro motivo" />
+        </div>
+      ))}
+      {comTexto && (
+        <input value={m.eliminacao_outro ?? ''} onChange={(e) => mudar({ eliminacao_outro: e.target.value })} placeholder={motivos.includes('Discriminação') ? 'O que foi? Ex.: túnel em vez da passarela' : 'O que foi?'} aria-label="O que foi" />
       )}
     </fieldset>
   )

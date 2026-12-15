@@ -118,11 +118,13 @@ export const GRAUS = ['1', '2', '3']
 /** Obstáculos onde pode haver falta (para a análise: o que dá faltas em prova). */
 export const OBSTACULOS_FALTA = ['Vara', 'Muro', 'Comprimento', 'Pneu', 'Passarela', 'Balancé', 'Paliçada', 'Duplo']
 export const CATEGORIAS = ['XS', 'S', 'M', 'I', 'L']
-/** Porquê da eliminação (um toque, pode ser mais de um). "Corrigir algo" = eliminação de propósito para melhorar algo. */
-export const MOTIVOS_ELIMINACAO = ['Discriminação', 'Layering', 'Condução', 'Contacto', 'Corrigir algo', 'Outro']
-/** Onde foi o contacto (ou o que se quis corrigir). */
-export const ONDE_CONTACTO = ['Passarela', 'Balancé', 'Paliçada']
-export const ONDE_CORRIGIR = ['Passarela', 'Balancé', 'Paliçada', 'Slalom', 'Varas']
+/** Porquê da eliminação (um toque, pode ser mais de um). "Correção" = eliminação de propósito para corrigir algo. */
+export const MOTIVOS_ELIMINACAO = ['Discriminação', 'Condução', 'Correção']
+/** O que houve dentro de cada motivo (guardado em eliminacao_onde como "Condução › Layering"). */
+export const DETALHE_ELIMINACAO: Record<string, string[]> = {
+  'Condução': ['Layering', 'Má opção de linha', 'Outro'],
+  'Correção': ['Paliçada', 'Balancé', 'Passarela', 'Slalom', 'Varas', 'Outro'],
+}
 
 export type TipoManga = 'agility' | 'jumping' | 'outra'
 export const NOMES_TIPO_MANGA: Record<TipoManga, string> = { agility: 'Agility', jumping: 'Jumping', outra: 'Outra' }
@@ -143,9 +145,9 @@ export type Manga = {
   eliminado: boolean
   /** Porquê da eliminação (MOTIVOS_ELIMINACAO). */
   eliminacao_motivos?: string[]
-  /** Em que obstáculo (para Contacto / Corrigir algo). */
+  /** Detalhe de cada motivo: "Condução › Layering", "Correção › Balancé". */
   eliminacao_onde?: string[]
-  /** Texto quando o motivo é "Outro". */
+  /** "O que foi?" (Discriminação ou Outro). */
   eliminacao_outro?: string | null
   tempo: number | null
   tsp: number | null
