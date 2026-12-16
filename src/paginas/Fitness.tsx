@@ -13,6 +13,7 @@ import { useFaltasFitness } from '../componentes/AvisoFitness'
 import { QuadroAtraso } from '../componentes/QuadroAtraso'
 import { useExercicios } from '../lib/fitness'
 import { useAtrasoFitness } from '../lib/fitnessAtraso'
+import { MontarTreino } from '../componentes/MontarTreino'
 
 export default function Fitness() {
   const caes = useCaes(true)
@@ -23,6 +24,7 @@ export default function Fitness() {
   const exercicios = useExercicios()
   const atrasos = useAtrasoFitness((caes ?? []).map((c) => c.id), exercicios)
   const [faltas] = useFaltasFitness(caes ?? [])
+  const [montar, setMontar] = useState(false)
 
   useEffect(() => {
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('data', hoje).eq('categoria', 'treino').then(({ data }) => setDeHoje((data as SessaoFitness[]) ?? []))
@@ -47,6 +49,7 @@ export default function Fitness() {
       ) : (
         <>
         <FiltroCaes caes={caes} atual={filtro} aoMudar={setFiltro} cor="fitness" />
+        {exercicios && exercicios.length > 0 && <button type="button" className="botao-nao-sei" onClick={() => setMontar(true)}>🤔 Não sei o que fazer<small>Sugere um treino e o que preparar</small></button>}
         <div className="grelha-caes">
           {caes.filter((c) => !filtro || c.id === filtro).map((c) => {
             const hojeCao = deHoje.filter((f) => f.cao_id === c.id && f.estado !== 'cancelado')
@@ -70,6 +73,7 @@ export default function Fitness() {
             )
           })}
         </div>
+        {montar && exercicios && <MontarTreino caes={caes} primeiro={filtro || null} exercicios={exercicios} aoFechar={() => setMontar(false)} />}
         </>
       )}
 
