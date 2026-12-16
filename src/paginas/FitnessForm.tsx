@@ -451,7 +451,7 @@ function EscolherExercicios({ grupos, aoEscolher, aoFechar, escolhidos }: {
           {grupos.length === 0 && <p className="detalhe">Já escolheste todos os exercícios.</p>}
           {grupos.map((g) => (
             <section key={g.titulo}>
-              <h3>{g.letra ? `${g.letra} · ` : ''}{g.titulo}</h3>
+              <h3>{g.titulo}</h3>
               {g.fichas.map((x) => (
                 <button type="button" key={x.id} className="folha-item" onClick={() => aoEscolher(x.id)}>
                   {x.codigo && <span className="ficha-fit-codigo">{x.codigo}</span>}

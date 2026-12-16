@@ -61,10 +61,10 @@ export default function FitnessExercicio() {
           <section className="cartao formulario">
             <label>Nome *
               <input required value={e.nome} onChange={(x) => setE({ ...e, nome: x.target.value })} />
-              <small className="detalhe">Dica: o que fica quieto → o que o cão faz (ex.: Patas de trás quietas → Frente desce)</small>
+              <small className="detalhe">Dica: o que fica fixo → o que o cão faz (ex.: Patas de trás fixas → Frente desce)</small>
             </label>
             <label>Código
-              <input value={e.codigo ?? ''} onChange={(x) => setE({ ...e, codigo: x.target.value })} placeholder="Ex.: F8 (F frente quietas · T trás quietas · P posições · M movimento)" />
+              <input value={e.codigo ?? ''} onChange={(x) => setE({ ...e, codigo: x.target.value })} placeholder="Ex.: F8 (F frente fixa · T trás fixa · P posições · M movimento)" />
             </label>
             {CAMPOS_FICHA.map(([k, nome]) => (
               <label key={k}>{nome}

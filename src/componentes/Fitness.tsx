@@ -67,7 +67,7 @@ export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
   )
 }
 
-/** Nome de uma ficha em duas linhas: o que fica quieto (pequeno, cinzento) e o que o cão faz (negrito). */
+/** Nome de uma ficha em duas linhas: o que fica fixo (pequeno, cinzento) e o que o cão faz (negrito). */
 export function NomeExercicio({ nome, className = '', semAntes = false }: { nome: string; className?: string; semAntes?: boolean }) {
   const { antes: a, acao } = partesNome(nome)
   const antes = semAntes ? null : a
