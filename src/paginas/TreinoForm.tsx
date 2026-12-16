@@ -5,7 +5,9 @@ import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { caminho, pontas, useCaes, useCompetencias } from '../lib/dados'
-import { hojeISO } from '../lib/datas'
+import { hojeISO, somarDias } from '../lib/datas'
+import { gruposAgility } from '../lib/evolucao'
+import { DIAS_FOCO_TREINADOR } from '../lib/foco'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
@@ -81,6 +83,10 @@ export default function TreinoForm() {
   // Descanso forçado (com motivo) ou planeado
   const [forcado, setForcado] = useState(false)
   const [treinadores, setTreinadores] = useState<string[]>([])
+  // Treino com treinador: "o que preciso de treinar mais" (vai para as sugestões do Agility, como depois da prova)
+  const [focoIds, setFocoIds] = useState<string[]>([])
+  const [focoNota, setFocoNota] = useState('')
+  const [focoExiste, setFocoExiste] = useState(false)
   useEffect(() => {
     supabase.from('treinos_agility').select('treinador').not('treinador', 'is', null).limit(1000).then(({ data }) => {
       setTreinadores([...new Set((data ?? []).map((x) => (x.treinador as string | null)?.trim()).filter((n): n is string => Boolean(n)))].sort((a, b) => a.localeCompare(b, 'pt')))
@@ -99,6 +105,10 @@ export default function TreinoForm() {
       setIdsCarregados(vemMudou ? [] : (treino_competencias ?? []).map((c) => c.competencia_id))
     })
     supabase.from('treino_grids').select('exercicio_id, ordem').eq('treino_id', tid).order('ordem').then(({ data }) => setGridIds((data ?? []).map((g) => g.exercicio_id as string)))
+    supabase.from('focos_treino').select('competencia_ids, nota').eq('prova_chave', tid).limit(1).then(({ data }) => {
+      const f = data?.[0] as { competencia_ids: string[]; nota: string | null } | undefined
+      if (f) { setFocoExiste(true); setFocoIds(f.competencia_ids); setFocoNota(f.nota ?? '') }
+    })
     supabase.from('anexos').select('*').eq('treino_agility_id', tid).order('criado_em').then(({ data }) => setAnexos(data ?? []))
   }, [tid, vemFeito, vemMudou])
 
@@ -292,6 +302,19 @@ export default function TreinoForm() {
         if (error) throw error
       }
       }
+      // Treino com treinador: o que saiu para treinar mais (um por cão, ligado ao treino)
+      const nomeTreinador = cat === 'treino' && estado === 'realizado' ? dados.treinador : null
+      if (nomeTreinador && (focoExiste || focoIds.length > 0 || focoNota.trim())) {
+        for (const caoF of paraCaes) {
+          const treinoId = idsPorCao[caoF]
+          const foco = { inicio: t.data, fim: somarDias(t.data, DIAS_FOCO_TREINADOR), competencia_ids: focoIds, nota: focoNota.trim() || null, origem: nomeTreinador }
+          const { data: ja } = await supabase.from('focos_treino').select('id').eq('cao_id', caoF).eq('prova_chave', treinoId).limit(1)
+          const { error } = ja?.[0]
+            ? await supabase.from('focos_treino').update(foco).eq('id', ja[0].id)
+            : await supabase.from('focos_treino').insert({ ...foco, cao_id: caoF, prova_chave: treinoId })
+          if (error) throw error
+        }
+      }
       // Anexos removidos (o ficheiro só sai se mais nenhum treino o usar)
       for (const a of removidos) {
         const { error } = await supabase.from('anexos').delete().eq('id', a.id)
@@ -484,6 +507,20 @@ export default function TreinoForm() {
                 </label>
               )}
             </details>
+          </section>
+        )}
+
+        {t.categoria === 'treino' && t.estado === 'realizado' && (comTreinador ?? Boolean(t.treinador)) && (
+          <section className="cartao formulario foco-treinador">
+            <h2>📝 O que preciso de treinar mais?</h2>
+            <p className="detalhe">Do treino{t.treinador?.trim() ? ` com ${t.treinador.trim()}` : ''}. Aparece nas sugestões do Agility durante {DIAS_FOCO_TREINADOR} dias, como depois de uma prova.</p>
+            <div className="chips">
+              {gruposAgility(competencias).map((x) => (
+                <button key={x.grupo.id} type="button" aria-pressed={focoIds.includes(x.grupo.id)} className={`chip chip-grande ${focoIds.includes(x.grupo.id) ? 'ativo' : ''}`}
+                  onClick={() => setFocoIds(focoIds.includes(x.grupo.id) ? focoIds.filter((i) => i !== x.grupo.id) : [...focoIds, x.grupo.id])}>{x.grupo.nome}</button>
+              ))}
+            </div>
+            <input value={focoNota} onChange={(e) => setFocoNota(e.target.value)} placeholder="Ou escreva (opcional): ex. saídas da passarela para a esquerda" aria-label="O que treinar mais (texto)" />
           </section>
         )}
 

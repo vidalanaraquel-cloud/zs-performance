@@ -1,6 +1,6 @@
 import { caminho } from './dados'
 import type { GrupoAtraso } from './agilityAtraso'
-import type { FocoTreino } from './foco'
+import { textoOrigem, type FocoTreino } from './foco'
 import type { Competencia } from './tipos'
 
 /**
@@ -57,6 +57,12 @@ export function montarSessaoAgility(grupos: GrupoJunto[], focos: (FocoTreino & {
   const doFoco = (g: GrupoAtraso) => Boolean(focoDe(g))
   // Com dois cães, o que um escolheu depois da prova ocupa no máximo metade da sessão (o outro também precisa)
   const maxFoco = varios ? Math.ceil(quantos / 2) : quantos
+  // "🎯 Zybú: escolhido depois da prova" / "📝 do treino com Cesar"
+  const textoFoco = (f: FocoTreino & { cao?: string }, g: GrupoAtraso) => {
+    const id = f.competencia_ids.find((x) => x === g.grupoId || g.alvos!.some((a) => a.id === x))
+    const origem = (id && f.origens?.[id]) || (id && f.origens && id in f.origens ? '' : f.origem)
+    return `${origem ? '📝' : '🎯'} ${f.cao ? `${f.cao}: ` : ''}${textoOrigem(origem)}`
+  }
   const ordem = [
     ...livres.filter(doFoco).slice(0, maxFoco),
     ...livres.filter((g) => g.atrasado).sort((a, b) => peso(b) - peso(a)),
@@ -74,7 +80,7 @@ export function montarSessaoAgility(grupos: GrupoJunto[], focos: (FocoTreino & {
     if (!alvo) continue
     usados.add(g.nome)
     if (foco) nFoco++
-    res.push({ id: alvo.id, grupo: g.nome, texto: alvo.texto === g.nome ? g.nome : `${g.nome} › ${alvo.texto}`, ideia: alvo.ideia, porque: foco ? `🎯 ${focoDe(g)?.cao ? `${focoDe(g)!.cao}: ` : ''}escolhido depois da prova` : textoPorque(g), foco })
+    res.push({ id: alvo.id, grupo: g.nome, texto: alvo.texto === g.nome ? g.nome : `${g.nome} › ${alvo.texto}`, ideia: alvo.ideia, porque: foco ? textoFoco(focoDe(g)!, g) : textoPorque(g), foco })
   }
   // Ordem da sessão: começar pelo mais fácil/aquecimento (técnica), acabar com sequências e motivação
   const fim = ['mini sequencia', 'pista completa', 'motivacao']
