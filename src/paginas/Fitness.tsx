@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { hojeISO, somarDias } from '../lib/datas'
-import type { SessaoFitness } from '../lib/tipos'
+import type { Cao, SessaoFitness } from '../lib/tipos'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoFitness } from '../componentes/Fitness'
 import { IcCalendario, IcDiario, IcMais } from '../componentes/Icones'
@@ -14,15 +14,20 @@ import { QuadroAtraso } from '../componentes/QuadroAtraso'
 import { useExercicios } from '../lib/fitness'
 import { useAtrasoFitness } from '../lib/fitnessAtraso'
 import { MontarTreino } from '../componentes/MontarTreino'
+import { LinkNaoTreinar } from '../componentes/NaoTreinar'
 
 export default function Fitness() {
-  const caes = useCaes(true)
+  const caesBD = useCaes(true)
+  // Cães alterados aqui (ex.: "Não treinar"), por cima dos que vieram da base de dados
+  const [mudados, setMudados] = useState<Record<string, Cao>>({})
+  const caes = caesBD?.map((c) => mudados[c.id] ?? c) ?? null
   const [deHoje, setDeHoje] = useState<SessaoFitness[] | null>(null)
   const [recentes, setRecentes] = useState<SessaoFitness[] | null>(null)
   const hoje = hojeISO()
   const [filtro, setFiltro] = useFiltroCao()
   const exercicios = useExercicios()
-  const atrasos = useAtrasoFitness((caes ?? []).map((c) => c.id), exercicios)
+  const [versao, setVersao] = useState(0)
+  const atrasos = useAtrasoFitness((caes ?? []).map((c) => c.id), exercicios, undefined, versao)
   const [faltas] = useFaltasFitness(caes ?? [])
   const [montar, setMontar] = useState(false)
 
@@ -67,6 +72,7 @@ export default function Fitness() {
                     <Link to={planeadoHoje ? `/fitness/sessao/${planeadoHoje.id}` : `/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>
                     <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
+                  <LinkNaoTreinar cao={c} aoMudar={(novo) => { setMudados({ ...mudados, [novo.id]: novo }); setVersao(versao + 1) }} />
                 </div>
                 <QuadroAtraso atraso={atrasos?.get(c.id)} exercicios={exercicios} />
               </section>

@@ -14,7 +14,7 @@ import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { CaixaTreinoSugerido, ParaPreparar, type SugestaoTreino } from '../componentes/MontarTreino'
-import { exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
+import { exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, zonasBloqueadas, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
 type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaFitness }
 type Linha = LinhaSessao & { chave: string }
@@ -272,6 +272,15 @@ export default function FitnessForm() {
     )
   }
 
+  /** Lembrete discreto quando algum cão do registo não pode treinar uma parte do corpo nesse dia. */
+  function avisoNaoTreinar() {
+    if (!s) return null
+    const linhasAviso = caesSugestao.map((id) => caes?.find((c) => c.id === id)).filter((c) => c !== undefined)
+      .map((c) => ({ c, z: zonasBloqueadas(c, s.data) })).filter((x) => x.z.length)
+    if (!linhasAviso.length) return null
+    return <p className="aviso-nao-treinar">{linhasAviso.map((x) => `🚫 ${x.c.nome}: sem ${x.z.join(', ')}`).join(' · ')}</p>
+  }
+
   /** Ao planear um dia futuro (registo novo, ainda vazio): o treino sugerido para esse dia. */
   function planearSugerido() {
     if (s?.id || !atrasos || !s || estadoEfetivo !== 'planeado' || linhas.length > 0 || s.modelo_id) return null
@@ -366,6 +375,7 @@ export default function FitnessForm() {
                 </button>
               ))}
             </div>
+            {avisoNaoTreinar()}
             {planearSugerido() ?? (!sugestao && sugestoes())}
             {modo === 'programa' && (
               <label>Qual treino?

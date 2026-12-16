@@ -1161,6 +1161,12 @@ a.chip { text-decoration: none; }
 .montar-acoes { flex-direction: column; align-items: stretch; }
 .montar-acoes .botao { width: 100%; justify-content: center; min-height: 48px; }
 
+/* "Não treinar" (indicação do veterinário): discreto no cartão do cão (16/12) */
+.link-nao-treinar { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; color: var(--suave); cursor: pointer; text-align: left; }
+.link-nao-treinar.ativo { color: #b91c1c; font-weight: 600; }
+.nao-treinar { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+.nao-treinar input { min-height: 44px; }
+.aviso-nao-treinar { margin: 0; font-size: 13px; font-weight: 600; color: #b91c1c; }
 /* Agility: treino sugerido ao planear */
 .sugestao-agility { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #f0fdfa; border: 1px dashed var(--agility); margin-bottom: 12px; }
 .sugestao-agility .quadro-atraso-titulo { color: var(--agility-escuro); }

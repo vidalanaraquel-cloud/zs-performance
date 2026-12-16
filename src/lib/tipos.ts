@@ -15,6 +15,10 @@ export type Cao = {
   criado_em: string
   /** X no aviso "sem Fitness" da A Team: data do último Fitness (ou 'nunca') quando a Ana o fechou. */
   aviso_fitness_visto?: string | null
+  /** "Não treinar" (indicação do veterinário): partes do corpo a evitar no Fitness, até esta data (inclusive). */
+  restricao_zonas?: string[] | null
+  restricao_ate?: string | null
+  restricao_motivo?: string | null
 }
 
 export type Competencia = {
