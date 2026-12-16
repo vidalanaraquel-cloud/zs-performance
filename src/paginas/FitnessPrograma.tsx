@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useProgramas } from '../lib/fitness'
+import { nomeExercicioCurto, useProgramas } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcDiario, IcVoltar } from '../componentes/Icones'
 
@@ -31,7 +31,7 @@ export default function FitnessPrograma() {
                         {(m.fitness_modelo_linhas ?? []).map((l) => (
                           <li key={l.id} className={l.aquecimento ? 'aquecimento' : ''}>
                             {l.aquecimento && <span className="detalhe">Aquecimento: </span>}
-                            {l.exercicio_id ? <Link to={`/fitness/exercicio/${l.exercicio_id}`} className="link">{l.nome}</Link> : l.nome}
+                            {l.exercicio_id ? <Link to={`/fitness/exercicio/${l.exercicio_id}`} className="link">{nomeExercicioCurto(l)}</Link> : nomeExercicioCurto(l)}
                           </li>
                         ))}
                       </ul>

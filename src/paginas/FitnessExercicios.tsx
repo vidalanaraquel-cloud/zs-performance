@@ -3,6 +3,7 @@ import { compararPorCodigo, useExercicios, useNiveisExercicios } from '../lib/fi
 import type { ExercicioFitness } from '../lib/tipos'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcMais, IcVoltar } from '../componentes/Icones'
+import { NomeExercicio } from '../componentes/Fitness'
 
 /**
  * Fichas dos exercícios, arrumadas por nível: cada ficha tem à frente o seu código
@@ -58,7 +59,10 @@ export default function FitnessExercicios() {
                       <Link to={`/fitness/exercicio/${e.id}`} className={`cartao ficha-resumo ${e.ativo ? '' : 'inativo'}`}>
                         <span className="ficha-fit-linha">
                           {info && <span className="ficha-fit-codigo">{info.codigo}</span>}
-                          <strong>{e.nome}</strong>
+                          <span className="ficha-fit-nome">
+                            <NomeExercicio nome={e.nome} />
+                            {(e.escolhas ?? []).map((x) => <span key={x.chave} className="ficha-fit-escolha">{x.rotulo}: {x.opcoes.join(' · ')}</span>)}
+                          </span>
                         </span>
                         {outros.length > 0 && <span className="detalhe">Também nos níveis {outros.join(' · ')}</span>}
                       </Link>

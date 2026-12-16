@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { hojeISO, somarDias } from './datas'
 import { diasEntre, ZONAS, zonasDe } from './evolucao'
 import type { ExercicioFitness, ModeloFitness } from './tipos'
+import { nomeExercicioCurto } from './fitness'
 
 /**
  * "Há mais tempo sem treinar" no Fitness: para cada cão, há quantos dias trabalhou
@@ -115,7 +116,7 @@ export function sugerirExercicios(a: AtrasoCao, exercicios: ExercicioFitness[], 
 export function exerciciosEmAtrasoDoModelo(a: AtrasoCao, m: ModeloFitness, exercicios: ExercicioFitness[]): string[] {
   const puxar = zonasAPuxar(a).map((z) => z.nome)
   const zonasEx = new Map(exercicios.map((e) => [e.id, zonasDe(e.o_que_trabalha)]))
-  return (m.fitness_modelo_linhas ?? []).filter((l) => !l.aquecimento && l.exercicio_id && puxar.some((z) => zonasEx.get(l.exercicio_id!)?.includes(z))).map((l) => l.nome)
+  return (m.fitness_modelo_linhas ?? []).filter((l) => !l.aquecimento && l.exercicio_id && puxar.some((z) => zonasEx.get(l.exercicio_id!)?.includes(z))).map((l) => nomeExercicioCurto(l))
 }
 
 /** Treinos do programa sugeridos: os que mais trabalham as partes em atraso, feitos há mais tempo (ou nunca). */

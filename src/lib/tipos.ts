@@ -217,9 +217,18 @@ export type ExercicioFitness = {
   o_que_trabalha: string | null
   ordem: number
   ativo: boolean
+  /** O que se escolhe no treino (ex.: "Patas da frente em": Fixa / Cubo). */
+  escolhas?: EscolhaFitness[] | null
+  /** Ficha que foi juntada a outra (já não aparece nas listas). */
+  juntado_a?: string | null
 }
 
-export type LinhaModelo = { id: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number }
+/** Uma escolha de um exercício: chave "frente", "tras" ou "todas". */
+export type EscolhaFitness = { chave: string; rotulo: string; opcoes: string[] }
+/** O que foi escolhido em cada escolha: { frente: "Inclinada" }. */
+export type Superficies = Record<string, string>
+
+export type LinhaModelo = { id: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number; superficies?: Superficies | null }
 
 /** Um treino de um programa (ex.: Semana 2 · Treino 2.3 · Cardio). */
 export type ModeloFitness = {
@@ -233,7 +242,7 @@ export type ModeloFitness = {
 
 export type ProgramaFitness = { id: string; nome: string; ordem: number; ativo: boolean }
 
-export type LinhaSessao = { id?: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number; repeticoes: number | null; plataforma_ids: string[] }
+export type LinhaSessao = { id?: string; exercicio_id: string | null; nome: string; aquecimento: boolean; ordem: number; repeticoes: number | null; plataforma_ids: string[]; superficies?: Superficies | null }
 
 export type SessaoFitness = {
   id: string

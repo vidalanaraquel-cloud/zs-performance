@@ -1,5 +1,5 @@
 import { nomeCurto, pontas } from '../lib/dados'
-import { limparTitulo } from '../lib/fitness'
+import { limparTitulo, nomeExercicioCurto } from '../lib/fitness'
 import { NOMES_CATEGORIA, NOMES_QUALIFICACAO, type Cao, type Competencia, type Competicao, type SessaoFitness, type Treino } from '../lib/tipos'
 import { Estrelas } from './Treinos'
 import { tituloProva } from './Competicoes'
@@ -46,7 +46,7 @@ export function lerTitulo(s: SessaoFitness): { nivel: number | null; numero: str
   return m ? { nivel: Number(m[1]), numero: `${m[1]}.${m[2]}`, tipo: m[3] ?? null } : { nivel: null, numero: null, tipo: null }
 }
 
-export const exercicios = (s: SessaoFitness) => (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem).map((l) => l.nome)
+export const exercicios = (s: SessaoFitness) => (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem).map((l) => nomeExercicioCurto(l))
 
 /** "Nível 7 · 7.1", "Treino livre" ou o título guardado. */
 export function nomeTreino(s: SessaoFitness): string {

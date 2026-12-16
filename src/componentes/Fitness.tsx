@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
 import { Estrelas, EtiquetaEstado } from './Treinos'
-import { limparTitulo, textoNiveis, useNiveisExercicios } from '../lib/fitness'
+import { limparTitulo, nomeExercicioCurto, partesNome, textoNiveis, useNiveisExercicios } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
 export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false, mostrarTipo = true }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean; mostrarTipo?: boolean }) {
@@ -37,7 +37,7 @@ export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false, 
       </div>
       {s.categoria === 'treino' && linhas.length > 0 && (
         <div className="resumo-rodape">
-          {linhas.map((l, i) => <span key={l.id ?? i} className="chip-mini">{l.nome}{s.estado === 'realizado' && l.repeticoes != null ? ` · ${l.repeticoes}` : ''}</span>)}
+          {linhas.map((l, i) => <span key={l.id ?? i} className="chip-mini">{nomeExercicioCurto(l)}{s.estado === 'realizado' && l.repeticoes != null ? ` · ${l.repeticoes}` : ''}</span>)}
           {s.estado === 'realizado' && s.series ? <span className="detalhe">{s.series} {s.series === 1 ? 'série' : 'séries'}</span> : null}
         </div>
       )}
@@ -57,11 +57,23 @@ export const CAMPOS_FICHA: [keyof ExercicioFitness, string][] = [
 export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
   const niveis = textoNiveis(useNiveisExercicios()?.get(e.id))
   const campos = CAMPOS_FICHA.filter(([k]) => e[k])
-  if (campos.length === 0 && !niveis) return <p className="detalhe">Esta ficha ainda não tem detalhes.</p>
+  if (campos.length === 0 && !niveis && !e.escolhas?.length) return <p className="detalhe">Esta ficha ainda não tem detalhes.</p>
   return (
     <dl className="ficha">
       {niveis && <div><dt>Nível</dt><dd>{niveis}</dd></div>}
       {campos.map(([k, nome]) => (<div key={k}><dt>{nome}</dt><dd>{String(e[k])}</dd></div>))}
+      {(e.escolhas ?? []).map((x) => (<div key={x.chave}><dt>{x.rotulo} (escolhes no treino)</dt><dd>{x.opcoes.join(' · ')}</dd></div>))}
     </dl>
+  )
+}
+
+/** Nome de uma ficha em duas linhas: o que fica quieto (pequeno, cinzento) e o que o cão faz (negrito). */
+export function NomeExercicio({ nome, className = '' }: { nome: string; className?: string }) {
+  const { antes, acao } = partesNome(nome)
+  return (
+    <span className={`nome-ex ${className}`}>
+      {antes && <span className="nome-ex-antes">{antes} →</span>}
+      <strong className="nome-ex-acao">{acao}</strong>
+    </span>
   )
 }

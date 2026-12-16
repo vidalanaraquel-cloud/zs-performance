@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import type { ExercicioFitness, ModeloFitness, Plataforma, ProgramaFitness, SessaoFitness } from './tipos'
+import type { ExercicioFitness, ModeloFitness, Plataforma, ProgramaFitness, SessaoFitness, Superficies } from './tipos'
 
 /** Colunas de uma sessão de fitness com os seus exercícios. */
-export const SELECAO_FITNESS = '*, sessao_fitness_linhas(id, exercicio_id, nome, aquecimento, ordem, repeticoes, plataforma_ids)'
+export const SELECAO_FITNESS = '*, sessao_fitness_linhas(id, exercicio_id, nome, aquecimento, ordem, repeticoes, plataforma_ids, superficies)'
 
 const porOrdem = <T extends { ordem: number }>(a: T, b: T) => a.ordem - b.ordem
 
@@ -15,7 +15,7 @@ export function useProgramas() {
     supabase.from('fitness_programas').select('*').order('ordem').order('criado_em').then(({ data }) => {
       const progs = (data as ProgramaFitness[]) ?? []
       setProgramas(progs)
-      supabase.from('fitness_modelos').select('*, fitness_modelo_linhas(id, exercicio_id, nome, aquecimento, ordem)').order('semana').order('numero').then(({ data: ms }) => {
+      supabase.from('fitness_modelos').select('*, fitness_modelo_linhas(id, exercicio_id, nome, aquecimento, ordem, superficies)').order('semana').order('numero').then(({ data: ms }) => {
         const lista = ((ms as ModeloFitness[]) ?? []).map((m) => ({ ...m, fitness_modelo_linhas: [...(m.fitness_modelo_linhas ?? [])].sort(porOrdem) }))
         const pos = (id: string) => progs.findIndex((p) => p.id === id)
         lista.sort((a, b) => pos(a.programa_id) - pos(b.programa_id) || a.semana - b.semana || a.numero - b.numero)
@@ -29,7 +29,7 @@ export function useProgramas() {
 export function useExercicios() {
   const [lista, setLista] = useState<ExercicioFitness[] | null>(null)
   useEffect(() => {
-    supabase.from('fitness_exercicios').select('*').order('ordem').order('nome').then(({ data }) => setLista((data as ExercicioFitness[]) ?? []))
+    supabase.from('fitness_exercicios').select('*').is('juntado_a', null).order('ordem').order('nome').then(({ data }) => setLista((data as ExercicioFitness[]) ?? []))
   }, [])
   return lista
 }
@@ -121,4 +121,29 @@ export function proximoModelo(modelos: ModeloFitness[], sessoes: Pick<SessaoFitn
 export function treinosFeitos(modelos: ModeloFitness[], sessoes: Pick<SessaoFitness, 'modelo_id' | 'estado' | 'cao_id'>[], caoId: string): number {
   const ids = new Set(modelos.map((m) => m.id))
   return new Set(sessoes.filter((s) => s.cao_id === caoId && s.estado === 'realizado' && s.modelo_id && ids.has(s.modelo_id)).map((s) => s.modelo_id)).size
+}
+
+/**
+ * Os nomes das fichas têm duas partes: o que fica quieto e o que o cão faz,
+ * separadas por "→" (ex.: "Patas de trás quietas → Frente passa de lado…").
+ */
+export function partesNome(nome: string): { antes: string | null; acao: string } {
+  const i = nome.indexOf('→')
+  if (i < 0) return { antes: null, acao: nome.trim() }
+  return { antes: nome.slice(0, i).trim() || null, acao: nome.slice(i + 1).trim() }
+}
+
+/** "Inclinada" ou "frente: Cubo · trás: Fixa" (o que foi escolhido num exercício). */
+export function textoSuperficies(sup?: Superficies | null): string | null {
+  const v = Object.entries(sup ?? {}).filter(([, x]) => x)
+  if (!v.length) return null
+  if (v.length === 1) return v[0][1]
+  const nomes: Record<string, string> = { frente: 'frente', tras: 'trás', todas: '' }
+  return v.map(([k, x]) => (nomes[k] ? `${nomes[k]}: ${x}` : x)).join(' · ')
+}
+
+/** Nome curto de um exercício feito, para listas e resumos: "Frente passa de lado… · Inclinada". */
+export function nomeExercicioCurto(l: { nome: string; superficies?: Superficies | null }): string {
+  const sup = textoSuperficies(l.superficies)
+  return partesNome(l.nome).acao + (sup ? ` · ${sup}` : '')
 }

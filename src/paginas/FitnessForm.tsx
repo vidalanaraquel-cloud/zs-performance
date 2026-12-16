@@ -4,14 +4,14 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { SELECAO_FITNESS, compararPorCodigo, nomeComCodigo, tituloModelo, useExercicios, useNiveisExercicios, usePlataformas, useProgramas, type NiveisExercicios } from '../lib/fitness'
+import { SELECAO_FITNESS, compararPorCodigo, partesNome, tituloModelo, useExercicios, useNiveisExercicios, useProgramas, type NiveisExercicios } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
-import { DetalhesFicha } from '../componentes/Fitness'
+import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { exerciciosEmAtrasoDoModelo, juntarAtrasos, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
@@ -22,7 +22,7 @@ const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 const chave = () => crypto.randomUUID()
 
 function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
-  return (m?.fitness_modelo_linhas ?? []).map((l) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: l.ordem, repeticoes: null, plataforma_ids: [] }))
+  return (m?.fitness_modelo_linhas ?? []).map((l) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: l.ordem, repeticoes: null, plataforma_ids: [], superficies: l.superficies ?? null }))
 }
 
 export default function FitnessForm() {
@@ -33,7 +33,6 @@ export default function FitnessForm() {
   const { programas, modelos } = useProgramas()
   const exercicios = useExercicios()
   const niveisEx = useNiveisExercicios()
-  const plataformas = usePlataformas()
   const hoje = hojeISO()
 
   const [s, setS] = useState<Rascunho | null>(sid ? null : {
@@ -51,9 +50,8 @@ export default function FitnessForm() {
   })
   const [linhas, setLinhas] = useState<Linha[]>([])
   const [fichaAberta, setFichaAberta] = useState<string | null>(null)
-  const [plataformasAbertas, setPlataformasAbertas] = useState<string | null>(null)
+  const [listaAberta, setListaAberta] = useState(false)
   const [modo, setModo] = useState<'programa' | 'livre'>('programa')
-  const [novoExercicio, setNovoExercicio] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
@@ -88,7 +86,7 @@ export default function FitnessForm() {
   }
 
   if (erro && !s) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
-  if (!s || !caes || !modelos || !programas || !exercicios || !plataformas) return <div className="pagina"><Carregando /></div>
+  if (!s || !caes || !modelos || !programas || !exercicios) return <div className="pagina"><Carregando /></div>
 
   const mudar = <K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) => setS({ ...s, [campo]: valor })
   const cao = caes.find((c) => c.id === s.cao_id)
@@ -112,8 +110,8 @@ export default function FitnessForm() {
   function acrescentarExercicio(id: string) {
     const e = exercicios?.find((x) => x.id === id)
     if (!e) return
-    setLinhas([...linhas, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: linhas.length + 1, repeticoes: null, plataforma_ids: [] }])
-    setNovoExercicio('')
+    // Fica na lista aberta (sem voltar ao topo) e o exercício escolhido deixa de aparecer nela
+    setLinhas((atual) => [...atual, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: atual.length + 1, repeticoes: null, plataforma_ids: [], superficies: null }])
   }
   const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
 
@@ -188,7 +186,7 @@ export default function FitnessForm() {
       if (ehTreino && linhas.length) {
         const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(linhas.map((l, i) => ({
           sessao_id: id, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
-          plataforma_ids: l.plataforma_ids,
+          plataforma_ids: l.plataforma_ids, superficies: l.superficies && Object.keys(l.superficies).length ? l.superficies : null,
           repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
         })))
         if (e2) throw e2
@@ -212,8 +210,6 @@ export default function FitnessForm() {
   const titulo = s.categoria === 'descanso' ? 'Fitness: descanso' : s.categoria === 'tecnica' ? 'Fitness: técnica (5 min)'
     : cancelado ? 'Fitness não feito' : realizado ? (s.id ? 'Fitness feito' : 'Registar fitness') : 'Planear fitness'
 
-  // Plataformas: as ativas, mais alguma escondida que já esteja escolhida neste exercício
-  const plataformasVisiveis = (l: Linha) => plataformas.filter((p) => p.ativo || l.plataforma_ids.includes(p.id))
 
   const blocoLinhas = (aquecimento: boolean) => {
     const lista = linhas.filter((l) => l.aquecimento === aquecimento)
@@ -228,9 +224,9 @@ export default function FitnessForm() {
               <div className="linha-fitness-topo">
                 {ficha ? (
                   <button type="button" className="nome-exercicio" aria-expanded={fichaAberta === l.chave} onClick={() => setFichaAberta(fichaAberta === l.chave ? null : l.chave)}>
-                    {l.nome} <span className="ver-ficha">{fichaAberta === l.chave ? 'fechar ficha' : 'ver ficha'}</span>
+                    <NomeExercicio nome={l.nome} /> <span className="ver-ficha">{fichaAberta === l.chave ? 'fechar ficha' : 'ver ficha'}</span>
                   </button>
-                ) : <strong>{l.nome}</strong>}
+                ) : <NomeExercicio nome={l.nome} />}
                 {realizado && (
                   <label className="repeticoes">Repetições
                     <input type="number" inputMode="numeric" min={0} max={999} value={l.repeticoes ?? ''} onChange={(e) => mudarLinha(l.chave, { repeticoes: e.target.value === '' ? null : Number(e.target.value) })} aria-label={`Repetições de ${l.nome}`} />
@@ -238,31 +234,24 @@ export default function FitnessForm() {
                 )}
                 <button type="button" className="botao-icone" aria-label={`Tirar ${l.nome}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><IcLixo tamanho={16} /></button>
               </div>
-              {plataformasVisiveis(l).length > 0 && (() => {
-                const escolhidas = plataformas.filter((p) => l.plataforma_ids.includes(p.id))
-                const aberta = plataformasAbertas === l.chave
-                return (
-                  <div className="escolher-plataformas">
-                    <button type="button" className={`barra-plataformas ${escolhidas.length ? 'com-escolha' : ''}`} aria-expanded={aberta} onClick={() => setPlataformasAbertas(aberta ? null : l.chave)}>
-                      <span>{escolhidas.length ? escolhidas.map((p) => p.nome).join(', ') : 'Plataforma: escolher'}</span>
-                      <span aria-hidden="true">{aberta ? '▴' : '▾'}</span>
-                    </button>
-                    {aberta && (
-                      <div className="chips plataformas" role="group" aria-label={`Plataformas de ${l.nome}`}>
-                        {plataformasVisiveis(l).map((p) => {
-                          const ativa = l.plataforma_ids.includes(p.id)
-                          return (
-                            <button type="button" key={p.id} aria-pressed={ativa} className={`chip chip-plataforma ${ativa ? 'ativo' : ''}`}
-                              onClick={() => mudarLinha(l.chave, { plataforma_ids: ativa ? l.plataforma_ids.filter((x) => x !== p.id) : [...l.plataforma_ids, p.id] })}>{p.nome}</button>
-                          )
-                        })}
-                        <button type="button" className="link link-fitness" onClick={() => setPlataformasAbertas(null)}>Feito</button>
-                        <Link to="/fitness/plataformas" className="link mudar-lista">Mudar a lista</Link>
-                      </div>
-                    )}
+              {(ficha?.escolhas ?? []).map((x) => (
+                <div key={x.chave} className="escolha-superficie">
+                  <span className="escolha-rotulo">{x.rotulo}</span>
+                  <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>
+                    {x.opcoes.map((o) => {
+                      const ativa = l.superficies?.[x.chave] === o
+                      return (
+                        <button type="button" key={o} aria-pressed={ativa} className={`chip chip-superficie ${ativa ? 'ativo' : ''}`}
+                          onClick={() => {
+                            const nova = { ...(l.superficies ?? {}) }
+                            if (ativa) delete nova[x.chave]; else nova[x.chave] = o
+                            mudarLinha(l.chave, { superficies: nova })
+                          }}>{o}</button>
+                      )
+                    })}
                   </div>
-                )
-              })()}
+                </div>
+              ))}
               {ficha && fichaAberta === l.chave && <DetalhesFicha e={ficha} />}
             </div>
           )
@@ -291,7 +280,7 @@ export default function FitnessForm() {
             <div className="chips">
               {exs.map(({ e, zona, dias }) => (
                 <button type="button" key={e.id} className="chip" onClick={() => acrescentarExercicio(e.id)}>
-                  {e.nome}<small>{zona} · {dias === null ? 'nunca feito' : `feito ${textoDias(dias)}`}</small>
+                  {partesNome(e.nome).acao}<small>{zona} · {dias === null ? 'nunca feito' : `feito ${textoDias(dias)}`}</small>
                 </button>
               ))}
             </div>
@@ -370,16 +359,7 @@ export default function FitnessForm() {
                         {blocoLinhas(true)}
             {blocoLinhas(false)}
             {modo === 'livre' && exercicios.length > 0 && (
-              <label>Acrescentar exercício
-                <select value={novoExercicio} onChange={(e) => acrescentarExercicio(e.target.value)}>
-                  <option value="">Escolher…</option>
-                  {gruposPorNivel(exercicios.filter((x) => x.ativo), niveisEx).map(([titulo, lista]) => (
-                    <optgroup key={titulo} label={titulo}>
-                      {lista.map(({ x, outros }) => <option key={x.id} value={x.id}>{nomeComCodigo(x.nome, niveisEx?.get(x.id))}{outros.length ? ` (também ${outros.join(' · ')})` : ''}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-              </label>
+              <button type="button" className="botao botao-secundario acrescentar-exercicio" onClick={() => setListaAberta(true)}>+ Acrescentar exercício</button>
             )}
             {realizado && (
               <>
@@ -434,6 +414,15 @@ export default function FitnessForm() {
           {s.id && <button type="button" className="botao botao-perigo" onClick={apagar}>Apagar</button>}
         </div>
       </form>
+      {listaAberta && (
+        <EscolherExercicios
+          grupos={gruposPorNivel(exercicios.filter((x) => x.ativo && !linhas.some((l) => l.exercicio_id === x.id)), niveisEx)}
+          niveis={niveisEx}
+          aoEscolher={acrescentarExercicio}
+          aoFechar={() => setListaAberta(false)}
+          escolhidos={linhas.filter((l) => !l.aquecimento).length}
+        />
+      )}
       {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} cor="fitness" aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
     </div>
   )
@@ -449,4 +438,42 @@ function gruposPorNivel<T extends { id: string; nome: string }>(lista: T[], nive
   }
   return [...grupos.entries()].sort((a, b) => a[0] - b[0])
     .map(([n, l]) => [n === Infinity ? (grupos.size > 1 ? 'Outros exercícios' : 'Exercícios') : `Nível ${n}`, l])
+}
+
+/**
+ * Lista dos exercícios para acrescentar (por cima do ecrã, feita para o telemóvel):
+ * cada toque acrescenta o exercício, que desaparece da lista; a lista fica onde estava
+ * (não volta ao topo), para escolher vários seguidos. "Feito" fecha.
+ */
+function EscolherExercicios({ grupos, niveis, aoEscolher, aoFechar, escolhidos }: {
+  grupos: [string, { x: { id: string; nome: string }; outros: number[] }[]][]
+  niveis: NiveisExercicios | null
+  aoEscolher: (id: string) => void
+  aoFechar: () => void
+  escolhidos: number
+}) {
+  return (
+    <div className="folha-fundo" onClick={aoFechar}>
+      <div className="folha" role="dialog" aria-label="Acrescentar exercício" onClick={(e) => e.stopPropagation()}>
+        <div className="folha-topo">
+          <strong>Acrescentar exercício</strong>
+          <button type="button" className="botao botao-fitness" onClick={aoFechar}>Feito{escolhidos ? ` (${escolhidos})` : ''}</button>
+        </div>
+        <div className="folha-lista">
+          {grupos.length === 0 && <p className="detalhe">Já escolheste todos os exercícios.</p>}
+          {grupos.map(([titulo, lista]) => (
+            <section key={titulo}>
+              <h3>{titulo}</h3>
+              {lista.map(({ x }) => (
+                <button type="button" key={x.id} className="folha-item" onClick={() => aoEscolher(x.id)}>
+                  {niveis?.get(x.id) && <span className="ficha-fit-codigo">{niveis.get(x.id)!.codigo}</span>}
+                  <NomeExercicio nome={x.nome} />
+                </button>
+              ))}
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
 }
