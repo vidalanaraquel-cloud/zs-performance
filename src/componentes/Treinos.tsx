@@ -98,7 +98,8 @@ export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competen
   const [aCancelar, setACancelar] = useState(false)
   const [aGuardar, setAGuardar] = useState(false)
   const escolhidas = (t.treino_competencias ?? []).map((tc) => tc.competencia_id)
-  const plano = pontas(competencias, escolhidas).map((id) => nomeCaminho(competencias, id))
+  // Só com a lista de escolhas carregada (antes disso os nomes vinham vazios e ficavam linhas em branco)
+  const plano = competencias.length === 0 ? [] : pontas(competencias, escolhidas).map((id) => ({ id, nome: nomeCaminho(competencias, id) })).filter((p) => p.nome)
   const titulo = t.categoria === 'trilho' ? 'Trilho planeado' : 'Treino planeado'
   return (
     <div className="plano-hoje">
@@ -109,7 +110,7 @@ export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competen
       </div>
       {t.categoria === 'trilho'
         ? <span className="detalhe">{t.km != null ? `${String(t.km).replace('.', ',')} km` : 'Trilho'}</span>
-        : plano.length > 0 ? <ol>{plano.map((p) => <li key={p}>{p}</li>)}</ol> : <span className="detalhe">Sem exercícios escolhidos.</span>}
+        : plano.length > 0 ? <ol>{plano.map((p) => <li key={p.id}>{p.nome}</li>)}</ol> : competencias.length === 0 ? null : <span className="detalhe">Sem exercícios escolhidos.</span>}
       {!mudou ? (
         <div className="plano-hoje-botoes">
           <Link to={`/agility/treino/${t.id}?feito=1`} className="botao-sim">✓ Foi isto</Link>
