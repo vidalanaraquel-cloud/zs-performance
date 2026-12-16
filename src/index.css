@@ -1160,3 +1160,9 @@ a.chip { text-decoration: none; }
 .para-preparar ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
 .montar-acoes { flex-direction: column; align-items: stretch; }
 .montar-acoes .botao { width: 100%; justify-content: center; min-height: 48px; }
+
+/* Agility: treino sugerido ao planear */
+.sugestao-agility { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #f0fdfa; border: 1px dashed var(--agility); margin-bottom: 12px; }
+.sugestao-agility .quadro-atraso-titulo { color: var(--agility-escuro); }
+.sugestao-agility .montar-lista li { border-left-color: var(--agility); }
+.sugestao-agility .detalhe { margin: 0; font-size: 13px; }
