@@ -53,7 +53,7 @@ export default function FitnessPrograma() {
             <li key={zona}><strong>{zona}: máx. {LIMITE_ZONA[zona]} dias.</strong> {porque}</li>
           ))}
         </ul>
-        <p className="detalhe">Baseado nas recomendações de condicionamento para cães de desporto (AKC, Fenzi Dog Sports Academy).</p>
+        <p className="detalhe">Baseado no curso Dogs4Motion e nas recomendações de condicionamento para cães de desporto (AKC, Fenzi Dog Sports Academy).</p>
       </section>
     </div>
   )
