@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAtrasoAgility } from '../lib/agilityAtraso'
+import { alturaSaltoJovem, useAtrasoAgility } from '../lib/agilityAtraso'
 import { juntarGruposAgility, montarSessaoAgility, prepararPista, EXERCICIOS_SESSAO } from '../lib/agilitySugestao'
 import { useFocosAtivos } from '../lib/foco'
 import { useGrids } from '../lib/grids'
@@ -30,6 +30,7 @@ export function SugestaoAgility({ caes, competencias, dia, aoUsar }: {
   // Já não há mais ideias: recomeça do princípio
   if (lista.length < quantos && excluir.length) lista = montarSessaoAgility(grupos, focosDosCaes, competencias, quantos, [], varios)
   if (lista.length === 0) return null
+  const alturas = caes.flatMap((c) => { const a = alturaSaltoJovem(c.data_nascimento, dia); return a ? [`${c.nome}: ${a} cm`] : [] })
   const gridsAtraso = grupos.find((g) => g.nome === 'Grids' && g.atrasado)
   return (
     <div className="sugestao-agility">
@@ -44,7 +45,7 @@ export function SugestaoAgility({ caes, competencias, dia, aoUsar }: {
         ))}
       </ol>
       {gridsAtraso && <p className="detalhe">Grids também em atraso{gridsAtraso.sugestoes[0] ? ` (${gridsAtraso.sugestoes[0]})` : ''}: registam-se à parte, em Grids.</p>}
-      <ParaPreparar itens={prepararPista(lista, competencias)} titulo="🧰 Para montar na pista" />
+      <ParaPreparar itens={prepararPista(lista, competencias, alturas)} titulo="🧰 Para montar na pista" />
       <div className="acoes montar-acoes">
         <button type="button" className="botao botao-agility" onClick={() => aoUsar(lista.map((x) => x.id))}>Usar este treino</button>
         <button type="button" className="botao botao-secundario" onClick={() => setExcluir([...excluir, ...lista.map((x) => x.id)])}>🔄 Outras sugestões</button>

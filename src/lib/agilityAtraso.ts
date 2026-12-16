@@ -36,12 +36,12 @@ const PRAZOS: Record<string, [number, number]> = {
 }
 const PRAZO_OUTROS = 21
 /**
- * Cão jovem (menos de 18 meses, ex.: Otto): bases "pouco e muitas vezes" (sessões curtas, 2 a 3 vezes
- * por semana). Pedido da Ana (16/12): slalom todas as semanas, saídas da passarela e confiança no
+ * Cão jovem (menos de 18 meses, ex.: Otto): bases "pouco e muitas vezes" (sessões curtas). Pedido da Ana
+ * (16/12): slalom, passarela e balancé 2 a 3 vezes por semana (no máximo 3 dias sem), saídas da passarela e confiança no
  * balancé frequentes, saltos também; mini sequências mais espaçadas.
  */
 const PRAZOS_JOVEM: Record<string, number> = {
-  'slalom': 5, 'passarela': 5, 'balance': 5, 'salto': 7, 'grids': 7, 'motivacao': 7,
+  'slalom': 3, 'passarela': 3, 'balance': 3, 'salto': 7, 'grids': 7, 'motivacao': 7,
   'softs': 14, 'tunel': 21, 'mini sequencia': 21, 'discriminacao': 30, 'layering': 30, 'pista completa': 45, 'palicada': 10,
 }
 /** Dias a usar a app até um grupo nunca treinado contar como atraso. */
@@ -74,6 +74,16 @@ export function prazoGrupo(nome: string, grau: number, jovem = false): number {
   const p = PRAZOS[normal(nome)]
   if (!p) return PRAZO_OUTROS
   return grau >= 3 ? p[1] : grau === 2 ? Math.round((p[0] + p[1]) / 2) : p[0]
+}
+
+/**
+ * Altura dos saltos de um cão jovem (regra da Ana, 16/12, para o Otto): 15 cm aos 12 meses,
+ * sobe 5 cm a cada 3 meses até 30 cm. null para cães adultos (já saltam à altura da categoria).
+ */
+export function alturaSaltoJovem(nascimento: string | null | undefined, dia = hojeISO()): number | null {
+  const meses = mesesDeIdade(nascimento, dia)
+  if (meses === null || meses >= MESES_JOVEM + 3) return null
+  return Math.min(30, 15 + 5 * Math.max(0, Math.floor((meses - 12) / 3)))
 }
 
 /** Meses de idade (null se não há data de nascimento). */

@@ -83,7 +83,7 @@ export function montarSessaoAgility(grupos: GrupoJunto[], focos: (FocoTreino & {
 }
 
 /** O que montar na pista para os exercícios sugeridos (sem repetir). */
-export function prepararPista(lista: { id: string }[], competencias: Competencia[]): string[] {
+export function prepararPista(lista: { id: string }[], competencias: Competencia[], alturas: string[] = []): string[] {
   const itens: string[] = []
   let saltos = 0
   const juntar = (t: string) => { if (!itens.includes(t)) itens.push(t) }
@@ -110,6 +110,7 @@ export function prepararPista(lista: { id: string }[], competencias: Competencia
     if (tem('pista completa')) juntar('Pista completa montada')
     if (tem('motivacao')) juntar('Brinquedo e prémios')
   }
-  if (saltos) itens.unshift(`${saltos} saltos`)
+  // Cão jovem: a altura dos saltos para o dia (ex.: "Z'Otto: 15 cm")
+  if (saltos) itens.unshift(`${saltos} saltos${alturas.length ? ` (${alturas.join(' · ')})` : ''}`)
   return itens
 }
