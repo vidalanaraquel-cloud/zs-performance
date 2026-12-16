@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
@@ -16,6 +16,7 @@ import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/C
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { SugestaoAgility } from '../componentes/SugestaoAgility'
+import type { SugestaoAgilityEstado } from '../componentes/MontarTreinoAgility'
 import { exerciciosDe, LinhaExercicio, nosDe, novoExercicio, type ExercicioTreino } from '../componentes/Exercicios'
 
 type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaSessao }
@@ -37,6 +38,9 @@ export default function TreinoForm() {
   const { tid } = useParams()
   const [params] = useSearchParams()
   const navegar = useNavigate()
+  const local = useLocation()
+  // Vindo do "Não sei o que fazer": cães e exercícios já escolhidos
+  const sugerida = tid ? undefined : (local.state as { sugestao?: SugestaoAgilityEstado } | null)?.sugestao
   const { utilizador } = useAuth()
   const caes = useCaes()
   const competencias = useCompetencias()
@@ -110,10 +114,17 @@ export default function TreinoForm() {
   const [perguntar, setPerguntar] = useState(false)
   useEffect(() => {
     if (tid || !caes || escolhidos) return
-    const ids = caesIniciais(caes, params.get('cao'))
+    const ids = sugerida?.caes.length ? sugerida.caes : caesIniciais(caes, params.get('cao'))
     setEscolhidos(ids)
     setT((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
-  }, [tid, caes, escolhidos, params])
+  }, [tid, caes, escolhidos, params, sugerida])
+  // Exercícios sugeridos: montados quando a árvore já chegou
+  const [sugeridaPosta, setSugeridaPosta] = useState(false)
+  useEffect(() => {
+    if (!sugerida || sugeridaPosta || competencias.length === 0) return
+    setSugeridaPosta(true)
+    setExs(sugerida.pontas.map((id) => ({ chave: crypto.randomUUID(), caminho: caminho(competencias, id).map((c) => c.id), aberto: false })))
+  }, [sugerida, sugeridaPosta, competencias])
   const mudarEscolhidos = (ids: string[]) => {
     setEscolhidos(ids)
     setT((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))

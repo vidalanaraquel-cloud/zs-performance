@@ -1172,3 +1172,8 @@ a.chip { text-decoration: none; }
 .sugestao-agility .quadro-atraso-titulo { color: var(--agility-escuro); }
 .sugestao-agility .montar-lista li { border-left-color: var(--agility); }
 .sugestao-agility .detalhe { margin: 0; font-size: 13px; }
+.botao-nao-sei-agility { border-color: var(--agility); background: #f0fdfa; color: var(--agility-escuro); }
+.botao-nao-sei-agility:active { background: var(--agility-claro); }
+.folha .sugestao-agility { margin-bottom: 0; }
+.cartao-agility .plano-hoje { margin: 8px 0; }
+.folha-agility .folha-topo strong { color: var(--agility-escuro); }
