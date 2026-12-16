@@ -94,23 +94,34 @@ export function juntarAtrasos(lista: AtrasoCao[]): AtrasoCao | null {
   return { zonas, ultimoExercicio: maisAntigo(lista.map((a) => a.ultimoExercicio)), ultimoModelo: maisAntigo(lista.map((a) => a.ultimoModelo)), superficies, temFitness: lista.some((a) => a.temFitness) }
 }
 
-/** As sessões de Fitness feitas nos últimos 6 meses, dos cães pedidos. */
-export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[] | null) {
+/**
+ * As sessões de Fitness feitas nos últimos 6 meses, dos cães pedidos.
+ * Com "alvo" (um dia futuro, ex.: amanhã): conta como feitos também os treinos já planeados
+ * de hoje até à véspera, e os dias contam até esse dia. Assim, ao planear dias seguidos,
+ * a sugestão de amanhã não repete o que já está planeado para hoje.
+ */
+export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[] | null, alvo?: string) {
   const [sessoes, setSessoes] = useState<Sessao[] | null>(null)
   const hoje = hojeISO()
+  const dia = alvo && alvo > hoje ? alvo : hoje
   const chave = [...caoIds].sort().join(',')
   useEffect(() => {
     if (!chave) { setSessoes([]); return }
     let ativo = true
-    supabase.from('sessoes_fitness').select('cao_id, data, modelo_id, sessao_fitness_linhas(exercicio_id, superficies)')
-      .in('cao_id', chave.split(',')).eq('estado', 'realizado').neq('categoria', 'descanso')
-      .gte('data', somarDias(hoje, -180)).lte('data', hoje)
+    const ate = dia > hoje ? somarDias(dia, -1) : hoje
+    supabase.from('sessoes_fitness').select('cao_id, data, estado, modelo_id, sessao_fitness_linhas(exercicio_id, superficies)')
+      .in('cao_id', chave.split(',')).in('estado', dia > hoje ? ['realizado', 'planeado'] : ['realizado']).neq('categoria', 'descanso')
+      .gte('data', somarDias(hoje, -180)).lte('data', ate)
       .order('data', { ascending: false }).order('criado_em', { ascending: false })
-      .then(({ data }) => { if (ativo) setSessoes((data as Sessao[]) ?? []) })
+      .then(({ data }) => {
+        // Planeados antigos (não feitos) não contam; só os de hoje em diante
+        const lista = ((data as (Sessao & { estado: string })[]) ?? []).filter((s) => s.estado === 'realizado' || s.data >= hoje)
+        if (ativo) setSessoes(lista)
+      })
     return () => { ativo = false }
-  }, [chave, hoje])
+  }, [chave, hoje, dia])
   if (!sessoes || !exercicios) return null
-  return new Map(caoIds.map((id) => [id, calcularAtraso(sessoes, id, exercicios, hoje)]))
+  return new Map(caoIds.map((id) => [id, calcularAtraso(sessoes, id, exercicios, dia)]))
 }
 
 /** As partes do corpo a puxar: as 2 mais atrasadas, só as que passaram o seu limite (ou nunca feitas). */

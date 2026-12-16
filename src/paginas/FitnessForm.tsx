@@ -13,7 +13,7 @@ import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
-import { ParaPreparar, type SugestaoTreino } from '../componentes/MontarTreino'
+import { CaixaTreinoSugerido, ParaPreparar, type SugestaoTreino } from '../componentes/MontarTreino'
 import { exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
 type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaFitness }
@@ -64,7 +64,7 @@ export default function FitnessForm() {
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
   // Sugestões "para não treinar sempre o mesmo": registo novo (cães escolhidos) ou o cão do registo aberto
   const caesSugestao = sid ? (s?.cao_id ? [s.cao_id] : []) : (escolhidos ?? [])
-  const atrasos = useAtrasoFitness(caesSugestao, exercicios)
+  const atrasos = useAtrasoFitness(caesSugestao, exercicios, s?.data)
 
   useEffect(() => {
     if (!sid) return
@@ -272,6 +272,17 @@ export default function FitnessForm() {
     )
   }
 
+  /** Ao planear um dia futuro (registo novo, ainda vazio): o treino sugerido para esse dia. */
+  function planearSugerido() {
+    if (s?.id || !atrasos || !s || estadoEfetivo !== 'planeado' || linhas.length > 0 || s.modelo_id) return null
+    const atraso = juntarAtrasos(caesSugestao.map((id) => atrasos.get(id)).filter((a) => a !== undefined))
+    if (!atraso) return null
+    return <CaixaTreinoSugerido key={s.data + caesSugestao.join()} atraso={atraso} exercicios={exercicios ?? []} dia={s.data} aoUsar={(ls) => {
+      setModo('livre')
+      setLinhas(ls.map((l, i) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: exercicios?.find((e) => e.id === l.exercicio_id)?.nome ?? '', aquecimento: false, ordem: i + 1, repeticoes: null, plataforma_ids: [], superficies: l.superficies })))
+    }} />
+  }
+
   /** Caixa "Para não treinar sempre o mesmo": partes do corpo em atraso e exercícios/treinos sugeridos. */
   function sugestoes() {
     if (!atrasos || !s) return null
@@ -355,7 +366,7 @@ export default function FitnessForm() {
                 </button>
               ))}
             </div>
-            {!sugestao && sugestoes()}
+            {planearSugerido() ?? (!sugestao && sugestoes())}
             {modo === 'programa' && (
               <label>Qual treino?
                 <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>

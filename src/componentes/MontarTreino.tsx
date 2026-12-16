@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { hojeISO, somarDias } from '../lib/datas'
-import { juntarAtrasos, montarTreino, paraPreparar, textoDias, useAtrasoFitness } from '../lib/fitnessAtraso'
+import { juntarAtrasos, montarTreino, paraPreparar, textoDias, useAtrasoFitness, type AtrasoCao, type ExercicioSugerido } from '../lib/fitnessAtraso'
 import type { Cao, ExercicioFitness, Superficies } from '../lib/tipos'
 import { NomeExercicio } from './Fitness'
 
@@ -32,12 +32,14 @@ export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
   const [escolhidos, setEscolhidos] = useState<string[]>(primeiro ? [primeiro] : ativos.map((c) => c.id))
   const [quando, setQuando] = useState<'hoje' | 'amanha'>('hoje')
   const [excluir, setExcluir] = useState<string[]>([])
-  const atrasos = useAtrasoFitness(escolhidos, exercicios)
+  // Para amanhã: conta o que já está feito ou planeado para hoje (não repete as mesmas partes)
+  const atrasos = useAtrasoFitness(escolhidos, exercicios, quando === 'amanha' ? somarDias(hoje, 1) : undefined)
   const atraso = atrasos ? juntarAtrasos(escolhidos.map((id) => atrasos.get(id)).filter((a) => a !== undefined)) : null
   const ativas = exercicios.filter((e) => e.ativo)
-  let treino = atraso ? montarTreino(atraso, ativas, hoje, excluir) : []
+  const dia = quando === 'amanha' ? somarDias(hoje, 1) : hoje
+  let treino = atraso ? montarTreino(atraso, ativas, dia, excluir) : []
   // Já não há exercícios novos para propor: recomeça do princípio
-  if (atraso && treino.length < 3 && excluir.length) treino = montarTreino(atraso, ativas, hoje)
+  if (atraso && treino.length < 3 && excluir.length) treino = montarTreino(atraso, ativas, dia)
   const preparar = paraPreparar(treino.map((x) => ({ e: x.e, superficies: x.superficies })))
 
   function mudarCao(id: string) {
@@ -69,7 +71,7 @@ export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
           )}
           <div className="segmentos" role="radiogroup" aria-label="Para quando">
             {(['hoje', 'amanha'] as const).map((q) => (
-              <button type="button" key={q} role="radio" aria-checked={quando === q} className={`catf-treino ${quando === q ? 'ativo' : ''}`} onClick={() => setQuando(q)}>
+              <button type="button" key={q} role="radio" aria-checked={quando === q} className={`catf-treino ${quando === q ? 'ativo' : ''}`} onClick={() => { setQuando(q); setExcluir([]) }}>
                 {q === 'hoje' ? 'Hoje' : 'Amanhã'}
               </button>
             ))}
@@ -77,18 +79,7 @@ export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
 
           {!atraso ? <p className="detalhe">A preparar…</p> : treino.length === 0 ? <p className="detalhe">Ainda não há fichas com "O que trabalha" preenchido.</p> : (
             <>
-              <ol className="montar-lista">
-                {treino.map((x) => (
-                  <li key={x.e.id}>
-                    <div className="montar-nome">{x.e.codigo && <span className="ficha-fit-codigo">{x.e.codigo}</span>}<NomeExercicio nome={x.e.nome} /></div>
-                    {fraseCurta(x.e.descricao) && <p className="montar-desc">{fraseCurta(x.e.descricao)}</p>}
-                    {(x.e.escolhas ?? []).filter((c) => x.superficies?.[c.chave]).map((c) => (
-                      <p key={c.chave} className="montar-sup">{c.rotulo}: <strong>{x.superficies![c.chave]}</strong></p>
-                    ))}
-                    <small className="montar-porque">{x.zona} · {x.dias === null ? 'nunca feito' : `feito ${textoDias(x.dias)}`}</small>
-                  </li>
-                ))}
-              </ol>
+              <ListaSugerida treino={treino} />
               <ParaPreparar itens={preparar} />
               <div className="acoes montar-acoes">
                 <button type="button" className="botao botao-fitness" onClick={usar}>{quando === 'hoje' ? 'Fazer este treino' : 'Planear para amanhã'}</button>
@@ -110,6 +101,53 @@ export function ParaPreparar({ itens }: { itens: string[] }) {
     <div className="para-preparar">
       <strong>🧰 Para preparar</strong>
       <ul>{itens.map((p) => <li key={p}>{p}</li>)}</ul>
+    </div>
+  )
+}
+
+/** Os exercícios sugeridos, com a frase curta da ficha e as plataformas escolhidas. */
+function ListaSugerida({ treino }: { treino: ExercicioSugerido[] }) {
+  return (
+    <ol className="montar-lista">
+      {treino.map((x) => (
+        <li key={x.e.id}>
+          <div className="montar-nome">{x.e.codigo && <span className="ficha-fit-codigo">{x.e.codigo}</span>}<NomeExercicio nome={x.e.nome} /></div>
+          {fraseCurta(x.e.descricao) && <p className="montar-desc">{fraseCurta(x.e.descricao)}</p>}
+          {(x.e.escolhas ?? []).filter((c) => x.superficies?.[c.chave]).map((c) => (
+            <p key={c.chave} className="montar-sup">{c.rotulo}: <strong>{x.superficies![c.chave]}</strong></p>
+          ))}
+          <small className="montar-porque">{x.zona} · {x.dias === null ? 'nunca feito' : `feito ${textoDias(x.dias)}`}</small>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/**
+ * Ao planear um dia (registo novo, ainda sem exercícios): treino sugerido para esse dia, que já
+ * conta com o que está planeado nos dias antes (pedido da Ana, 16/12: planear a semana e preparar
+ * as plataformas na véspera). "Usar este treino" põe os exercícios no registo.
+ */
+export function CaixaTreinoSugerido({ atraso, exercicios, dia, aoUsar }: {
+  atraso: AtrasoCao
+  exercicios: ExercicioFitness[]
+  dia: string
+  aoUsar: (linhas: SugestaoTreino['linhas']) => void
+}) {
+  const [excluir, setExcluir] = useState<string[]>([])
+  const ativas = exercicios.filter((e) => e.ativo)
+  let treino = montarTreino(atraso, ativas, dia, excluir)
+  if (treino.length < 3 && excluir.length) treino = montarTreino(atraso, ativas, dia)
+  if (treino.length === 0) return null
+  return (
+    <div className="sugestoes-fitness caixa-treino-sugerido">
+      <span className="quadro-atraso-titulo">💡 Treino sugerido para este dia</span>
+      <ListaSugerida treino={treino} />
+      <ParaPreparar itens={paraPreparar(treino.map((x) => ({ e: x.e, superficies: x.superficies })))} />
+      <div className="acoes montar-acoes">
+        <button type="button" className="botao botao-fitness" onClick={() => aoUsar(treino.map((x) => ({ exercicio_id: x.e.id, superficies: x.superficies })))}>Usar este treino</button>
+        <button type="button" className="botao botao-secundario" onClick={() => setExcluir([...excluir, ...treino.map((x) => x.e.id)])}>🔄 Outras sugestões</button>
+      </div>
     </div>
   )
 }
