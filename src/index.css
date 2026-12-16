@@ -1137,3 +1137,6 @@ a.chip { text-decoration: none; }
 .filtro-nivel > span { font-size: 14px; font-weight: 700; color: var(--fitness-escuro); margin-right: 2px; }
 .filtro-nivel button { min-width: 34px; min-height: 38px; padding: 0 7px; border-radius: 999px; border: 2px solid var(--fitness); background: #fff; color: var(--fitness-escuro); font-weight: 700; font-size: 15px; cursor: pointer; }
 .filtro-nivel button.ativo { background: var(--fitness); color: #fff; }
+.info-limites { margin-top: 18px; border-top: 4px solid var(--fitness); }
+.info-limites h3 { margin: 0 0 6px; color: var(--fitness-escuro); font-size: 17px; }
+.info-limites ul { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; }
