@@ -1133,3 +1133,7 @@ a.chip { text-decoration: none; }
 .nome-exercicio .nome-ex { flex: 1; }
 .fichas-fit-niveis .grupo-atalho { width: auto; flex: 1 1 auto; padding: 0 12px; font-size: 15px; white-space: nowrap; }
 .fichas-fit-niveis:has(.grupo-atalho) { display: grid; grid-template-columns: 1fr 1fr; }
+.filtro-nivel { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px; }
+.filtro-nivel > span { font-size: 14px; font-weight: 700; color: var(--fitness-escuro); margin-right: 2px; }
+.filtro-nivel button { min-width: 34px; min-height: 38px; padding: 0 7px; border-radius: 999px; border: 2px solid var(--fitness); background: #fff; color: var(--fitness-escuro); font-weight: 700; font-size: 15px; cursor: pointer; }
+.filtro-nivel button.ativo { background: var(--fitness); color: #fff; }
