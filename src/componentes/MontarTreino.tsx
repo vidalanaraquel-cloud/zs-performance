@@ -95,11 +95,11 @@ export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
 }
 
 /** Caixa "Para preparar" no registo (ex.: treino planeado para amanhã). */
-export function ParaPreparar({ itens }: { itens: string[] }) {
+export function ParaPreparar({ itens, titulo = '🧰 Para preparar' }: { itens: string[]; titulo?: string }) {
   if (!itens.length) return null
   return (
     <div className="para-preparar">
-      <strong>🧰 Para preparar</strong>
+      <strong>{titulo}</strong>
       <ul>{itens.map((p) => <li key={p}>{p}</li>)}</ul>
     </div>
   )

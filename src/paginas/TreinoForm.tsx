@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
-import { pontas, useCaes, useCompetencias } from '../lib/dados'
+import { caminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO } from '../lib/datas'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -15,6 +15,7 @@ import { FichaGrid } from '../componentes/Grids'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
+import { SugestaoAgility } from '../componentes/SugestaoAgility'
 import { exerciciosDe, LinhaExercicio, nosDe, novoExercicio, type ExercicioTreino } from '../componentes/Exercicios'
 
 type Rascunho = Partial<Treino> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaSessao }
@@ -403,6 +404,11 @@ export default function TreinoForm() {
               </>
             )}
           </div>
+          {!t.id && t.estado === 'planeado' && exs.every((x) => x.caminho.length === 0) && (escolhidos?.length ?? 0) > 0 && competencias.length > 0 && (
+            <SugestaoAgility key={t.data + (escolhidos ?? []).join()} caes={(escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined)}
+              competencias={competencias} dia={t.data}
+              aoUsar={(ps) => setExs(ps.map((id) => ({ chave: crypto.randomUUID(), caminho: caminho(competencias, id).map((c) => c.id), aberto: false })))} />
+          )}
           <fieldset>
             <legend>{t.estado === 'realizado' ? 'O que treinou?' : 'O que vai treinar?'}</legend>
             <div className="lista-exercicios">
