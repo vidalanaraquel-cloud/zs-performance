@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { dicaCao, proximoTreino, type GrupoAtraso } from '../lib/agilityAtraso'
 import { textoDias } from '../lib/fitnessAtraso'
-import { nomeFoco, type FocoTreino } from '../lib/foco'
+import { nomeFoco, textoOrigem, type FocoTreino } from '../lib/foco'
 import { dataCurta } from '../lib/datas'
 import type { Competencia } from '../lib/tipos'
 
@@ -19,11 +19,11 @@ export function QuadroAtrasoAgility({ grupos, cao, foco, competencias = [] }: { 
       <span className="quadro-atraso-titulo">Há mais tempo sem treinar</span>
       <span className="quadro-atraso-dica">{dicaCao(cao)}</span>
       {foco ? (
-        // Escolhido pela Ana depois da prova: substitui as sugestões automáticas durante a semana
+        // Escolhido pela Ana depois da prova ou de um treino com treinador: vem antes das sugestões automáticas
         <div className="proximo-treino proximo-treino-foco">
-          <strong>🎯 Para o próximo treino (escolhido depois da prova)</strong>
+          <strong>🎯 Para treinar mais</strong>
           <ul>
-            {foco.competencia_ids.map((id) => <li key={id}><b>{nomeFoco(competencias, id)}</b></li>)}
+            {foco.competencia_ids.map((id) => <li key={id}><b>{nomeFoco(competencias, id)}</b> <small className="detalhe">({textoOrigem(foco.origens?.[id] ?? foco.origem)})</small></li>)}
             {foco.nota?.trim() && <li>{foco.nota}</li>}
           </ul>
           <span className="detalhe">Até {dataCurta(foco.fim).toLowerCase()}</span>

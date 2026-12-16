@@ -11,17 +11,19 @@ import { ParaPreparar } from './MontarTreino'
  * a partir do que cada cão tem mais esquecido (contando com o que já está planeado nos dias antes),
  * do que foi escolhido depois da prova e das regras de idade. "Usar este treino" põe os exercícios no plano.
  */
-export function SugestaoAgility({ caes, competencias, dia, aoUsar }: {
+export function SugestaoAgility({ caes, competencias, dia, aoUsar, titulo = true, rotuloUsar = 'Usar este treino' }: {
   caes: Cao[]
   competencias: Competencia[]
   dia: string
   aoUsar: (pontas: string[]) => void
+  titulo?: boolean
+  rotuloUsar?: string
 }) {
   const grids = useGrids()
   const atrasos = useAtrasoAgility(caes, competencias, grids, dia)
   const focos = useFocosAtivos(caes.map((c) => c.id))
   const [excluir, setExcluir] = useState<string[]>([])
-  if (!atrasos) return null
+  if (!atrasos) return titulo ? null : <p className="detalhe">A preparar…</p>
   const varios = caes.length > 1
   const grupos = juntarGruposAgility(caes.map((c) => ({ cao: c.nome, grupos: atrasos.get(c.id) ?? [] })))
   const quantos = EXERCICIOS_SESSAO
@@ -34,7 +36,7 @@ export function SugestaoAgility({ caes, competencias, dia, aoUsar }: {
   const gridsAtraso = grupos.find((g) => g.nome === 'Grids' && g.atrasado)
   return (
     <div className="sugestao-agility">
-      <span className="quadro-atraso-titulo">💡 Treino sugerido para este dia</span>
+      {titulo && <span className="quadro-atraso-titulo">💡 Treino sugerido para este dia</span>}
       <ol className="montar-lista">
         {lista.map((x) => (
           <li key={x.id}>
@@ -47,7 +49,7 @@ export function SugestaoAgility({ caes, competencias, dia, aoUsar }: {
       {gridsAtraso && <p className="detalhe">Grids também em atraso{gridsAtraso.sugestoes[0] ? ` (${gridsAtraso.sugestoes[0]})` : ''}: registam-se à parte, em Grids.</p>}
       <ParaPreparar itens={prepararPista(lista, competencias, alturas)} titulo="🧰 Para montar na pista" />
       <div className="acoes montar-acoes">
-        <button type="button" className="botao botao-agility" onClick={() => aoUsar(lista.map((x) => x.id))}>Usar este treino</button>
+        <button type="button" className="botao botao-agility" onClick={() => aoUsar(lista.map((x) => x.id))}>{rotuloUsar}</button>
         <button type="button" className="botao botao-secundario" onClick={() => setExcluir([...excluir, ...lista.map((x) => x.id)])}>🔄 Outras sugestões</button>
       </div>
     </div>
