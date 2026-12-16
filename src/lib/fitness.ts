@@ -39,14 +39,14 @@ export function useExercicios() {
  * o código é o primeiro nível em que aparece + a ordem de chegada nesse nível
  * (pela ordem dos treinos X.1, X.2, X.3 e dos exercícios dentro de cada treino).
  */
-export type NiveisExercicios = Map<string, { niveis: number[]; codigo: string }>
+export type NiveisExercicios = Map<string, { niveis: number[]; codigo: string; /** Plataformas usadas em cada nível (ex.: 7 → ["Inclinada", "Cubo"]). */ variantes?: Map<number, string[]> }>
 let niveisCache: Promise<NiveisExercicios> | null = null
 function carregarNiveis(): Promise<NiveisExercicios> {
   niveisCache ??= Promise.resolve(
-    supabase.from('fitness_modelo_linhas').select('exercicio_id, ordem, aquecimento, fitness_modelos(semana, numero)').then(({ data, error }) => {
+    supabase.from('fitness_modelo_linhas').select('exercicio_id, ordem, aquecimento, superficies, fitness_modelos(semana, numero)').then(({ data, error }) => {
       if (error) niveisCache = null
       type M = { semana: number; numero: number }
-      const linhas = ((data ?? []) as { exercicio_id: string | null; ordem: number; aquecimento: boolean; fitness_modelos: M | M[] | null }[])
+      const linhas = ((data ?? []) as { exercicio_id: string | null; ordem: number; aquecimento: boolean; superficies?: Superficies | null; fitness_modelos: M | M[] | null }[])
         .map((l) => ({ ...l, m: Array.isArray(l.fitness_modelos) ? l.fitness_modelos[0] : l.fitness_modelos }))
         .filter((l): l is typeof l & { exercicio_id: string; m: M } => !!l.exercicio_id && !!l.m)
         .sort((x, y) => x.m.semana - y.m.semana || x.m.numero - y.m.numero || Number(y.aquecimento) - Number(x.aquecimento) || x.ordem - y.ordem)
@@ -59,6 +59,13 @@ function carregarNiveis(): Promise<NiveisExercicios> {
           contador.set(l.m.semana, n)
           mapa.set(l.exercicio_id, { niveis: [l.m.semana], codigo: `${l.m.semana}.${n}` })
         } else if (!atual.niveis.includes(l.m.semana)) atual.niveis.push(l.m.semana)
+        const sup = textoSuperficies(l.superficies)
+        if (sup) {
+          const info = mapa.get(l.exercicio_id)!
+          info.variantes ??= new Map()
+          const lista = info.variantes.get(l.m.semana) ?? []
+          if (!lista.includes(sup)) info.variantes.set(l.m.semana, [...lista, sup])
+        }
       }
       return mapa
     }),

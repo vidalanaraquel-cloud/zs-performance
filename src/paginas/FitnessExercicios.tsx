@@ -22,11 +22,16 @@ export default function FitnessExercicios() {
   }
   // Níveis que só repetem exercícios anteriores também aparecem (ex.: Nível 6), com os códigos que repetem
   const repetidos = new Map<number, string[]>()
+  // Exercícios que voltam num nível com outra plataforma (ex.: os vídeos do Nível 7): aparecem como fichas nesse nível
+  const variantesNivel = new Map<number, ExercicioFitness[]>()
   for (const e of [...lista].sort(compararPorCodigo(niveis))) {
     const info = niveis?.get(e.id)
-    for (const n of info?.niveis.slice(1) ?? []) repetidos.set(n, [...(repetidos.get(n) ?? []), info!.codigo])
+    for (const n of info?.niveis.slice(1) ?? []) {
+      if (info?.variantes?.get(n)?.length) variantesNivel.set(n, [...(variantesNivel.get(n) ?? []), e])
+      else repetidos.set(n, [...(repetidos.get(n) ?? []), info!.codigo])
+    }
   }
-  for (const n of repetidos.keys()) if (!grupos.has(n)) grupos.set(n, [])
+  for (const n of [...repetidos.keys(), ...variantesNivel.keys()]) if (!grupos.has(n)) grupos.set(n, [])
   const ordem = [...grupos.keys()].sort((a, b) => (a || 99) - (b || 99))
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -70,6 +75,29 @@ export default function FitnessExercicios() {
                   )
                 })}
               </ul>
+              {variantesNivel.get(n) && (
+                <>
+                  <p className="detalhe fichas-fit-repete">Também no Nível {n}, com outra plataforma:</p>
+                  <ul className="lista-fichas">
+                    {variantesNivel.get(n)!.map((e) => {
+                      const info = niveis?.get(e.id)
+                      return (
+                        <li key={e.id}>
+                          <Link to={`/fitness/exercicio/${e.id}`} className="cartao ficha-resumo ficha-variante">
+                            <span className="ficha-fit-linha">
+                              {info && <span className="ficha-fit-codigo">{info.codigo}</span>}
+                              <span className="ficha-fit-nome">
+                                <NomeExercicio nome={e.nome} />
+                                <span className="ficha-fit-variante">No Nível {n}: {info?.variantes?.get(n)?.join(' ou ')}</span>
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </>
+              )}
             </section>
           ))}
         </>
