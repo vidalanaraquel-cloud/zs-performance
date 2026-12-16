@@ -77,22 +77,6 @@ export function useNiveisExercicios() {
 export const textoNiveis = (info?: { niveis: number[] }) =>
   info?.niveis.length ? `${info.niveis.length === 1 ? 'Nível' : 'Níveis'} ${info.niveis.join(' · ')}` : null
 
-/** "1.3 Senta - Em pé" (o código à frente do nome, quando o exercício está no programa). */
-export const nomeComCodigo = (nome: string, info?: { codigo: string }) => (info ? `${info.codigo} ${nome}` : nome)
-
-/** Ordena exercícios pelo código (1.1, 1.2 … 7.x) e põe os que não estão no programa no fim, por nome. */
-export function compararPorCodigo(mapa: NiveisExercicios | null) {
-  const chave = (id: string) => {
-    const c = mapa?.get(id)?.codigo
-    if (!c) return [Infinity, 0]
-    const [n, i] = c.split('.').map(Number)
-    return [n, i]
-  }
-  return (a: { id: string; nome: string }, b: { id: string; nome: string }) => {
-    const [na, ia] = chave(a.id), [nb, ib] = chave(b.id)
-    return na - nb || ia - ib || a.nome.localeCompare(b.nome, 'pt')
-  }
-}
 
 /** A lista de plataformas do utilizador (ativas e escondidas). */
 export function usePlataformas(versao = 0) {
@@ -146,4 +130,37 @@ export function textoSuperficies(sup?: Superficies | null): string | null {
 export function nomeExercicioCurto(l: { nome: string; superficies?: Superficies | null }): string {
   const sup = textoSuperficies(l.superficies)
   return partesNome(l.nome).acao + (sup ? ` · ${sup}` : '')
+}
+
+/** Grupos das fichas, pelo que fica quieto (a letra do código: F1, T2, P3, M4…). */
+export const GRUPOS_FITNESS: [string, string][] = [
+  ['F', 'Patas da frente quietas'],
+  ['T', 'Patas de trás quietas'],
+  ['P', '4 patas no sítio (posições)'],
+  ['M', 'Em movimento'],
+]
+
+/** Letra e número de um código ("F12" → ["F", 12]); sem código vai para o fim. */
+function partesCodigo(c?: string | null): [number, number] {
+  const m = /^([A-Za-z])(\d+)$/.exec((c ?? '').trim())
+  if (!m) return [GRUPOS_FITNESS.length, 0]
+  const g = GRUPOS_FITNESS.findIndex(([l]) => l === m[1].toUpperCase())
+  return [g < 0 ? GRUPOS_FITNESS.length : g, Number(m[2])]
+}
+
+/** Grupo de uma ficha pela letra do código (ou null se não tem). */
+export const grupoDe = (c?: string | null) => GRUPOS_FITNESS.find(([l]) => l === (c ?? '').trim().charAt(0).toUpperCase())?.[0] ?? null
+
+/** Ordena as fichas pelo código (F1, F2 … T1 … P1 … M1 …); as sem código no fim, por nome. */
+export function compararFichas(a: { nome: string; codigo?: string | null }, b: { nome: string; codigo?: string | null }) {
+  const [ga, na] = partesCodigo(a.codigo), [gb, nb] = partesCodigo(b.codigo)
+  return ga - gb || na - nb || a.nome.localeCompare(b.nome, 'pt')
+}
+
+/** As fichas em grupos (F, T, P, M e "Outros exercícios"), já ordenadas. */
+export function gruposDeFichas<T extends { nome: string; codigo?: string | null }>(lista: T[]): { letra: string; titulo: string; fichas: T[] }[] {
+  const ord = [...lista].sort(compararFichas)
+  const grupos = GRUPOS_FITNESS.map(([letra, titulo]) => ({ letra, titulo, fichas: ord.filter((e) => grupoDe(e.codigo) === letra) }))
+  const outros = ord.filter((e) => !grupoDe(e.codigo))
+  return [...grupos, { letra: '', titulo: 'Outros exercícios', fichas: outros }].filter((g) => g.fichas.length)
 }

@@ -1,33 +1,19 @@
 import { Link } from 'react-router-dom'
-import { compararPorCodigo, useExercicios, useNiveisExercicios } from '../lib/fitness'
-import type { ExercicioFitness } from '../lib/tipos'
+import { gruposDeFichas, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcMais, IcVoltar } from '../componentes/Icones'
 import { NomeExercicio } from '../componentes/Fitness'
 
 /**
- * Fichas dos exercícios, arrumadas por nível: cada ficha tem à frente o seu código
- * (1.1, 1.2 … 7.x = nível onde aparece pela primeira vez) e, se voltar noutros níveis, "também 3 · 5".
- * Atalhos no topo para saltar para cada nível (feito para o telemóvel).
+ * Fichas dos exercícios, arrumadas pelo que fica quieto (pedido da Ana, 16/12):
+ * F patas da frente quietas · T patas de trás quietas · P 4 patas no sítio · M em movimento.
+ * Cada ficha tem o seu código (F1, T2…). Os treinos do programa continuam por nível (1.1 … 7.3).
  */
 export default function FitnessExercicios() {
   const lista = useExercicios()
   const niveis = useNiveisExercicios()
   if (!lista) return <div className="pagina"><Carregando /></div>
-
-  const grupos = new Map<number, ExercicioFitness[]>()
-  for (const e of [...lista].sort(compararPorCodigo(niveis))) {
-    const n = niveis?.get(e.id)?.niveis[0] ?? 0
-    grupos.set(n, [...(grupos.get(n) ?? []), e])
-  }
-  // Níveis que só repetem exercícios anteriores também aparecem (ex.: Nível 6), com os códigos que repetem
-  const repetidos = new Map<number, string[]>()
-  for (const e of [...lista].sort(compararPorCodigo(niveis))) {
-    const info = niveis?.get(e.id)
-    for (const n of info?.niveis.slice(1) ?? []) repetidos.set(n, [...(repetidos.get(n) ?? []), info!.codigo])
-  }
-  for (const n of repetidos.keys()) if (!grupos.has(n)) grupos.set(n, [])
-  const ordem = [...grupos.keys()].sort((a, b) => (a || 99) - (b || 99))
+  const grupos = gruposDeFichas(lista)
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
@@ -39,32 +25,29 @@ export default function FitnessExercicios() {
       </div>
       {lista.length === 0 ? <Vazio titulo="Ainda sem fichas" /> : (
         <>
-          {ordem.length > 1 && (
-            <nav className="fichas-fit-niveis" aria-label="Ir para o nível">
-              {ordem.map((n) => (
-                <button key={n} type="button" className={n ? '' : 'outros'} onClick={() => irPara(`nivel-${n}`)}>{n ? n : 'Outros'}</button>
+          {grupos.length > 1 && (
+            <nav className="fichas-fit-niveis" aria-label="Ir para o grupo">
+              {grupos.map((g) => (
+                <button key={g.letra || 'outros'} type="button" className={g.letra ? '' : 'outros'} onClick={() => irPara(`grupo-${g.letra || 'outros'}`)}>{g.letra || 'Outros'}</button>
               ))}
             </nav>
           )}
-          {ordem.map((n) => (
-            <section key={n} id={`nivel-${n}`} className="fichas-fit-grupo">
-              <h2>{n ? `Nível ${n}` : 'Outros exercícios'}</h2>
-              {repetidos.get(n) && <p className="detalhe fichas-fit-repete">{grupos.get(n)!.length ? 'Também neste nível' : 'Sem exercícios novos. Repete'}: {repetidos.get(n)!.join(' · ')}</p>}
+          {grupos.map((g) => (
+            <section key={g.letra || 'outros'} id={`grupo-${g.letra || 'outros'}`} className="fichas-fit-grupo">
+              <h2>{g.letra ? `${g.letra} · ` : ''}{g.titulo}</h2>
               <ul className="lista-fichas">
-                {grupos.get(n)!.map((e) => {
-                  const info = niveis?.get(e.id)
-                  const outros = info?.niveis.slice(1) ?? []
+                {g.fichas.map((e) => {
+                  const nivs = textoNiveis(niveis?.get(e.id))
                   return (
                     <li key={e.id}>
                       <Link to={`/fitness/exercicio/${e.id}`} className={`cartao ficha-resumo ${e.ativo ? '' : 'inativo'}`}>
                         <span className="ficha-fit-linha">
-                          {info && <span className="ficha-fit-codigo">{info.codigo}</span>}
+                          {e.codigo && <span className="ficha-fit-codigo">{e.codigo}</span>}
                           <span className="ficha-fit-nome">
-                            <NomeExercicio nome={e.nome} />
-                            {(e.escolhas ?? []).map((x) => <span key={x.chave} className="ficha-fit-escolha">{x.rotulo}: {x.opcoes.join(' · ')}</span>)}
+                            <NomeExercicio nome={e.nome} semAntes={!!g.letra} />
+                            {nivs && <span className="detalhe">Programa: {nivs}</span>}
                           </span>
                         </span>
-                        {outros.length > 0 && <span className="detalhe">Também nos níveis {outros.join(' · ')}</span>}
                       </Link>
                     </li>
                   )

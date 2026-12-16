@@ -1119,7 +1119,7 @@ a.chip { text-decoration: none; }
 .folha-lista h3 { color: var(--fitness); font-size: 15px; margin: 14px 4px 6px; }
 .folha-item { width: 100%; display: flex; align-items: baseline; gap: 10px; text-align: left; background: #fff; border: 0; border-left: 4px solid var(--fitness); border-radius: 12px; padding: 12px; margin-bottom: 8px; font: inherit; color: var(--texto); cursor: pointer; box-shadow: var(--sombra); }
 .folha-item:active { background: var(--fitness-claro); }
-.linha-fitness-topo > .nome-exercicio { flex: 1 1 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.linha-fitness-topo > .nome-exercicio { flex: 1 1 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .linha-fitness-topo > .nome-ex { flex: 1 1 100%; }
 .linha-fitness-topo .repeticoes { flex: 1; }
 .linha-fitness .repeticoes { flex-direction: row; align-items: center; }
@@ -1129,3 +1129,5 @@ a.chip { text-decoration: none; }
 .lista-fisio a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--fundo); color: inherit; text-decoration: none; min-height: 44px; }
 .lista-fisio-topo { font-size: 16px; }
 .lista-fisio .detalhe { font-size: 14px; }
+.nome-exercicio .ficha-fit-codigo { margin-top: 2px; }
+.nome-exercicio .nome-ex { flex: 1; }
