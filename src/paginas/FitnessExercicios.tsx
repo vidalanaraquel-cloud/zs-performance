@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gruposDeFichas, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
@@ -6,14 +7,17 @@ import { NomeExercicio } from '../componentes/Fitness'
 
 /**
  * Fichas dos exercícios, arrumadas pelo que fica quieto (pedido da Ana, 16/12):
- * F patas da frente quietas · T patas de trás quietas · P 4 patas no sítio · M em movimento.
+ * F patas da frente fixas · T patas de trás fixas · P posições · M em movimento.
  * Cada ficha tem o seu código (F1, T2…). Os treinos do programa continuam por nível (1.1 … 7.3).
  */
 export default function FitnessExercicios() {
   const lista = useExercicios()
   const niveis = useNiveisExercicios()
+  // Filtro por nível do programa (pedido da Ana): só as fichas que aparecem nesse nível
+  const [nivel, setNivel] = useState<number | null>(null)
   if (!lista) return <div className="pagina"><Carregando /></div>
-  const grupos = gruposDeFichas(lista)
+  const todosNiveis = [...new Set([...(niveis?.values() ?? [])].flatMap((i) => i.niveis))].sort((a, b) => a - b)
+  const grupos = gruposDeFichas(nivel == null ? lista : lista.filter((e) => niveis?.get(e.id)?.niveis.includes(nivel)))
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
@@ -28,13 +32,22 @@ export default function FitnessExercicios() {
           {grupos.length > 1 && (
             <nav className="fichas-fit-niveis" aria-label="Ir para o grupo">
               {grupos.map((g) => (
-                <button key={g.letra || 'outros'} type="button" className={g.letra ? '' : 'outros'} onClick={() => irPara(`grupo-${g.letra || 'outros'}`)}>{g.letra || 'Outros'}</button>
+                <button key={g.letra || 'outros'} type="button" className="grupo-atalho" onClick={() => irPara(`grupo-${g.letra || 'outros'}`)}>{g.curto}</button>
               ))}
             </nav>
           )}
+          {todosNiveis.length > 0 && (
+            <div className="filtro-nivel" role="group" aria-label="Filtrar por nível do programa">
+              <span>Nível</span>
+              <button type="button" aria-pressed={nivel == null} className={nivel == null ? 'ativo' : ''} onClick={() => setNivel(null)}>Todos</button>
+              {todosNiveis.map((n) => (
+                <button type="button" key={n} aria-pressed={nivel === n} className={nivel === n ? 'ativo' : ''} onClick={() => setNivel(nivel === n ? null : n)}>{n}</button>
+              ))}
+            </div>
+          )}
           {grupos.map((g) => (
             <section key={g.letra || 'outros'} id={`grupo-${g.letra || 'outros'}`} className="fichas-fit-grupo">
-              <h2>{g.letra ? `${g.letra} · ` : ''}{g.titulo}</h2>
+              <h2>{g.titulo}</h2>
               <ul className="lista-fichas">
                 {g.fichas.map((e) => {
                   const nivs = textoNiveis(niveis?.get(e.id))

@@ -11,8 +11,27 @@ import { nomeExercicioCurto } from './fitness'
  * o que treinar a seguir, para não treinar sempre o mesmo.
  */
 
-/** A partir de quantos dias uma parte do corpo fica a laranja (em atraso). */
+/** Dias sem fazer um treino do programa a partir dos quais ele é sugerido outra vez. */
 export const DIAS_ATRASO = 7
+
+/**
+ * Máximo de dias sem trabalhar cada parte do corpo, para um cão de agility (16/12, pedido da Ana).
+ * Baseado nas recomendações de condicionamento canino (AKC, Fenzi, artigos de medicina desportiva canina):
+ * core e parte de trás (o "motor" das acelerações, saltos e viragens) 2 a 3 vezes por semana;
+ * parte da frente/ombros (aterragens e travagens) e coordenação/equilíbrio cerca de 2 vezes por semana;
+ * flexibilidade pelo menos 1 vez por semana. Passado o limite, a parte aparece em aviso.
+ */
+export const LIMITE_ZONA: Record<string, number> = {
+  'Core': 4,
+  'Parte traseira': 4,
+  'Parte da frente e ombros': 5,
+  'Coordenação': 5,
+  'Flexibilidade': 7,
+}
+/** A parte do corpo passou o seu limite (ou nunca foi treinada). */
+export const emAtraso = (z: ZonaAtraso) => z.dias === null || z.dias > (LIMITE_ZONA[z.nome] ?? 7)
+/** Quantos dias passou do limite (para ordenar: a mais atrasada primeiro). */
+const excesso = (z: ZonaAtraso) => (z.dias === null ? Infinity : z.dias - (LIMITE_ZONA[z.nome] ?? 7))
 
 export type ZonaAtraso = { nome: string; dias: number | null }
 export type AtrasoCao = {
@@ -48,7 +67,7 @@ export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: Exe
   const zonas = ZONAS.map((z) => {
     const d = ultimaZona.get(z.nome)
     return { nome: z.nome, dias: d ? diasEntre(d, hoje) : null }
-  }).sort((a, b) => (b.dias ?? Infinity) - (a.dias ?? Infinity))
+  }).sort((a, b) => excesso(b) - excesso(a))
   return { zonas, ultimoExercicio, ultimoModelo, temFitness }
 }
 
@@ -58,7 +77,7 @@ export function juntarAtrasos(lista: AtrasoCao[]): AtrasoCao | null {
   if (lista.length === 1) return lista[0]
   const mais = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.max(a, b))
   const zonas = lista[0].zonas.map((z) => ({ nome: z.nome, dias: lista.reduce<number | null>((m, a) => mais(m, a.zonas.find((x) => x.nome === z.nome)?.dias ?? null), z.dias) }))
-    .sort((a, b) => (b.dias ?? Infinity) - (a.dias ?? Infinity))
+    .sort((a, b) => excesso(b) - excesso(a))
   const maisAntigo = (mapas: Map<string, string>[]) => {
     const r = new Map<string, string>()
     const ids = new Set(mapas.flatMap((m) => [...m.keys()]))
@@ -88,9 +107,9 @@ export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[
   return new Map(caoIds.map((id) => [id, calcularAtraso(sessoes, id, exercicios, hoje)]))
 }
 
-/** As partes do corpo a puxar: as 2 que estão há mais tempo, desde que estejam em atraso (ou nunca feitas). */
+/** As partes do corpo a puxar: as 2 mais atrasadas, só as que passaram o seu limite (ou nunca feitas). */
 export function zonasAPuxar(a: AtrasoCao): ZonaAtraso[] {
-  return a.zonas.filter((z) => z.dias === null || z.dias >= DIAS_ATRASO).slice(0, 2)
+  return a.zonas.filter(emAtraso).slice(0, 2)
 }
 
 /** Exercícios de uma parte do corpo, os feitos há mais tempo (ou nunca) primeiro. */

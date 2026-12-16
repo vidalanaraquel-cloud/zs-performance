@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { nomeExercicioCurto, useExercicios, useProgramas } from '../lib/fitness'
+import { LIMITE_ZONA } from '../lib/fitnessAtraso'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcDiario, IcVoltar } from '../componentes/Icones'
 
@@ -44,6 +45,25 @@ export default function FitnessPrograma() {
           </section>
         )
       })}
+      <section className="cartao info-limites" aria-label="Informação">
+        <h3>ℹ️ Informação: quanto tempo sem treinar cada parte</h3>
+        <p className="detalhe">Quando um cão passa estes dias sem trabalhar uma parte do corpo, aparece o aviso "Precisa de treinar" na página Fitness.</p>
+        <ul>
+          {LIMITES_INFO.map(([zona, porque]) => (
+            <li key={zona}><strong>{zona}: máx. {LIMITE_ZONA[zona]} dias.</strong> {porque}</li>
+          ))}
+        </ul>
+        <p className="detalhe">Baseado no curso Dogs4Motion e nas recomendações de condicionamento para cães de desporto (AKC, Fenzi Dog Sports Academy).</p>
+      </section>
     </div>
   )
 }
+
+/** O porquê de cada limite (pedido da Ana: "informação" no fim do Programa). */
+const LIMITES_INFO: [string, string][] = [
+  ['Core', 'O ideal é 2 a 3 vezes por semana: segura o corpo em todos os movimentos.'],
+  ['Parte traseira', 'O ideal é 2 a 3 vezes por semana: é o "motor" dos saltos, arranques e viragens.'],
+  ['Parte da frente e ombros', 'Cerca de 2 vezes por semana: aterragens e travagens.'],
+  ['Coordenação', 'Cerca de 2 vezes por semana: equilíbrio e consciência das patas.'],
+  ['Flexibilidade', 'Pelo menos 1 vez por semana.'],
+]

@@ -133,11 +133,11 @@ export function nomeExercicioCurto(l: { nome: string; superficies?: Superficies 
 }
 
 /** Grupos das fichas, pelo que fica quieto (a letra do código: F1, T2, P3, M4…). */
-export const GRUPOS_FITNESS: [string, string][] = [
-  ['F', 'Patas da frente quietas'],
-  ['T', 'Patas de trás quietas'],
-  ['P', '4 patas no sítio (posições)'],
-  ['M', 'Em movimento'],
+export const GRUPOS_FITNESS: [string, string, string][] = [
+  ['F', 'Patas da frente fixas', 'Frente fixa'],
+  ['T', 'Patas de trás fixas', 'Trás fixa'],
+  ['P', 'Posições (4 patas no sítio)', 'Posições'],
+  ['M', 'Em movimento', 'Movimento'],
 ]
 
 /** Letra e número de um código ("F12" → ["F", 12]); sem código vai para o fim. */
@@ -158,9 +158,9 @@ export function compararFichas(a: { nome: string; codigo?: string | null }, b: {
 }
 
 /** As fichas em grupos (F, T, P, M e "Outros exercícios"), já ordenadas. */
-export function gruposDeFichas<T extends { nome: string; codigo?: string | null }>(lista: T[]): { letra: string; titulo: string; fichas: T[] }[] {
+export function gruposDeFichas<T extends { nome: string; codigo?: string | null }>(lista: T[]): { letra: string; titulo: string; curto: string; fichas: T[] }[] {
   const ord = [...lista].sort(compararFichas)
-  const grupos = GRUPOS_FITNESS.map(([letra, titulo]) => ({ letra, titulo, fichas: ord.filter((e) => grupoDe(e.codigo) === letra) }))
+  const grupos = GRUPOS_FITNESS.map(([letra, titulo, curto]) => ({ letra, titulo, curto, fichas: ord.filter((e) => grupoDe(e.codigo) === letra) }))
   const outros = ord.filter((e) => !grupoDe(e.codigo))
-  return [...grupos, { letra: '', titulo: 'Outros exercícios', fichas: outros }].filter((g) => g.fichas.length)
+  return [...grupos, { letra: '', titulo: 'Outros exercícios', curto: 'Outros', fichas: outros }].filter((g) => g.fichas.length)
 }
