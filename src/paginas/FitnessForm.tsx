@@ -4,9 +4,9 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { SELECAO_FITNESS, compararPorCodigo, partesNome, tituloModelo, useExercicios, useNiveisExercicios, useProgramas, type NiveisExercicios } from '../lib/fitness'
+import { SELECAO_FITNESS, gruposDeFichas, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
-import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
+import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { EscolherMotivo } from '../componentes/Motivos'
@@ -32,7 +32,6 @@ export default function FitnessForm() {
   const caes = useCaes()
   const { programas, modelos } = useProgramas()
   const exercicios = useExercicios()
-  const niveisEx = useNiveisExercicios()
   const hoje = hojeISO()
 
   const [s, setS] = useState<Rascunho | null>(sid ? null : {
@@ -224,7 +223,7 @@ export default function FitnessForm() {
               <div className="linha-fitness-topo">
                 {ficha ? (
                   <button type="button" className="nome-exercicio" aria-expanded={fichaAberta === l.chave} onClick={() => setFichaAberta(fichaAberta === l.chave ? null : l.chave)}>
-                    <NomeExercicio nome={l.nome} /> <span className="ver-ficha">{fichaAberta === l.chave ? 'fechar ficha' : 'ver ficha'}</span>
+                    {ficha.codigo && <span className="ficha-fit-codigo">{ficha.codigo}</span>}<NomeExercicio nome={l.nome} /> <span className="ver-ficha">{fichaAberta === l.chave ? 'fechar ficha' : 'ver ficha'}</span>
                   </button>
                 ) : <NomeExercicio nome={l.nome} />}
                 {realizado && (
@@ -419,8 +418,7 @@ export default function FitnessForm() {
       </form>
       {listaAberta && (
         <EscolherExercicios
-          grupos={gruposPorNivel(exercicios.filter((x) => x.ativo && !linhas.some((l) => l.exercicio_id === x.id)), niveisEx)}
-          niveis={niveisEx}
+          grupos={gruposDeFichas(exercicios.filter((x) => x.ativo && !linhas.some((l) => l.exercicio_id === x.id)))}
           aoEscolher={acrescentarExercicio}
           aoFechar={() => setListaAberta(false)}
           escolhidos={linhas.filter((l) => !l.aquecimento).length}
@@ -431,26 +429,13 @@ export default function FitnessForm() {
   )
 }
 
-/** Exercícios agrupados pelo primeiro nível em que aparecem ("Nível 1", "Nível 2"…; os outros no fim), por código. */
-function gruposPorNivel<T extends { id: string; nome: string }>(lista: T[], niveis: NiveisExercicios | null): [string, { x: T; outros: number[] }[]][] {
-  const grupos = new Map<number, { x: T; outros: number[] }[]>()
-  for (const x of [...lista].sort(compararPorCodigo(niveis))) {
-    const ns = niveis?.get(x.id)?.niveis ?? []
-    const n = ns.length ? ns[0] : Infinity
-    grupos.set(n, [...(grupos.get(n) ?? []), { x, outros: ns.slice(1) }])
-  }
-  return [...grupos.entries()].sort((a, b) => a[0] - b[0])
-    .map(([n, l]) => [n === Infinity ? (grupos.size > 1 ? 'Outros exercícios' : 'Exercícios') : `Nível ${n}`, l])
-}
-
 /**
  * Lista dos exercícios para acrescentar (por cima do ecrã, feita para o telemóvel):
  * cada toque acrescenta o exercício, que desaparece da lista; a lista fica onde estava
  * (não volta ao topo), para escolher vários seguidos. "Feito" fecha.
  */
-function EscolherExercicios({ grupos, niveis, aoEscolher, aoFechar, escolhidos }: {
-  grupos: [string, { x: { id: string; nome: string }; outros: number[] }[]][]
-  niveis: NiveisExercicios | null
+function EscolherExercicios({ grupos, aoEscolher, aoFechar, escolhidos }: {
+  grupos: { letra: string; titulo: string; fichas: ExercicioFitness[] }[]
   aoEscolher: (id: string) => void
   aoFechar: () => void
   escolhidos: number
@@ -464,13 +449,13 @@ function EscolherExercicios({ grupos, niveis, aoEscolher, aoFechar, escolhidos }
         </div>
         <div className="folha-lista">
           {grupos.length === 0 && <p className="detalhe">Já escolheste todos os exercícios.</p>}
-          {grupos.map(([titulo, lista]) => (
-            <section key={titulo}>
-              <h3>{titulo}</h3>
-              {lista.map(({ x }) => (
+          {grupos.map((g) => (
+            <section key={g.titulo}>
+              <h3>{g.letra ? `${g.letra} · ` : ''}{g.titulo}</h3>
+              {g.fichas.map((x) => (
                 <button type="button" key={x.id} className="folha-item" onClick={() => aoEscolher(x.id)}>
-                  {niveis?.get(x.id) && <span className="ficha-fit-codigo">{niveis.get(x.id)!.codigo}</span>}
-                  <NomeExercicio nome={x.nome} />
+                  {x.codigo && <span className="ficha-fit-codigo">{x.codigo}</span>}
+                  <NomeExercicio nome={x.nome} semAntes={!!g.letra} />
                 </button>
               ))}
             </section>

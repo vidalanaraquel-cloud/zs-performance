@@ -68,8 +68,9 @@ export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
 }
 
 /** Nome de uma ficha em duas linhas: o que fica quieto (pequeno, cinzento) e o que o cão faz (negrito). */
-export function NomeExercicio({ nome, className = '' }: { nome: string; className?: string }) {
-  const { antes, acao } = partesNome(nome)
+export function NomeExercicio({ nome, className = '', semAntes = false }: { nome: string; className?: string; semAntes?: boolean }) {
+  const { antes: a, acao } = partesNome(nome)
+  const antes = semAntes ? null : a
   return (
     <span className={`nome-ex ${className}`}>
       {antes && <span className="nome-ex-antes">{antes} →</span>}

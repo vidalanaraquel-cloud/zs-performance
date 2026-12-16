@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
-import { nomeExercicioCurto, useProgramas } from '../lib/fitness'
+import { nomeExercicioCurto, useExercicios, useProgramas } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcDiario, IcVoltar } from '../componentes/Icones'
 
 export default function FitnessPrograma() {
   const { programas, modelos } = useProgramas()
+  const codigos = new Map((useExercicios() ?? []).map((e) => [e.id, e.codigo]))
   if (!programas || !modelos) return <div className="pagina"><Carregando /></div>
   return (
     <div className="pagina">
@@ -31,7 +32,7 @@ export default function FitnessPrograma() {
                         {(m.fitness_modelo_linhas ?? []).map((l) => (
                           <li key={l.id} className={l.aquecimento ? 'aquecimento' : ''}>
                             {l.aquecimento && <span className="detalhe">Aquecimento: </span>}
-                            {l.exercicio_id ? <Link to={`/fitness/exercicio/${l.exercicio_id}`} className="link">{nomeExercicioCurto(l)}</Link> : nomeExercicioCurto(l)}
+                            {l.exercicio_id ? <Link to={`/fitness/exercicio/${l.exercicio_id}`} className="link">{codigos.get(l.exercicio_id) ? `${codigos.get(l.exercicio_id)} · ` : ''}{nomeExercicioCurto(l)}</Link> : nomeExercicioCurto(l)}
                           </li>
                         ))}
                       </ul>

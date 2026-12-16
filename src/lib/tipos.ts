@@ -219,6 +219,8 @@ export type ExercicioFitness = {
   ativo: boolean
   /** O que se escolhe no treino (ex.: "Patas da frente em": Fixa / Cubo). */
   escolhas?: EscolhaFitness[] | null
+  /** Código da ficha: grupo (F, T, P, M) + número, ex.: "F2". */
+  codigo?: string | null
   /** Ficha que foi juntada a outra (já não aparece nas listas). */
   juntado_a?: string | null
 }

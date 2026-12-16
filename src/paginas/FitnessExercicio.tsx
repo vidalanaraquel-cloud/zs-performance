@@ -5,9 +5,8 @@ import type { ExercicioFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { CAMPOS_FICHA, DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcEditar, IcVoltar } from '../componentes/Icones'
-import { useNiveisExercicios } from '../lib/fitness'
 
-const VAZIA: ExercicioFitness = { id: '', nome: '', descricao: null, equipamento: null, duracao: null, o_que_procurar: null, o_que_trabalha: null, ordem: 999, ativo: true }
+const VAZIA: ExercicioFitness = { id: '', codigo: null, nome: '', descricao: null, equipamento: null, duracao: null, o_que_procurar: null, o_que_trabalha: null, ordem: 999, ativo: true }
 
 /** Ficha de um exercício: ver e (ao tocar em Editar) mudar. */
 export default function FitnessExercicio() {
@@ -18,7 +17,6 @@ export default function FitnessExercicio() {
   const [editar, setEditar] = useState(nova)
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
-  const codigo = useNiveisExercicios()?.get(id ?? '')?.codigo
 
   useEffect(() => {
     if (nova) return
@@ -36,7 +34,7 @@ export default function FitnessExercicio() {
     if (!e) return
     setAGuardar(true); setErro(null)
     const limpo = (v: unknown) => (typeof v === 'string' ? v.trim() || null : v)
-    const dados = { nome: e.nome.trim(), descricao: limpo(e.descricao), equipamento: limpo(e.equipamento), duracao: limpo(e.duracao), o_que_procurar: limpo(e.o_que_procurar), o_que_trabalha: limpo(e.o_que_trabalha), ativo: e.ativo }
+    const dados = { nome: e.nome.trim(), codigo: limpo(e.codigo), descricao: limpo(e.descricao), equipamento: limpo(e.equipamento), duracao: limpo(e.duracao), o_que_procurar: limpo(e.o_que_procurar), o_que_trabalha: limpo(e.o_que_trabalha), ativo: e.ativo }
     const res = nova
       ? await supabase.from('fitness_exercicios').insert({ ...dados, ordem: 999 }).select('*').single()
       : await supabase.from('fitness_exercicios').update(dados).eq('id', e.id).select('*').single()
@@ -52,7 +50,7 @@ export default function FitnessExercicio() {
       {!editar ? (
         <>
           <div className="cabecalho-pagina">
-            <h1 className="titulo-pagina cor-texto-fitness titulo-ficha">{codigo && <span className="titulo-codigo">{codigo}</span>}<NomeExercicio nome={e.nome} /></h1>
+            <h1 className="titulo-pagina cor-texto-fitness titulo-ficha">{e.codigo && <span className="titulo-codigo">{e.codigo}</span>}<NomeExercicio nome={e.nome} /></h1>
             <button type="button" className="botao botao-secundario" onClick={() => setEditar(true)}><IcEditar tamanho={16} /> Editar</button>
           </div>
           <section className="cartao"><DetalhesFicha e={e} /></section>
@@ -64,6 +62,9 @@ export default function FitnessExercicio() {
             <label>Nome *
               <input required value={e.nome} onChange={(x) => setE({ ...e, nome: x.target.value })} />
               <small className="detalhe">Dica: o que fica quieto → o que o cão faz (ex.: Patas de trás quietas → Frente desce)</small>
+            </label>
+            <label>Código
+              <input value={e.codigo ?? ''} onChange={(x) => setE({ ...e, codigo: x.target.value })} placeholder="Ex.: F8 (F frente quietas · T trás quietas · P posições · M movimento)" />
             </label>
             {CAMPOS_FICHA.map(([k, nome]) => (
               <label key={k}>{nome}
