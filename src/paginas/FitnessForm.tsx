@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
@@ -13,7 +13,8 @@ import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
-import { exerciciosEmAtrasoDoModelo, juntarAtrasos, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
+import { ParaPreparar, type SugestaoTreino } from '../componentes/MontarTreino'
+import { exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
 type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaFitness }
 type Linha = LinhaSessao & { chave: string }
@@ -29,6 +30,9 @@ export default function FitnessForm() {
   const { sid } = useParams()
   const [params] = useSearchParams()
   const navegar = useNavigate()
+  // Treino montado em "Não sei o que fazer": cães e exercícios já escolhidos
+  const local = useLocation()
+  const sugestao = sid ? undefined : (local.state as { sugestao?: SugestaoTreino } | null)?.sugestao
   const caes = useCaes()
   const { programas, modelos } = useProgramas()
   const exercicios = useExercicios()
@@ -47,10 +51,10 @@ export default function FitnessForm() {
     categoria: 'treino',
     modelo_id: null,
   })
-  const [linhas, setLinhas] = useState<Linha[]>([])
+  const [linhas, setLinhas] = useState<Linha[]>(() => (sugestao?.linhas ?? []).map((l, i) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: '', aquecimento: false, ordem: i + 1, repeticoes: null, plataforma_ids: [], superficies: l.superficies })))
   const [fichaAberta, setFichaAberta] = useState<string | null>(null)
   const [listaAberta, setListaAberta] = useState(false)
-  const [modo, setModo] = useState<'programa' | 'livre'>('programa')
+  const [modo, setModo] = useState<'programa' | 'livre'>(sugestao ? 'livre' : 'programa')
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
@@ -73,12 +77,18 @@ export default function FitnessForm() {
     })
   }, [sid])
 
+  // Linhas vindas da sugestão: o nome vem da ficha quando as fichas chegam
+  useEffect(() => {
+    if (!exercicios || !linhas.some((l) => !l.nome)) return
+    setLinhas((atual) => atual.map((l) => (l.nome ? l : { ...l, nome: exercicios.find((e) => e.id === l.exercicio_id)?.nome ?? '' })))
+  }, [exercicios, linhas])
+
   useEffect(() => {
     if (sid || !caes || escolhidos) return
-    const ids = caesIniciais(caes, params.get('cao'))
+    const ids = sugestao?.caes.length ? sugestao.caes : caesIniciais(caes, params.get('cao'))
     setEscolhidos(ids)
     setS((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
-  }, [sid, caes, escolhidos, params])
+  }, [sid, caes, escolhidos, params, sugestao])
   const mudarEscolhidos = (ids: string[]) => {
     setEscolhidos(ids)
     setS((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
@@ -345,7 +355,7 @@ export default function FitnessForm() {
                 </button>
               ))}
             </div>
-            {sugestoes()}
+            {!sugestao && sugestoes()}
             {modo === 'programa' && (
               <label>Qual treino?
                 <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>
@@ -360,6 +370,7 @@ export default function FitnessForm() {
             )}
                         {blocoLinhas(true)}
             {blocoLinhas(false)}
+            {!realizado && <ParaPreparar itens={paraPreparar(linhas.map((l) => ({ e: exercicios.find((x) => x.id === l.exercicio_id), superficies: l.superficies })))} />}
             {modo === 'livre' && exercicios.length > 0 && (
               <button type="button" className="botao botao-secundario acrescentar-exercicio" onClick={() => setListaAberta(true)}>+ Acrescentar exercício</button>
             )}

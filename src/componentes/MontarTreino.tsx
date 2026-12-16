@@ -1,0 +1,115 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { hojeISO, somarDias } from '../lib/datas'
+import { juntarAtrasos, montarTreino, paraPreparar, textoDias, useAtrasoFitness } from '../lib/fitnessAtraso'
+import type { Cao, ExercicioFitness, Superficies } from '../lib/tipos'
+import { NomeExercicio } from './Fitness'
+
+/** O que o botão "Usar este treino" passa ao registo: cães e exercícios já com as plataformas. */
+export type SugestaoTreino = { caes: string[]; linhas: { exercicio_id: string; superficies: Superficies | null }[] }
+
+/** Primeira frase da descrição da ficha (para saber logo o que é, sem abrir a ficha). */
+const fraseCurta = (t: string | null) => {
+  const l = (t ?? '').split('\n')[0].trim()
+  const i = l.search(/[.!?](\s|$)/)
+  return i > 0 ? l.slice(0, i + 1) : l
+}
+
+/**
+ * "Não sei o que fazer" (pedido da Ana, 16/12): monta um treino de 4 exercícios equilibrado,
+ * a começar pelas partes do corpo que precisam de treino, já com as plataformas escolhidas e a
+ * lista do que preparar. Pode ser para hoje ou para amanhã (prepara na véspera, no dia é só treinar).
+ */
+export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
+  caes: Cao[]
+  primeiro: string | null
+  exercicios: ExercicioFitness[]
+  aoFechar: () => void
+}) {
+  const navegar = useNavigate()
+  const hoje = hojeISO()
+  const ativos = caes.filter((c) => c.ativo)
+  const [escolhidos, setEscolhidos] = useState<string[]>(primeiro ? [primeiro] : ativos.map((c) => c.id))
+  const [quando, setQuando] = useState<'hoje' | 'amanha'>('hoje')
+  const [excluir, setExcluir] = useState<string[]>([])
+  const atrasos = useAtrasoFitness(escolhidos, exercicios)
+  const atraso = atrasos ? juntarAtrasos(escolhidos.map((id) => atrasos.get(id)).filter((a) => a !== undefined)) : null
+  const ativas = exercicios.filter((e) => e.ativo)
+  let treino = atraso ? montarTreino(atraso, ativas, hoje, excluir) : []
+  // Já não há exercícios novos para propor: recomeça do princípio
+  if (atraso && treino.length < 3 && excluir.length) treino = montarTreino(atraso, ativas, hoje)
+  const preparar = paraPreparar(treino.map((x) => ({ e: x.e, superficies: x.superficies })))
+
+  function mudarCao(id: string) {
+    const novo = escolhidos.includes(id) ? escolhidos.filter((x) => x !== id) : ativos.map((c) => c.id).filter((x) => x === id || escolhidos.includes(x))
+    if (novo.length) { setEscolhidos(novo); setExcluir([]) }
+  }
+
+  function usar() {
+    const data = quando === 'hoje' ? hoje : somarDias(hoje, 1)
+    const estado = quando === 'hoje' ? 'realizado' : 'planeado'
+    const sugestao: SugestaoTreino = { caes: escolhidos, linhas: treino.map((x) => ({ exercicio_id: x.e.id, superficies: x.superficies })) }
+    navegar(`/fitness/sessao/nova?cao=${escolhidos[0]}&data=${data}&estado=${estado}&sugestao=1`, { state: { sugestao } })
+  }
+
+  return (
+    <div className="folha-fundo" onClick={aoFechar}>
+      <div className="folha" role="dialog" aria-label="Montar um treino" onClick={(e) => e.stopPropagation()}>
+        <div className="folha-topo">
+          <strong>💡 Treino sugerido</strong>
+          <button type="button" className="botao botao-secundario pequeno" onClick={aoFechar}>Fechar</button>
+        </div>
+        <div className="folha-lista montar-treino">
+          {ativos.length > 1 && (
+            <div className="chips" role="group" aria-label="Para que cão">
+              {ativos.map((c) => (
+                <button type="button" key={c.id} aria-pressed={escolhidos.includes(c.id)} className={`chip ${escolhidos.includes(c.id) ? 'ativo' : ''}`} onClick={() => mudarCao(c.id)}>{c.nome}</button>
+              ))}
+            </div>
+          )}
+          <div className="segmentos" role="radiogroup" aria-label="Para quando">
+            {(['hoje', 'amanha'] as const).map((q) => (
+              <button type="button" key={q} role="radio" aria-checked={quando === q} className={`catf-treino ${quando === q ? 'ativo' : ''}`} onClick={() => setQuando(q)}>
+                {q === 'hoje' ? 'Hoje' : 'Amanhã'}
+              </button>
+            ))}
+          </div>
+
+          {!atraso ? <p className="detalhe">A preparar…</p> : treino.length === 0 ? <p className="detalhe">Ainda não há fichas com "O que trabalha" preenchido.</p> : (
+            <>
+              <ol className="montar-lista">
+                {treino.map((x) => (
+                  <li key={x.e.id}>
+                    <div className="montar-nome">{x.e.codigo && <span className="ficha-fit-codigo">{x.e.codigo}</span>}<NomeExercicio nome={x.e.nome} /></div>
+                    {fraseCurta(x.e.descricao) && <p className="montar-desc">{fraseCurta(x.e.descricao)}</p>}
+                    {(x.e.escolhas ?? []).filter((c) => x.superficies?.[c.chave]).map((c) => (
+                      <p key={c.chave} className="montar-sup">{c.rotulo}: <strong>{x.superficies![c.chave]}</strong></p>
+                    ))}
+                    <small className="montar-porque">{x.zona} · {x.dias === null ? 'nunca feito' : `feito ${textoDias(x.dias)}`}</small>
+                  </li>
+                ))}
+              </ol>
+              <ParaPreparar itens={preparar} />
+              <div className="acoes montar-acoes">
+                <button type="button" className="botao botao-fitness" onClick={usar}>{quando === 'hoje' ? 'Fazer este treino' : 'Planear para amanhã'}</button>
+                <button type="button" className="botao botao-secundario" onClick={() => setExcluir([...excluir, ...treino.map((x) => x.e.id)])}>🔄 Outras sugestões</button>
+              </div>
+              <p className="detalhe">No registo ainda pode trocar plataformas, tirar ou acrescentar exercícios.</p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Caixa "Para preparar" no registo (ex.: treino planeado para amanhã). */
+export function ParaPreparar({ itens }: { itens: string[] }) {
+  if (!itens.length) return null
+  return (
+    <div className="para-preparar">
+      <strong>🧰 Para preparar</strong>
+      <ul>{itens.map((p) => <li key={p}>{p}</li>)}</ul>
+    </div>
+  )
+}

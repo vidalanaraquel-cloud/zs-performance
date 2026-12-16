@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { hojeISO, somarDias } from './datas'
 import { diasEntre, ZONAS, zonasDe } from './evolucao'
-import type { ExercicioFitness, ModeloFitness } from './tipos'
-import { nomeExercicioCurto } from './fitness'
+import type { ExercicioFitness, ModeloFitness, Superficies } from './tipos'
+import { grupoDe, nomeExercicioCurto } from './fitness'
 
 /**
  * "Há mais tempo sem treinar" no Fitness: para cada cão, há quantos dias trabalhou
@@ -41,10 +41,12 @@ export type AtrasoCao = {
   ultimoExercicio: Map<string, string>
   /** Última data de cada treino do programa (id → data). */
   ultimoModelo: Map<string, string>
+  /** Plataformas escolhidas em cada exercício, das mais recentes para as mais antigas (id → lista). */
+  superficies: Map<string, Superficies[]>
   temFitness: boolean
 }
 
-type Linha = { exercicio_id: string | null }
+type Linha = { exercicio_id: string | null; superficies?: Superficies | null }
 type Sessao = { cao_id: string; data: string; modelo_id: string | null; sessao_fitness_linhas: Linha[] | null }
 
 /** Calcula o atraso de um cão a partir das sessões feitas (as mais recentes primeiro). */
@@ -53,6 +55,7 @@ export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: Exe
   const ultimaZona = new Map<string, string>()
   const ultimoExercicio = new Map<string, string>()
   const ultimoModelo = new Map<string, string>()
+  const superficies = new Map<string, Superficies[]>()
   let temFitness = false
   for (const s of sessoes) {
     if (s.cao_id !== caoId) continue
@@ -61,6 +64,7 @@ export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: Exe
     for (const l of s.sessao_fitness_linhas ?? []) {
       if (!l.exercicio_id) continue
       if (!ultimoExercicio.has(l.exercicio_id)) ultimoExercicio.set(l.exercicio_id, s.data)
+      if (l.superficies) superficies.set(l.exercicio_id, [...(superficies.get(l.exercicio_id) ?? []), l.superficies])
       for (const z of zonasEx.get(l.exercicio_id) ?? []) if (!ultimaZona.has(z)) ultimaZona.set(z, s.data)
     }
   }
@@ -68,7 +72,7 @@ export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: Exe
     const d = ultimaZona.get(z.nome)
     return { nome: z.nome, dias: d ? diasEntre(d, hoje) : null }
   }).sort((a, b) => excesso(b) - excesso(a))
-  return { zonas, ultimoExercicio, ultimoModelo, temFitness }
+  return { zonas, ultimoExercicio, ultimoModelo, superficies, temFitness }
 }
 
 /** Junta vários cães (registo para os dois): conta o que está há mais tempo em qualquer um deles. */
@@ -85,7 +89,9 @@ export function juntarAtrasos(lista: AtrasoCao[]): AtrasoCao | null {
     for (const id of ids) if (mapas.every((m) => m.has(id))) r.set(id, mapas.map((m) => m.get(id)!).sort()[0])
     return r
   }
-  return { zonas, ultimoExercicio: maisAntigo(lista.map((a) => a.ultimoExercicio)), ultimoModelo: maisAntigo(lista.map((a) => a.ultimoModelo)), temFitness: lista.some((a) => a.temFitness) }
+  const superficies = new Map<string, Superficies[]>()
+  for (const a of lista) for (const [id, v] of a.superficies) superficies.set(id, [...(superficies.get(id) ?? []), ...v])
+  return { zonas, ultimoExercicio: maisAntigo(lista.map((a) => a.ultimoExercicio)), ultimoModelo: maisAntigo(lista.map((a) => a.ultimoModelo)), superficies, temFitness: lista.some((a) => a.temFitness) }
 }
 
 /** As sessões de Fitness feitas nos últimos 6 meses, dos cães pedidos. */
@@ -96,7 +102,7 @@ export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[
   useEffect(() => {
     if (!chave) { setSessoes([]); return }
     let ativo = true
-    supabase.from('sessoes_fitness').select('cao_id, data, modelo_id, sessao_fitness_linhas(exercicio_id)')
+    supabase.from('sessoes_fitness').select('cao_id, data, modelo_id, sessao_fitness_linhas(exercicio_id, superficies)')
       .in('cao_id', chave.split(',')).eq('estado', 'realizado').neq('categoria', 'descanso')
       .gte('data', somarDias(hoje, -180)).lte('data', hoje)
       .order('data', { ascending: false }).order('criado_em', { ascending: false })
@@ -154,3 +160,83 @@ export function sugerirModelos(a: AtrasoCao, modelos: ModeloFitness[], exercicio
 
 /** "há 9 dias", "ainda não" */
 export const textoDias = (dias: number | null) => (dias === null ? 'ainda não treinou' : dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`)
+
+/** Opções que não são material a preparar (o cão fica no chão, ou é o que fez e não onde). */
+const SEM_PREPARAR = ['Chão', 'No chão', 'Sem varas']
+
+/**
+ * Plataformas sugeridas para um exercício: em cada escolha, a opção usada há mais tempo
+ * (as nunca usadas primeiro), para variar. Nas escolhas de vários (ex.: o que fez na prancha), 2 opções.
+ */
+export function sugerirSuperficies(e: ExercicioFitness, historico: Superficies[]): Superficies | null {
+  const r: Superficies = {}
+  for (const x of e.escolhas ?? []) {
+    // Posição da última vez que cada opção foi usada (0 = a mais recente); nunca usada = fica à frente
+    const ultima = (o: string) => {
+      const i = historico.findIndex((h) => (h[x.chave] ?? '').split(' + ').includes(o))
+      return i < 0 ? Infinity : i
+    }
+    // Empate (ex.: nunca usadas): "Chão" fica para o fim, para o exercício ter mesmo plataforma
+    const chao = (o: string) => (SEM_PREPARAR.includes(o) ? 1 : 0)
+    const ordem = [...x.opcoes].sort((a, b) => ultima(b) - ultima(a) || chao(a) - chao(b))
+    r[x.chave] = x.multipla ? x.opcoes.filter((o) => ordem.slice(0, 2).includes(o)).join(' + ') : ordem[0]
+  }
+  return Object.keys(r).length ? r : null
+}
+
+export type ExercicioSugerido = { e: ExercicioFitness; zona: string; dias: number | null; superficies: Superficies | null }
+
+/**
+ * "Não sei o que fazer": monta um treino de n exercícios. Vai pelas partes do corpo da mais
+ * atrasada para a mais recente (as que passaram o limite primeiro), um exercício de cada,
+ * para ficar equilibrado; no máximo 2 do mesmo grupo (F, T, P, M). "excluir" serve para
+ * pedir outras sugestões.
+ */
+export function montarTreino(a: AtrasoCao, exercicios: ExercicioFitness[], hoje: string, excluir: string[] = [], n = 4): ExercicioSugerido[] {
+  const r: ExercicioSugerido[] = []
+  const porGrupo = (l: string | null) => r.filter((x) => grupoDe(x.e.codigo) === l).length
+  for (let volta = 0; volta < 3 && r.length < n; volta++) {
+    for (const z of a.zonas) {
+      if (r.length >= n) break
+      const usados = r.map((x) => x.e.id)
+      const cand = exerciciosDaZona(a, exercicios, z.nome, hoje, [...excluir, ...usados]).find((x) => porGrupo(grupoDe(x.e.codigo)) < 2)
+      if (cand) r.push({ ...cand, superficies: sugerirSuperficies(cand.e, a.superficies.get(cand.e.id) ?? []) })
+    }
+  }
+  return r
+}
+
+/** Nomes do material para a lista "Para preparar". */
+const MATERIAL: Record<string, string> = {
+  'Fixa': 'Plataforma fixa', 'Instável': 'Instável (4 bolas)', 'Almofada': 'Almofada', 'Redonda': 'Redonda (40 cm)',
+  'Inclinada': 'Plataforma inclinada', 'Cubo': 'Cubo', 'Alta': 'Cubo', 'Com varas': 'Varas',
+}
+
+/**
+ * O que preparar antes do treino (plataformas e material), sem repetir. Quando um exercício
+ * precisa de 2 iguais ao mesmo tempo (ex.: frente e trás em plataforma fixa), diz "2×".
+ */
+export function paraPreparar(linhas: { e: ExercicioFitness | undefined; superficies?: Superficies | null }[]): string[] {
+  const total = new Map<string, number>()
+  for (const { e, superficies } of linhas) {
+    if (!e) continue
+    const aqui = new Map<string, number>()
+    const juntar = (x: string, n = 1) => { if (x) aqui.set(x, (aqui.get(x) ?? 0) + n) }
+    if (!e.escolhas?.length) {
+      // Sem escolhas: o material da ficha, até ao primeiro ponto (ex.: "10 pinos")
+      const m = (e.equipamento ?? '').split('.')[0].trim()
+      if (m && !/^ch[ãa]o\b/i.test(m)) juntar(m)
+    }
+    for (const x of e.escolhas ?? []) {
+      if (x.multipla) continue
+      const v = superficies?.[x.chave]
+      if (!v || SEM_PREPARAR.includes(v)) continue
+      if (x.chave === 'prancha') { juntar('Prancha'); if (v === 'Inclinada') juntar('Cubo'); if (v === 'Instável') juntar('Almofada'); continue }
+      // "Patas de trás para": passam de uma plataforma para outra, são 2
+      juntar(MATERIAL[v] ?? v, / para$/.test(x.rotulo) ? 2 : 1)
+    }
+    if (superficies?.exercicio?.includes('Por cima de varas')) juntar('Varas')
+    for (const [k, n] of aqui) total.set(k, Math.max(total.get(k) ?? 0, n))
+  }
+  return [...total].map(([k, n]) => (n > 1 ? `${n}× ${k}` : k))
+}
