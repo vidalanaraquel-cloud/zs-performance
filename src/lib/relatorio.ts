@@ -4,7 +4,7 @@ import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
 import { supabase } from './supabase'
 import { SELECAO_TREINO, nomeCurto, pontas } from './dados'
-import { SELECAO_FITNESS, limparTitulo } from './fitness'
+import { SELECAO_FITNESS, limparTitulo, nomeExercicioCurto } from './fitness'
 import { formatarData, hojeISO } from './datas'
 import { resumoDescanso, type DiaEsforco } from './descanso'
 import { textoMotivo } from './motivos'
@@ -210,7 +210,7 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
       else {
         const linhas = l.map((x) => {
           const ex = [...(x.sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).filter((e) => !e.aquecimento)
-            .map((e) => `${e.nome}${e.repeticoes ? ` x${e.repeticoes}` : ''}`).join(', ')
+            .map((e) => `${nomeExercicioCurto(e)}${e.repeticoes ? ` x${e.repeticoes}` : ''}`).join(', ')
           const nome = (limparTitulo(x.titulo) ?? 'Treino livre') + (x.estado === 'cancelado' ? ' (cancelado)' : '')
           const nota = x.estado === 'cancelado' ? textoMotivo(x.motivo_tipo, x.motivo) ?? '' : [x.como_correu, x.nota].filter(Boolean).join('\n')
           return variosCaes ? [formatarData(x.data), nomeCao(x.cao_id), nome, ex, estrelas(x.estrelas), nota] : [formatarData(x.data), nome, ex, estrelas(x.estrelas), nota]

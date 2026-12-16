@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
-import { SELECAO_FITNESS } from '../lib/fitness'
+import { SELECAO_FITNESS, nomeExercicioCurto } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
 import { descarregarCSV } from '../lib/exportar'
 import { NOMES_ESTADO_TREINO, type SessaoFitness } from '../lib/tipos'
@@ -81,7 +81,7 @@ export default function FitnessDiario() {
       lista.map((s) => [
         formatarData(s.data), caes?.find((c) => c.id === s.cao_id)?.nome, nomeTreino(s), lerTitulo(s).tipo, NOMES_ESTADO_TREINO[s.estado],
         exercicios(s).join(' | '),
-        (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento && l.repeticoes != null).sort((a, b) => a.ordem - b.ordem).map((l) => `${l.nome}: ${l.repeticoes}`).join(' | '),
+        (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento && l.repeticoes != null).sort((a, b) => a.ordem - b.ordem).map((l) => `${nomeExercicioCurto(l)}: ${l.repeticoes}`).join(' | '),
         s.series, s.estrelas, s.como_correu, s.nota, s.motivo,
       ]))
   }

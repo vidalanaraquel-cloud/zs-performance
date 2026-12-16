@@ -1097,6 +1097,33 @@ a.chip { text-decoration: none; }
 .fichas-fit-repete { margin: -2px 0 8px; font-size: 14px; }
 .epoca-clube { color: #334155; font-weight: 600; }
 
+/* Fichas de Fitness: nome em duas partes (o que fica quieto → o que o cão faz) e escolha da plataforma no treino */
+.nome-ex { display: inline-flex; flex-direction: column; gap: 1px; text-align: left; }
+.nome-ex-antes { font-size: 13px; font-weight: 600; color: var(--suave); }
+.nome-ex-acao { font-weight: 700; line-height: 1.25; }
+.ficha-fit-nome { display: flex; flex-direction: column; gap: 3px; }
+.ficha-fit-escolha { font-size: 13px; color: var(--fitness-escuro); }
+.titulo-ficha { display: flex; align-items: baseline; gap: 4px; }
+.titulo-ficha .nome-ex-antes { font-size: 14px; }
+.escolha-superficie { margin-top: 10px; }
+.escolha-rotulo { display: block; font-size: 13px; font-weight: 700; color: var(--fitness-escuro); margin-bottom: 6px; }
+.escolha-superficie .chips { gap: 8px; }
+.chip-superficie { font-size: 15px; font-weight: 600; padding: 9px 16px; border: 2px solid var(--fitness); color: var(--fitness-escuro); background: #fff; }
+.chip-superficie.ativo { background: var(--fitness); border-color: var(--fitness); color: #fff; }
+.acrescentar-exercicio { width: 100%; padding: 14px; font-size: 16px; border: 2px dashed var(--fitness); color: var(--fitness-escuro); background: #fff; }
+.folha-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .4); display: flex; align-items: flex-end; justify-content: center; }
+.folha { background: var(--fundo); width: 100%; max-width: 560px; max-height: 85vh; border-radius: 18px 18px 0 0; display: flex; flex-direction: column; box-shadow: 0 -8px 30px rgba(0,0,0,.2); }
+.folha-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--linha); background: #fff; border-radius: 18px 18px 0 0; }
+.folha-topo strong { font-size: 17px; color: var(--fitness-escuro); }
+.folha-lista { overflow-y: auto; padding: 4px 12px 24px; overscroll-behavior: contain; }
+.folha-lista h3 { color: var(--fitness); font-size: 15px; margin: 14px 4px 6px; }
+.folha-item { width: 100%; display: flex; align-items: baseline; gap: 10px; text-align: left; background: #fff; border: 0; border-left: 4px solid var(--fitness); border-radius: 12px; padding: 12px; margin-bottom: 8px; font: inherit; color: var(--texto); cursor: pointer; box-shadow: var(--sombra); }
+.folha-item:active { background: var(--fitness-claro); }
+.linha-fitness-topo > .nome-exercicio { flex: 1 1 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.linha-fitness-topo > .nome-ex { flex: 1 1 100%; }
+.linha-fitness-topo .repeticoes { flex: 1; }
+.linha-fitness .repeticoes { flex-direction: row; align-items: center; }
+.linha-fitness .repeticoes input { width: 76px; padding: 8px 10px; }
 /* Lista "Ver todas" das sessões de fisio */
 .lista-fisio { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .lista-fisio a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--fundo); color: inherit; text-decoration: none; min-height: 44px; }

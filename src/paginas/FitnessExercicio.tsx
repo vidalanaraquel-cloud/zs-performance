@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ExercicioFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { CAMPOS_FICHA, DetalhesFicha } from '../componentes/Fitness'
+import { CAMPOS_FICHA, DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcEditar, IcVoltar } from '../componentes/Icones'
 import { useNiveisExercicios } from '../lib/fitness'
 
@@ -52,7 +52,7 @@ export default function FitnessExercicio() {
       {!editar ? (
         <>
           <div className="cabecalho-pagina">
-            <h1 className="titulo-pagina cor-texto-fitness">{codigo && <span className="titulo-codigo">{codigo}</span>}{e.nome}</h1>
+            <h1 className="titulo-pagina cor-texto-fitness titulo-ficha">{codigo && <span className="titulo-codigo">{codigo}</span>}<NomeExercicio nome={e.nome} /></h1>
             <button type="button" className="botao botao-secundario" onClick={() => setEditar(true)}><IcEditar tamanho={16} /> Editar</button>
           </div>
           <section className="cartao"><DetalhesFicha e={e} /></section>
@@ -63,6 +63,7 @@ export default function FitnessExercicio() {
           <section className="cartao formulario">
             <label>Nome *
               <input required value={e.nome} onChange={(x) => setE({ ...e, nome: x.target.value })} />
+              <small className="detalhe">Dica: o que fica quieto → o que o cão faz (ex.: Patas de trás quietas → Frente desce)</small>
             </label>
             {CAMPOS_FICHA.map(([k, nome]) => (
               <label key={k}>{nome}
