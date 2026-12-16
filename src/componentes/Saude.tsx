@@ -111,6 +111,7 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
   const ano = hoje.slice(0, 4)
 
   const [marcar, setMarcar] = useState(false)
+  const [lista, setLista] = useState(false)
 
   async function guardar(nome: string, v: { data: string; nota: string | null; peso: number | null; proxima: string | null }) {
     const f = FISIO.find((x) => x.nome === nome)!
@@ -163,12 +164,54 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
       </div>
       {feito
         ? <p className="fisio-feito">✓ Registado: {feito.texto}. <button type="button" className="link" onClick={desfazer}>Desfazer</button></p>
-        : ultimas.length > 0 && <p className="fisio-rodape">Última: {formatarData(ultimas[0].data).slice(0, 5)} · {FISIO.find((f) => f.nome === ultimas[0].nome)?.curto ?? ultimas[0].nome}{ultimas[0].nota ? ` · ${ultimas[0].nota}` : ''} · <Link to={`/agility/${cao.id}/saude/${ultimas[0].id}`} className="link">Ver todas</Link></p>}
+        : ultimas.length > 0 && <p className="fisio-rodape">Última: {formatarData(ultimas[0].data).slice(0, 5)} · {FISIO.find((f) => f.nome === ultimas[0].nome)?.curto ?? ultimas[0].nome}{ultimas[0].nota ? ` · ${ultimas[0].nota}` : ''} · <button type="button" className="link" onClick={() => setLista(true)}>Ver todas</button></p>}
       {!feito && (marcada?.proxima
         ? <p className="fisio-marcar"><Link to={`/agility/${cao.id}/saude/${marcada.ultimo.id}`} className="link">📅 {tituloSaude(marcada.ultimo).replace('Fisio · ', '')} marcada <b>{diaSemana(marcada.proxima)} {formatarData(marcada.proxima)}</b></Link></p>
         : <p className="fisio-marcar"><button type="button" className="link" onClick={() => setMarcar(true)}>📅 Marcar sessão</button></p>)}
+      {lista && <ListaFisio cao={cao} registos={registos} aoFechar={() => setLista(false)} />}
       {marcar && <MarcarFisio nomeCao={cao.nome} aoGuardar={guardarMarcada} aoFechar={() => setMarcar(false)} />}
       {aberto && <FichaFisio nome={aberto} nomeCao={cao.nome} anterior={contas[aberto]?.ultimo ?? null} marcada={registos.find((r) => r.planeado && r.tipo === 'fisioterapia' && r.nome === aberto && r.data > hoje)?.data ?? null} aoGuardar={(v) => guardar(aberto, v)} aoFechar={() => setAberto(null)} />}
+    </div>
+  )
+}
+
+/**
+ * "Ver todas": todas as sessões de fisio já feitas (Clínica, Laser, Massagem), da mais recente para a mais antiga.
+ * Tocar numa abre-a para ver ou corrigir (o que fez, zonas, minutos, peso) ou apagar.
+ */
+function ListaFisio({ cao, registos, aoFechar }: { cao: Cao; registos: RegistoSaude[]; aoFechar: () => void }) {
+  const [filtro, setFiltro] = useState<string | null>(null)
+  const feitas = registos
+    .filter((r) => r.tipo === 'fisioterapia' && !r.planeado && (!filtro || r.nome === filtro))
+    .sort((a, b) => b.data.localeCompare(a.data) || b.criado_em.localeCompare(a.criado_em))
+  return (
+    <div className="confirmar-fundo" onClick={aoFechar}>
+      <div className="confirmar-caixa ficha-fisio" role="dialog" aria-modal="true" aria-labelledby="lista-fisio-titulo" onClick={(e) => e.stopPropagation()}>
+        <h2 id="lista-fisio-titulo">🩺 Sessões de fisio · {cao.nome}</h2>
+        <div className="chips">
+          <button type="button" aria-pressed={!filtro} className={`chip ${!filtro ? 'ativo' : ''}`} onClick={() => setFiltro(null)}>Todas</button>
+          {FISIO.map((f) => (
+            <button key={f.nome} type="button" aria-pressed={filtro === f.nome} className={`chip ${filtro === f.nome ? 'ativo' : ''}`} onClick={() => setFiltro(f.nome)}>{f.curto}</button>
+          ))}
+        </div>
+        {feitas.length === 0 ? <p className="detalhe">Ainda sem sessões.</p> : (
+          <ul className="lista-fisio">
+            {feitas.map((r) => {
+              const f = FISIO.find((x) => x.nome === r.nome)
+              return (
+                <li key={r.id}>
+                  <Link to={`/agility/${cao.id}/saude/${r.id}`}>
+                    <span className="lista-fisio-topo"><b>{formatarData(r.data).slice(0, 5)}</b> · {f?.curto ?? r.nome}{r.peso != null ? ` · ⚖️ ${String(r.peso).replace('.', ',')} kg` : ''}</span>
+                    {r.nota && <span className="detalhe">{r.nota}</span>}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <p className="detalhe">Toque numa sessão para ver ou corrigir.</p>
+        <button type="button" className="botao botao-secundario confirmar-grande" onClick={aoFechar}>Fechar</button>
+      </div>
     </div>
   )
 }

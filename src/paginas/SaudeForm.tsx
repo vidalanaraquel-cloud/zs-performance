@@ -49,8 +49,8 @@ export default function SaudeForm() {
         if (r.tipo === 'fisioterapia' && FISIO.some((f) => f.nome === r.nome)) {
           const f = lerNotaFisio(r.nota)
           setFMin(f.minutos); setFZonas(f.zonas); setFOQue(f.oQue); setNota(restoNotaFisio(r.nota))
-          setFPeso(r.peso != null ? String(r.peso).replace('.', ',') : '')
         }
+        setFPeso(r.peso != null ? String(r.peso).replace('.', ',') : '')
         const marcada = lista.find((x) => x.planeado && x.id !== r.id && chaveSaude(x) === chaveSaude(r))
         if (marcada && !r.planeado) { setEscolher(true); setDataProxima(marcada.data) }
         setEscrever(!QUAIS[r.tipo].includes(r.nome) && !lista.some((x) => x.id !== r.id && x.tipo === r.tipo && x.nome === r.nome))
@@ -69,6 +69,8 @@ export default function SaudeForm() {
   const eFisio = tipo === 'fisioterapia' && FISIO.some((f) => f.nome === nome) && !marcada
   const clinica = nome === 'Na clínica'
   const pesoNum = Number(fPeso.replace(',', '.'))
+  // Peso (opcional) quando se vai ao veterinário: Clínica, vacinas e exames
+  const comPeso = !marcada && ((eFisio && clinica) || tipo === 'vacina' || tipo === 'exame')
   const anteriores = original ? todos.filter((r) => r.id !== original.id && chaveSaude(r) === chaveSaude(original)) : []
 
   function mudarTipo(t: TipoSaude) {
@@ -83,7 +85,7 @@ export default function SaudeForm() {
     const notaFinal = eFisio ? [notaFisio(fMin, fZonas, clinica ? fOQue : []), nota.trim()].filter(Boolean).join(' · ') : nota.trim()
     const linha = {
       cao_id: cao!.id, tipo, nome: nome.trim(), data, repetir: escolher ? '' : repetir, nota: notaFinal || null,
-      ...(eFisio ? { peso: clinica && pesoNum > 0 && pesoNum < 150 ? Math.round(pesoNum * 10) / 10 : null } : {}),
+      ...(eFisio || comPeso ? { peso: comPeso && pesoNum > 0 && pesoNum < 150 ? Math.round(pesoNum * 10) / 10 : null } : {}),
     }
     const { error } = original
       ? await supabase.from('saude_registos').update(linha).eq('id', original.id)
@@ -156,13 +158,14 @@ export default function SaudeForm() {
               <CaoZonas escolhidas={fZonas} aoTocar={(z) => setFZonas((l) => (l.includes(z) ? l.filter((x) => x !== z) : [...l, z]))} cor={nome === 'Laser em casa' ? '#ef4444' : '#14b8a6'} />
               <p className="fisio-zonas-texto">{fZonas.length ? ZONAS.filter((z) => fZonas.includes(z)).join(', ') : 'Corpo todo (ou toque nas zonas)'}</p>
             </fieldset>
-            {clinica && (
-              <label className="fisio-peso">⚖️ Peso <span>(opcional)</span>
-                <input type="text" inputMode="decimal" value={fPeso} onChange={(e) => setFPeso(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="kg" />
-                <span>kg</span>
-              </label>
-            )}
           </>}
+
+          {comPeso && (
+            <label className="fisio-peso">⚖️ Peso <span>(opcional)</span>
+              <input type="text" inputMode="decimal" value={fPeso} onChange={(e) => setFPeso(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="kg" />
+              <span>kg</span>
+            </label>
+          )}
 
           {!marcada && (
             <fieldset><legend>{tipo === 'fisioterapia' ? 'Próxima sessão' : 'Próxima vez'}</legend>
