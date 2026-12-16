@@ -236,15 +236,18 @@ export default function FitnessForm() {
               </div>
               {(ficha?.escolhas ?? []).map((x) => (
                 <div key={x.chave} className="escolha-superficie">
-                  <span className="escolha-rotulo">{x.rotulo}</span>
+                  <span className="escolha-rotulo">{x.rotulo}{x.multipla ? <small> (podes escolher vários)</small> : null}</span>
                   <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>
                     {x.opcoes.map((o) => {
-                      const ativa = l.superficies?.[x.chave] === o
+                      const atuais = (l.superficies?.[x.chave] ?? '').split(' + ').filter(Boolean)
+                      const ativa = atuais.includes(o)
                       return (
                         <button type="button" key={o} aria-pressed={ativa} className={`chip chip-superficie ${ativa ? 'ativo' : ''}`}
                           onClick={() => {
                             const nova = { ...(l.superficies ?? {}) }
-                            if (ativa) delete nova[x.chave]; else nova[x.chave] = o
+                            // Várias: junta/tira da lista (pela ordem das opções); uma só: troca
+                            const lista = x.multipla ? x.opcoes.filter((y) => (y === o ? !ativa : atuais.includes(y))) : ativa ? [] : [o]
+                            if (lista.length) nova[x.chave] = lista.join(' + '); else delete nova[x.chave]
                             mudarLinha(l.chave, { superficies: nova })
                           }}>{o}</button>
                       )

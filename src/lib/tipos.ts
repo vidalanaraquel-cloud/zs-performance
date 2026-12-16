@@ -224,7 +224,7 @@ export type ExercicioFitness = {
 }
 
 /** Uma escolha de um exercício: chave "frente", "tras" ou "todas". */
-export type EscolhaFitness = { chave: string; rotulo: string; opcoes: string[] }
+export type EscolhaFitness = { chave: string; rotulo: string; opcoes: string[]; /** Pode escolher várias (guardadas como "A + B"). */ multipla?: boolean }
 /** O que foi escolhido em cada escolha: { frente: "Inclinada" }. */
 export type Superficies = Record<string, string>
 

@@ -62,7 +62,7 @@ export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
     <dl className="ficha">
       {niveis && <div><dt>Nível</dt><dd>{niveis}</dd></div>}
       {campos.map(([k, nome]) => (<div key={k}><dt>{nome}</dt><dd>{String(e[k])}</dd></div>))}
-      {(e.escolhas ?? []).map((x) => (<div key={x.chave}><dt>{x.rotulo} (escolhes no treino)</dt><dd>{x.opcoes.join(' · ')}</dd></div>))}
+      {(e.escolhas ?? []).map((x) => (<div key={x.chave}><dt>{x.rotulo} (escolhes no treino{x.multipla ? ", vários" : ""})</dt><dd>{x.opcoes.join(' · ')}</dd></div>))}
     </dl>
   )
 }
