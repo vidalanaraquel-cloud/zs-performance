@@ -101,7 +101,7 @@ export default function Calendario() {
     for (const [d, ls] of agruparDiasProvas(filtrados.provas)) ls.forEach((l) => juntar(d, <LinhaProva key={'p' + l.item.id} l={l} caes={caes} />))
     for (const [d, ls] of agruparDiasTreino(filtrados.treinos)) ls.forEach((l) => juntar(d, <LinhaTreino key={'t' + l.item.id} l={l} caes={caes} competencias={competencias} />))
     for (const [d, ls] of agruparDiasGrids(filtrados.grids)) ls.forEach((l) => juntar(d, <LinhaGrids key={'g' + l.item.id} l={l} caes={caes} exercicios={exerciciosGrids} />))
-    for (const [d, ls] of agruparDiasFitness(filtrados.fitness)) ls.forEach((l) => juntar(d, <LinhaFitness key={'f' + l.item.id} l={l} caes={caes} />))
+    for (const [d, ls] of agruparDiasFitness(filtrados.fitness)) ls.forEach((l) => juntar(d, <LinhaFitness key={'f' + l.item.id} l={l} caes={caes} curto />))
     return mapa
   }, [filtrados, caes, competencias, exerciciosGrids])
 

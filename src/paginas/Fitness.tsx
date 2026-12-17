@@ -33,7 +33,7 @@ export default function Fitness() {
 
   useEffect(() => {
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('data', hoje).eq('categoria', 'treino').then(({ data }) => setDeHoje((data as SessaoFitness[]) ?? []))
-    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).neq('categoria', 'descanso').lte('data', hoje).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(30)
+    supabase.from('sessoes_fitness').select(SELECAO_FITNESS).neq('categoria', 'descanso').eq('estado', 'realizado').lte('data', hoje).order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(30)
       .then(({ data }) => setRecentes((data as SessaoFitness[]) ?? []))
   }, [hoje])
 
