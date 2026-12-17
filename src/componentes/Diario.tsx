@@ -51,10 +51,12 @@ export function NomesCaes({ ids, caes }: { ids: string[]; caes: Cao[] }) {
   )
 }
 
-export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, classe = '', cancelado = false, planeado = false, texto, fim, aoTocar, extra }: {
+export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, classe = '', cancelado = false, planeado = false, texto, fim, aoTocar, extra, soLer = false }: {
   para: string; caoIds: string[]; caes: Cao[]; etiqueta: string; classeEtiqueta: string; classe?: string; cancelado?: boolean; planeado?: boolean; texto: ReactNode; fim?: ReactNode
   /** Só consultar: tocar abre/fecha o que está em `extra`, sem ir para o registo (para mudar vai-se à página do Fitness). */
   aoTocar?: () => void; extra?: ReactNode
+  /** Só ler (Calendário, pedido da Ana 17/12): sem tocar e sem abrir o registo; para mudar vai-se ao Agility/Fitness. */
+  soLer?: boolean
 }) {
   // Planeado vê-se pela caixa tracejada; não é preciso escrever "planeado".
   if (planeado && !cancelado) fim = undefined
@@ -69,5 +71,6 @@ export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, clas
     </>
   )
   if (aoTocar) return <button type="button" className={`${classes} linha-consulta`} onClick={aoTocar}>{dentro}</button>
+  if (soLer) return <div className={classes}>{dentro}</div>
   return <Link to={para} className={classes}>{dentro}</Link>
 }
