@@ -118,6 +118,18 @@ export function nomeEstadoCompeticao(estado: EstadoCompeticao, data?: string | n
 export const naoAconteceu = (e: EstadoCompeticao) => e === 'cancelada' || e === 'nao_foi'
 
 export const TIPOS_PROVA = ['Campeonato Nacional', 'Seletiva', 'Joker', 'Open', 'Espanha', 'Outra']
+/**
+ * CPC (aviso de dezembro de 2026): a partir da época 2027/28 deixa de haver provas Joker.
+ * As Seletivas passam a contar para JAO, SAO, EO e AWC: 6 por ano, em 3 jornadas duplas
+ * (2 provas no mesmo fim de semana) entre 1 de abril e 20 de maio, com pelo menos 2 semanas entre jornadas.
+ */
+export const FIM_JOKER = '2027-06-11'
+export const SELETIVAS_PARA = 'JAO, SAO, EO e AWC'
+/** Tipos de prova para escolher: sem Joker a partir da época 2027/28 (as Joker antigas ficam como estão). */
+export function tiposProva(datas: (string | null | undefined)[], atual?: string | null): string[] {
+  const semJoker = datas.some((d) => !!d && d >= FIM_JOKER)
+  return TIPOS_PROVA.filter((t) => t !== 'Joker' || !semJoker || atual === 'Joker')
+}
 export const GRAUS = ['1', '2', '3']
 /** Obstáculos onde pode haver falta (para a análise: o que dá faltas em prova). */
 export const OBSTACULOS_FALTA = ['Vara', 'Muro', 'Comprimento', 'Pneu', 'Passarela', 'Balancé', 'Paliçada', 'Duplo']

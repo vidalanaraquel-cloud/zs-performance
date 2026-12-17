@@ -6,7 +6,7 @@ import { hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { EscolherUmCao } from '../componentes/FiltroCaes'
 import { Escolha, ListaJuizes, grauDoCao, limparJuizes, texto } from '../componentes/Mangas'
-import { TIPOS_PROVA } from '../lib/tipos'
+import { tiposProva } from '../lib/tipos'
 import { IcVoltar } from '../componentes/Icones'
 import { AvisoDatas } from '../componentes/AvisoDatas'
 import { AvisoSeguidos } from '../componentes/CargaProvas'
@@ -69,7 +69,7 @@ export default function NovaProva() {
           </label>
           <fieldset>
             <legend>Tipo de prova</legend>
-            <Escolha rotulo="Tipo de prova" valor={tipoProva} aoMudar={setTipoProva} opcoes={TIPOS_PROVA.map((t) => ({ v: t, n: t }))} />
+            <Escolha rotulo="Tipo de prova" valor={tipoProva} aoMudar={setTipoProva} opcoes={tiposProva(datas, tipoProva).map((t) => ({ v: t, n: t }))} />
           </fieldset>
           <ListaJuizes valor={juizes} aoMudar={setJuizes} />
           {datas.map((d, k) => (
