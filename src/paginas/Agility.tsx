@@ -10,7 +10,7 @@ import { MontarTreinoAgility } from '../componentes/MontarTreinoAgility'
 import type { MotivoTipo } from '../lib/motivos'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
-import { IcMais } from '../componentes/Icones'
+import { IcDiario, IcMais } from '../componentes/Icones'
 import { QuadroAtrasoAgility } from '../componentes/QuadroAtrasoAgility'
 import { useAtrasoAgility } from '../lib/agilityAtraso'
 import { useGrids } from '../lib/grids'
@@ -72,6 +72,10 @@ export default function Agility() {
     <div className="pagina">
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
+        <div className="acoes">
+          {/* Pedido da Ana (17/12): ver a lista de exercícios sem fingir um registo de treino (igual ao Fitness) */}
+          <LinkBotao para="/agility/exercicios" cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
+        </div>
       </div>
 
       <SeparadoresAgility atual="treinos" cao={filtro} />
