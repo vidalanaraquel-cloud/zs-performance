@@ -15,68 +15,101 @@ import { IcVoltar } from '../componentes/Icones'
  * em cada exercício (competencias.criterio / competencias.comandos), escritos ao tocar no nome. Vazios não aparecem (app limpa).
  */
 
-/** Comandos: { todos: "Tátá" } (igual para os dois) ou { <id do cão>: "…" } (um por cão). */
+/**
+ * Comandos: chave = quem ("todos" = igual para os dois, ou o id do cão) e, se tiver lados, ":dir" / ":esq".
+ * Ex.: { todos: "Out" } · { "todos:dir": "Tátá", "todos:esq": "CheckCheck" } · { "<Zybú>:dir": "…", "<Otto>:dir": "…" }.
+ */
 type Comandos = Record<string, string>
 type Notas = { criterio: string; comandos: Comandos }
+const LADOS = [['dir', '➡'], ['esq', '⬅']] as const
+/** Exercícios que, por defeito, têm um comando para cada lado (pedido da Ana, 17/12). */
+const COM_LADOS = /direcion|recorte|sa[ií]da/i
 
 /** Nome do exercício + o comando e o critério da Ana; tocar abre a caixa para escrever. */
 function NomeComNotas({ c, notas, caes, aoGuardar, titulo }: { c: Competencia; notas: Notas; caes: Cao[]; aoGuardar: (n: Notas) => Promise<boolean>; titulo?: boolean }) {
   const [aberto, setAberto] = useState(false)
+  const [ver, setVer] = useState(false)
   const [criterio, setCriterio] = useState('')
   const [porCao, setPorCao] = useState(false)
-  const [todos, setTodos] = useState('')
-  const [deCada, setDeCada] = useState<Comandos>({})
+  const [lados, setLados] = useState(false)
+  const [valores, setValores] = useState<Comandos>({})
   const [aGuardar, setAGuardar] = useState(false)
-  const separado = caes.some((k) => notas.comandos[k.id])
+  const chaves = Object.keys(notas.comandos)
+  const temLados = chaves.some((k) => k.includes(':'))
+  const separado = chaves.some((k) => !k.startsWith('todos'))
+  const quem = (porC: boolean) => (porC ? caes.map((k) => k.id) : ['todos'])
+  const chavesDe = (porC: boolean, lad: boolean) => quem(porC).flatMap((q) => (lad ? LADOS.map(([l]) => `${q}:${l}`) : [q]))
+  /** Valor para uma chave, aproveitando o que já existe noutra forma (ao trocar igual/diferente ou com/sem lados). */
+  const procurar = (v: Comandos, chave: string) => {
+    const [q, l] = chave.split(':')
+    return v[chave] ?? v[l ? `todos:${l}` : 'todos'] ?? v[q] ?? (l ? undefined : v[`${q}:dir`] ?? v['todos:dir']) ?? ''
+  }
+  function mudar(porC: boolean, lad: boolean, base: Comandos) {
+    setValores(Object.fromEntries(chavesDe(porC, lad).map((k) => [k, procurar(base, k)])))
+    setPorCao(porC); setLados(lad)
+  }
   function abrir() {
     setCriterio(notas.criterio)
-    setPorCao(separado)
-    setTodos(notas.comandos.todos ?? '')
-    setDeCada(Object.fromEntries(caes.map((k) => [k.id, notas.comandos[k.id] ?? notas.comandos.todos ?? ''])))
+    mudar(separado, chaves.length ? temLados : COM_LADOS.test(c.nome), notas.comandos)
     setAberto(true)
   }
   async function guardar() {
     setAGuardar(true)
     const comandos: Comandos = {}
-    if (porCao) caes.forEach((k) => { const v = (deCada[k.id] ?? '').trim(); if (v) comandos[k.id] = v })
-    else if (todos.trim()) comandos.todos = todos.trim()
-    if (await aoGuardar({ criterio: criterio.trim(), comandos })) setAberto(false)
+    chavesDe(porCao, lados).forEach((k) => { const v = (valores[k] ?? '').trim(); if (v) comandos[k] = v })
+    if (await aoGuardar({ criterio: criterio.trim(), comandos })) { setAberto(false); setVer(true) }
     setAGuardar(false)
   }
+  const temNotas = chaves.length > 0 || Boolean(notas.criterio)
   const nome = titulo ? <h2>{c.nome}</h2> : <span className="ex-ag-nome">{c.nome}{c.com_texto && <small> · com nota</small>}</span>
-  const linhaComando = separado
-    ? caes.filter((k) => notas.comandos[k.id]).map((k, i) => <span key={k.id}>{i > 0 && ' · '}<b style={{ color: k.cor_calendario }}>{k.nome}</b> {notas.comandos[k.id]}</span>)
-    : notas.comandos.todos
+  /** Texto de uma pessoa (todos ou um cão): "Tátá" ou "Dir. Tátá · Esq. CheckCheck". */
+  const textoDe = (q: string) => temLados
+    ? LADOS.filter(([l]) => notas.comandos[`${q}:${l}`]).map(([l, n]) => `${n} ${notas.comandos[`${q}:${l}`]}`).join('   ')
+    : notas.comandos[q] ?? ''
+  const linhas = separado
+    ? caes.filter((k) => textoDe(k.id)).map((k) => <span key={k.id} className="ex-ag-comando">🗣 <b style={{ color: k.cor_calendario }}>{k.nome}</b> {textoDe(k.id)}</span>)
+    : textoDe('todos') ? [<span key="t" className="ex-ag-comando">🗣 {textoDe('todos')}</span>] : []
+  const campo = (k: string, rotulo?: string, cor?: string, foco?: boolean) => (
+    <div key={k} className={rotulo ? 'ex-ag-cao' : undefined}>
+      {rotulo && <b style={{ color: cor }}>{rotulo}</b>}
+      <input autoFocus={foco} value={valores[k] ?? ''} onChange={(e) => setValores({ ...valores, [k]: e.target.value })} placeholder="Comando" />
+    </div>
+  )
   return (
     <>
-      <button type="button" className="ex-ag-tocar" onClick={abrir} aria-label={`Notas de ${c.nome}`}>
-        {nome}
-        {!aberto && linhaComando && <span className="ex-ag-comando">🗣 {linhaComando}</span>}
-        {!aberto && notas.criterio && <span className="ex-ag-criterio">📝 {notas.criterio}</span>}
+      {/* Pedido da Ana (17/12): escondido até tocar; só um ícone pequeno diz que há comando/critério */}
+      <button type="button" className="ex-ag-tocar" onClick={() => (temNotas ? setVer(!ver) : abrir())} aria-label={`Notas de ${c.nome}`}>
+        <span className="ex-ag-linha">{nome}{temNotas && <span className="ex-ag-icones">{linhas.length > 0 && '🗣'}{notas.criterio && '📝'}</span>}</span>
       </button>
+      {ver && !aberto && (
+        <div className="ex-ag-ver">
+          {linhas}
+          {notas.criterio && <span className="ex-ag-criterio">📝 {notas.criterio}</span>}
+          <button type="button" className="ex-ag-lapis" onClick={abrir} aria-label="Mudar">✏️</button>
+        </div>
+      )}
       {aberto && (
         <div className="ex-ag-editar">
           <label>🗣 Comando</label>
-          {!porCao ? (
-            <input autoFocus value={todos} onChange={(e) => setTodos(e.target.value)} placeholder="Ex.: Tátá" />
-          ) : caes.map((k) => (
-            <div key={k.id} className="ex-ag-cao">
-              <b style={{ color: k.cor_calendario }}>{k.nome}</b>
-              <input value={deCada[k.id] ?? ''} onChange={(e) => setDeCada({ ...deCada, [k.id]: e.target.value })} placeholder="Comando" />
-            </div>
-          ))}
-          {caes.length > 1 && (
-            <button type="button" className="link ex-ag-trocar" onClick={() => {
-              if (!porCao) setDeCada(Object.fromEntries(caes.map((k) => [k.id, deCada[k.id] || todos])))
-              else setTodos(todos || Object.values(deCada).find((v) => v) || '')
-              setPorCao(!porCao)
-            }}>{porCao ? 'Igual para os dois' : 'Diferente para cada cão'}</button>
-          )}
+          {quem(porCao).map((q, i) => {
+            const cao = caes.find((k) => k.id === q)
+            if (!lados) return campo(q, cao?.nome, cao?.cor_calendario, i === 0)
+            return (
+              <div key={q} className="ex-ag-grupo-lados">
+                {cao && <b style={{ color: cao.cor_calendario }}>{cao.nome}</b>}
+                {LADOS.map(([l, n], j) => campo(`${q}:${l}`, n, undefined, i === 0 && j === 0))}
+              </div>
+            )
+          })}
+          <div className="ex-ag-trocas">
+            <button type="button" className={`ex-ag-chip${lados ? ' ativo' : ''}`} aria-pressed={lados} onClick={() => mudar(porCao, !lados, valores)}>⬅ ➡</button>
+            {caes.length > 1 && <button type="button" className={`ex-ag-chip${porCao ? ' ativo' : ''}`} aria-pressed={porCao} onClick={() => mudar(!porCao, lados, valores)}>🐶 Cada cão</button>}
+          </div>
           <label>📝 O meu critério</label>
           <input value={criterio} onChange={(e) => setCriterio(e.target.value)} placeholder="Ex.: 2 patas fora, espera o OK" />
           <div className="acoes">
             <button type="button" className="botao botao-agility pequeno" onClick={guardar} disabled={aGuardar}>Guardar</button>
-            <button type="button" className="botao botao-secundario pequeno" onClick={() => setAberto(false)}>Cancelar</button>
+            <button type="button" className="botao botao-secundario pequeno" onClick={() => { setAberto(false); setVer(false) }}>Cancelar</button>
           </div>
         </div>
       )}
@@ -127,7 +160,7 @@ export default function AgilityExercicios() {
     <div className="pagina estreita">
       <Link to="/agility" className="voltar"><IcVoltar tamanho={18} /> Agility</Link>
       <h1 className="titulo-pagina cor-texto-agility">Fichas dos exercícios</h1>
-      <p className="detalhe">Toque num exercício para escrever o comando e o seu critério.</p>
+      <p className="detalhe">Toque num exercício para ver ou escrever o comando 🗣 e o critério 📝.</p>
       {erro && <p className="erro">{erro}</p>}
       {ativas.length === 0 ? <Vazio titulo="Ainda sem exercícios" /> : (
         <>

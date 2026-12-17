@@ -22,13 +22,27 @@ export function agruparDiasTreino(lista: Treino[]): [string, Linha[]][] {
   return dias
 }
 
-export function LinhaTreino({ l, caes, competencias }: { l: Linha; caes: Cao[]; competencias: Competencia[] }) {
+/** consulta: no Calendário o que já passou só se lê (pedido da Ana, 17/12); um treino feito abre/fecha as estrelas de cada exercício e as notas
+ * (só quando há mais do que se vê na linha: nada repetido). */
+export function LinhaTreino({ l, caes, competencias, consulta = false }: { l: Linha; caes: Cao[]; competencias: Competencia[]; consulta?: boolean }) {
   const t = l.item
   const cat = t.categoria ?? 'treino'
-  const exercicios = pontas(competencias, (t.treino_competencias ?? []).map((c) => c.competencia_id)).map((id) => nomeCurto(competencias, id)).filter(Boolean)
+  const idsPontas = pontas(competencias, (t.treino_competencias ?? []).map((c) => c.competencia_id))
+  const exercicios = idsPontas.map((id) => nomeCurto(competencias, id)).filter(Boolean)
   const cancelado = t.estado === 'cancelado'
+  const planeado = t.estado === 'planeado'
+  const [aberto, setAberto] = useState(false)
+  const detalhes = (t.treino_competencias ?? []).filter((c) => idsPontas.includes(c.competencia_id) && (c.estrelas != null || c.nota))
+  const temExtra = consulta && !planeado && !cancelado && cat === 'treino' && (detalhes.some((c) => c.nota) || Boolean(t.observacoes) || detalhes.filter((c) => c.estrelas != null).length > 1)
   return (
-    <LinhaDiario para={`/agility/treino/${t.id}`} caoIds={l.caes} caes={caes} classe={`cat-${cat}`} cancelado={cancelado} planeado={t.estado === 'planeado'}
+    <LinhaDiario para={`/agility/treino/${t.id}`} caoIds={l.caes} caes={caes} classe={`cat-${cat}`} cancelado={cancelado} planeado={planeado}
+      soLer={consulta && !planeado} aoTocar={temExtra ? () => setAberto((a) => !a) : undefined}
+      extra={temExtra && aberto ? (
+        <span className="resumo-rodape">
+          {detalhes.map((c) => <span key={c.competencia_id} className="chip-mini">{nomeCurto(competencias, c.competencia_id)}{c.estrelas != null ? ` · ${'★'.repeat(c.estrelas)}` : ''}{c.nota ? ` · ${c.nota}` : ''}</span>)}
+          {t.observacoes && <span className="detalhe">{t.observacoes}</span>}
+        </span>
+      ) : undefined}
       etiqueta={NOMES_CATEGORIA[cat]} classeEtiqueta={`etiqueta-${cat}`}
       texto={<>
         {cat === 'trilho' && [t.km != null ? `${String(t.km).replace('.', ',')} km` : null, t.nadou ? 'nadou' : null].filter(Boolean).join(' · ')}
@@ -36,6 +50,7 @@ export function LinhaTreino({ l, caes, competencias }: { l: Linha; caes: Cao[]; 
         {cat === 'descanso' && t.motivo_tipo && <span className="detalhe">forçado · {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         {cancelado && textoMotivo(t.motivo_tipo, t.observacoes) && <span className="detalhe"> — {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         {t.treinador && <span className="detalhe"> · com {t.treinador}</span>}
+        {temExtra && <span className="detalhe">{aberto ? ' ▴' : ' ▾'}</span>}
       </>}
       fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
   )
@@ -71,6 +86,7 @@ export function LinhaFitness({ l, caes, curto = false, jumpBox = null }: { l: Li
   const linhasFeitas = (s.sessao_fitness_linhas ?? []).filter((x) => !x.aquecimento).sort((a, b) => a.ordem - b.ordem)
   return (
     <LinhaDiario para={`/fitness/sessao/${s.id}`} caoIds={l.caes} caes={caes} classe="cat-fitness" cancelado={cancelado} planeado={s.estado === 'planeado'}
+      soLer={curto && s.estado !== 'planeado'}
       aoTocar={consulta ? () => setAberto((a) => !a) : undefined}
       extra={consulta && aberto ? (
         <span className="resumo-rodape">
@@ -121,11 +137,12 @@ export function LinhaProva({ l, caes }: { l: LinhaAgrupada<Competicao>; caes: Ca
 }
 
 /** Linha de um treino de Grids: "Grids · U3 · Memória muscular · Passo 2". */
-export function LinhaGrids({ l, caes, exercicios }: { l: LinhaAgrupada<TreinoGrid>; caes: Cao[]; exercicios: ExercicioGrid[] | null }) {
+export function LinhaGrids({ l, caes, exercicios, consulta = false }: { l: LinhaAgrupada<TreinoGrid>; caes: Cao[]; exercicios: ExercicioGrid[] | null; consulta?: boolean }) {
   const t = l.item
   const cancelado = t.estado === 'cancelado'
   return (
     <LinhaDiario para={`/agility/grids/treino/${t.id}`} caoIds={l.caes} caes={caes} classe="cat-grids" cancelado={cancelado} planeado={t.estado === 'planeado'}
+      soLer={consulta && t.estado !== 'planeado'}
       etiqueta="Grids" classeEtiqueta="etiqueta-grids"
       texto={<>{tituloTreinoGrid(t, exercicios)}{cancelado && t.motivo_tipo ? <span className="detalhe"> — {textoMotivo(t.motivo_tipo, t.nota)}</span> : t.nota && <span className="detalhe"> · {t.nota}</span>}</>}
       fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
