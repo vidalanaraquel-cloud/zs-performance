@@ -16,17 +16,18 @@ import { IcVoltar } from '../componentes/Icones'
  */
 
 /**
- * Comandos: chave = quem ("todos" = igual para os dois, ou o id do cão) e, se tiver lados, ":dir" / ":esq".
- * Ex.: { todos: "Out" } · { "todos:dir": "Tátá", "todos:esq": "CheckCheck" } · { "<Zybú>:dir": "…", "<Otto>:dir": "…" }.
+ * Comandos: chave = quem ("todos" = igual para os dois, ou o id do cão) e, se tiver lados, ":dir" / ":esq" / ":frente".
+ * Ex.: { todos: "Out" } · { "todos:dir": "Tátá", "todos:esq": "CheckCheck", "todos:frente": "…" } · { "<Zybú>:dir": "…", "<Otto>:dir": "…" }.
  */
 type Comandos = Record<string, string>
 type Notas = { criterio: string; comandos: Comandos }
-const LADOS = [['dir', '➡'], ['esq', '⬅']] as const
+/** ⬆ em frente (pedido da Ana, 17/12: o túnel também tem comando de frente); vazio não aparece. */
+const LADOS = [['dir', '➡'], ['esq', '⬅'], ['frente', '⬆']] as const
 /** Exercícios que, por defeito, têm um comando para cada lado (pedido da Ana, 17/12). */
 const COM_LADOS = /direcion|recorte|sa[ií]da/i
 
 /** Nome do exercício + o comando e o critério da Ana; tocar abre a caixa para escrever. */
-function NomeComNotas({ c, notas, caes, aoGuardar, titulo }: { c: Competencia; notas: Notas; caes: Cao[]; aoGuardar: (n: Notas) => Promise<boolean>; titulo?: boolean }) {
+function NomeComNotas({ c, notas, caes, aoGuardar, titulo, comFrente = false }: { c: Competencia; notas: Notas; caes: Cao[]; aoGuardar: (n: Notas) => Promise<boolean>; titulo?: boolean; comFrente?: boolean }) {
   const [aberto, setAberto] = useState(false)
   const [ver, setVer] = useState(false)
   const [criterio, setCriterio] = useState('')
@@ -38,7 +39,9 @@ function NomeComNotas({ c, notas, caes, aoGuardar, titulo }: { c: Competencia; n
   const temLados = chaves.some((k) => k.includes(':'))
   const separado = chaves.some((k) => !k.startsWith('todos'))
   const quem = (porC: boolean) => (porC ? caes.map((k) => k.id) : ['todos'])
-  const chavesDe = (porC: boolean, lad: boolean) => quem(porC).flatMap((q) => (lad ? LADOS.map(([l]) => `${q}:${l}`) : [q]))
+  // ⬆ só no túnel (ou se já tiver um escrito), para não encher os outros
+  const listaLados = comFrente || chaves.some((k) => k.endsWith(':frente')) ? LADOS : LADOS.slice(0, 2)
+  const chavesDe = (porC: boolean, lad: boolean) => quem(porC).flatMap((q) => (lad ? listaLados.map(([l]) => `${q}:${l}`) : [q]))
   /** Valor para uma chave, aproveitando o que já existe noutra forma (ao trocar igual/diferente ou com/sem lados). */
   const procurar = (v: Comandos, chave: string) => {
     const [q, l] = chave.split(':')
@@ -72,7 +75,7 @@ function NomeComNotas({ c, notas, caes, aoGuardar, titulo }: { c: Competencia; n
   const campo = (k: string, rotulo?: string, cor?: string, foco?: boolean) => (
     <div key={k} className={rotulo ? 'ex-ag-cao' : undefined}>
       {rotulo && <b style={{ color: cor }}>{rotulo}</b>}
-      <input autoFocus={foco} value={valores[k] ?? ''} onChange={(e) => setValores({ ...valores, [k]: e.target.value })} placeholder="Comando" />
+      <input autoFocus={foco} value={valores[k] ?? ''} onChange={(e) => setValores({ ...valores, [k]: e.target.value })} placeholder={rotulo === '⬆' ? 'Em frente (se tiver)' : 'Comando'} />
     </div>
   )
   return (
@@ -97,7 +100,7 @@ function NomeComNotas({ c, notas, caes, aoGuardar, titulo }: { c: Competencia; n
             return (
               <div key={q} className="ex-ag-grupo-lados">
                 {cao && <b style={{ color: cao.cor_calendario }}>{cao.nome}</b>}
-                {LADOS.map(([l, n], j) => campo(`${q}:${l}`, n, undefined, i === 0 && j === 0))}
+                {listaLados.map(([l, n], j) => campo(`${q}:${l}`, n, undefined, i === 0 && j === 0))}
               </div>
             )
           })}
@@ -134,7 +137,8 @@ export default function AgilityExercicios() {
     return true
   }
   const vazio: Notas = { criterio: '', comandos: {} }
-  const nome = (c: Competencia, titulo = false) => <NomeComNotas c={c} titulo={titulo} caes={caes} notas={notas[c.id] ?? vazio} aoGuardar={(n) => guardarNotas(c.id, n)} />
+  const noTunel = (c: Competencia) => [c, ativas.find((p) => p.id === c.pai_id)].some((x) => x && /t[uú]nel/i.test(x.nome))
+  const nome = (c: Competencia, titulo = false) => <NomeComNotas c={c} titulo={titulo} comFrente={noTunel(c)} caes={caes} notas={notas[c.id] ?? vazio} aoGuardar={(n) => guardarNotas(c.id, n)} />
   if (todas.length === 0) return <div className="pagina estreita"><Carregando /></div>
 
   const ativas = todas.filter((c) => c.ativa)
