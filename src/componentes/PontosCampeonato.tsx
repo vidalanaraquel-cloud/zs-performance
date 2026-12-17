@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { Cao, Competicao } from '../lib/tipos'
+import { FIM_JOKER, SELETIVAS_PARA, type Cao, type Competicao } from '../lib/tipos'
 import { formatarData, hojeISO } from '../lib/datas'
 import { dataPodeCompetir } from '../lib/agilityAtraso'
 import { epocaAtual } from '../lib/evolucao'
@@ -75,13 +75,13 @@ export function PontosCampeonato({ caes, provas, epoca }: { caes: Cao[]; provas:
                 {p.subida.precisaJumping != null && <Barra texto="Excelentes Zerados em Jumping" valor={p.subida.jumping ?? 0} precisa={p.subida.precisaJumping} />}
                 {p.subida.precisaJuizes != null && <Barra texto="Juízes diferentes" valor={p.subida.juizes ?? 0} precisa={p.subida.precisaJuizes} />}
                 {!!p.subida.semJuiz && <p className="detalhe">⚠️ {p.subida.semJuiz} {p.subida.semJuiz === 1 ? 'zerado sem' : 'zerados sem'} juiz escrito: escreva o juiz na manga para contar.</p>}
-                {p.subida.para === 2 && !p.subida.cumprido && <p className="detalhe">{p.subida.podeJoker ? '✓ Já pode correr provas Joker.' : `Com ${r.g1Joker} zerados já pode correr provas Joker.`}</p>}
+                {p.subida.para === 2 && !p.subida.cumprido && hojeISO() < FIM_JOKER && <p className="detalhe">{p.subida.podeJoker ? '✓ Já pode correr provas Joker.' : `Com ${r.g1Joker} zerados já pode correr provas Joker.`}</p>}
               </>
             )}
 
             {p.grau === '3' && p.velocidade && p.excelencia && (
               <>
-                <p className="detalhe">{epoca.nome} ({formatarData(epoca.inicio)} a {formatarData(epoca.fim)}) · começa do zero em cada época<br />Contam só provas CN e de Espanha (Joker e Seletivas não)</p>
+                <p className="detalhe">{epoca.nome} ({formatarData(epoca.inicio)} a {formatarData(epoca.fim)}) · começa do zero em cada época<br />Contam só provas CN e de Espanha ({epoca.inicio >= FIM_JOKER ? 'Seletivas não' : 'Joker e Seletivas não'})</p>
                 <div className="pc-criterio">
                   <div className="pc-criterio-topo"><h4>⚡ Velocidade</h4><Estado ok={p.velocidade.cumprido} /></div>
                   <Tabela linhas={[[`Agility ≥ ${virgula(c.categoria_competicao === 'I' || c.categoria_competicao === 'L' ? r.velAgilityIL : r.velAgilitySM)} m/s`, p.velocidade.agility, p.velocidade.precisaAgility], [`Jumping ≥ ${virgula(c.categoria_competicao === 'I' || c.categoria_competicao === 'L' ? r.velJumpingIL : r.velJumpingSM)} m/s`, p.velocidade.jumping, p.velocidade.precisaJumping]]} />
@@ -98,7 +98,7 @@ export function PontosCampeonato({ caes, provas, epoca }: { caes: Cao[]; provas:
             {p.provasCN != null && (
               <div className="pc-criterio">
                 <Barra texto={`🇵🇹 Provas CN nesta época`} valor={p.provasCN} precisa={p.precisaCN} />
-                <p className="detalhe">Para poder ir às Seletivas (Joker não conta).</p>
+                <p className="detalhe">{epoca.inicio >= FIM_JOKER ? `Para poder ir às Seletivas (contam para ${SELETIVAS_PARA}).` : 'Para poder ir às Seletivas (Joker não conta).'}</p>
               </div>
             )}
           </div>

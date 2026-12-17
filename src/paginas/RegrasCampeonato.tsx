@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { CAMPOS_REGRAS, REGRAS_REGULAMENTO, guardarRegras, useRegras, type Regras } from '../lib/regras'
 import { Erro, traduzirErro } from '../componentes/Comuns'
 import { IcVoltar } from '../componentes/Icones'
+import { FIM_JOKER } from '../lib/tipos'
+import { hojeISO } from '../lib/datas'
 
 /** Os números das regras do campeonato: mudam-se aqui quando o regulamento muda (sem mexer no programa). */
 export default function RegrasCampeonato() {
@@ -29,7 +31,7 @@ export default function RegrasCampeonato() {
           <section key={g.titulo} className="cartao formulario">
             <h2>{g.titulo}</h2>
             <div className="grelha-regras">
-              {g.campos.map(([k, t]) => (
+              {g.campos.filter(([k]) => k !== 'g1Joker' || hojeISO() < FIM_JOKER).map(([k, t]) => (
                 <label key={k}>{t}
                   <input type="number" inputMode="decimal" step="any" min={0} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value === '' ? 0 : Number(e.target.value) })} />
                   {f[k] !== REGRAS_REGULAMENTO[k] && <span className="detalhe">Regulamento: {String(REGRAS_REGULAMENTO[k]).replace('.', ',')}</span>}

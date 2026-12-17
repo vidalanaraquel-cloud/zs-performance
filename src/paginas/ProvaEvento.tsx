@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto } from '../lib/fotos'
 import { useCaes } from '../lib/dados'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
-import { TIPOS_PROVA, nomeEstadoCompeticao, naoAconteceu, porAcontecer, type Anexo, type Competicao, type EstadoCompeticao, type Manga } from '../lib/tipos'
+import { tiposProva, nomeEstadoCompeticao, naoAconteceu, porAcontecer, type Anexo, type Competicao, type EstadoCompeticao, type Manga } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { CartaoManga, Escolha, ListaJuizes, Miniatura, grauDoCao, limparJuizes, mangaVazia, novaManga, texto, type FotoNova, type MangaRascunho } from '../componentes/Mangas'
 import { IcCamara, IcLixo, IcMais, IcVoltar } from '../componentes/Icones'
@@ -189,7 +189,7 @@ export default function ProvaEvento() {
           </label>
           <fieldset>
             <legend>Tipo de prova</legend>
-            <Escolha rotulo="Tipo de prova" valor={comum.tipo_prova} aoMudar={(v) => setComum({ ...comum, tipo_prova: v })} opcoes={TIPOS_PROVA.map((t) => ({ v: t, n: t }))} />
+            <Escolha rotulo="Tipo de prova" valor={comum.tipo_prova} aoMudar={(v) => setComum({ ...comum, tipo_prova: v })} opcoes={tiposProva(dias.map((d) => d.linha.data), comum.tipo_prova).map((t) => ({ v: t, n: t }))} />
           </fieldset>
           <ListaJuizes valor={comum.juizes} aoMudar={(v) => setComum({ ...comum, juizes: v })} />
           <details className="mais-detalhes">
