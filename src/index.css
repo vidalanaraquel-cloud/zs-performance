@@ -1219,7 +1219,16 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .ex-ag-criterio { display: block; margin-top: 2px; font-size: 14px; font-style: italic; color: var(--agility-escuro); }
 .ex-ag-comando { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; }
 .ex-ag-editar label { font-size: 14px; font-weight: 700; color: var(--suave); margin-top: 2px; }
-.ex-ag-cao { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; }
+.ex-ag-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ex-ag-icones { font-size: 14px; opacity: .75; flex-shrink: 0; letter-spacing: 2px; }
+.ex-ag-ver { position: relative; margin: 4px 0 2px; padding: 8px 44px 8px 12px; background: var(--agility-claro); border-radius: 10px; display: flex; flex-direction: column; gap: 2px; }
+.ex-ag-ver .ex-ag-comando { white-space: pre-wrap; }
+.ex-ag-lapis { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; background: none; font-size: 18px; cursor: pointer; }
+.ex-ag-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--agility); background: #fff; color: var(--agility-escuro); font-weight: 700; font-size: 16px; cursor: pointer; }
+.ex-ag-chip.ativo { background: var(--agility); color: #fff; }
+.ex-ag-trocas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-ag-grupo-lados { display: flex; flex-direction: column; gap: 6px; }
+.ex-ag-cao { display: grid; grid-template-columns: minmax(28px, auto) 1fr; align-items: center; gap: 8px; }
 .ex-ag-trocar { align-self: flex-start; background: none; border: 0; padding: 4px 0; font-size: 15px; color: var(--agility-escuro); text-decoration: underline; cursor: pointer; }
 .ex-ag-editar { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
 .ex-ag-editar input { width: 100%; min-height: 46px; font-size: 16px; padding: 8px 12px; border: 2px solid var(--agility); border-radius: 10px; }
