@@ -4,10 +4,10 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { SELECAO_FITNESS, gruposDeFichas, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
 import { alturaSaltoJovem } from '../lib/agilityAtraso'
-import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
+import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type Superficies, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { EscolherMotivo } from '../componentes/Motivos'
@@ -21,6 +21,17 @@ type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado:
 type Linha = LinhaSessao & { chave: string }
 
 const texto = (v: string | null | undefined) => (v ?? '').trim() || null
+
+/** Altura da vara de um cão quando o registo é para os dois (Jump Box): guardada à parte como "vara@id". */
+const chaveAlturaCao = (caoId: string) => `${ESCOLHA_ALTURA}@${caoId}`
+/** O que fica gravado no registo de cada cão: as escolhas comuns + a altura da vara desse cão. */
+function superficiesDoCao(sup: Superficies | null | undefined, caoId: string): Superficies | null {
+  const r: Superficies = {}
+  for (const [k, v] of Object.entries(sup ?? {})) if (!k.includes('@') && v) r[k] = v
+  const propria = sup?.[chaveAlturaCao(caoId)]
+  if (propria) r[ESCOLHA_ALTURA] = propria
+  return Object.keys(r).length ? r : null
+}
 const chave = () => crypto.randomUUID()
 
 function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
@@ -199,7 +210,7 @@ export default function FitnessForm() {
       if (ehTreino && linhas.length) {
         const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(linhas.map((l, i) => ({
           sessao_id: id, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
-          plataforma_ids: l.plataforma_ids, superficies: l.superficies && Object.keys(l.superficies).length ? l.superficies : null,
+          plataforma_ids: l.plataforma_ids, superficies: superficiesDoCao(l.superficies, caoDoRegisto),
           repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
         })))
         if (e2) throw e2
@@ -233,7 +244,7 @@ export default function FitnessForm() {
         {lista.map((l) => {
           const ficha = exercicios.find((x) => x.id === l.exercicio_id)
           return (
-            <div key={l.chave} className="linha-fitness">
+            <div key={l.chave} className={`linha-fitness ${temaGrupo(grupoDe(ficha?.codigo))}`}>
               <div className="linha-fitness-topo">
                 {ficha ? (
                   <button type="button" className="nome-exercicio" aria-expanded={fichaAberta === l.chave} onClick={() => setFichaAberta(fichaAberta === l.chave ? null : l.chave)}>
@@ -247,28 +258,73 @@ export default function FitnessForm() {
                 )}
                 <button type="button" className="botao-icone" aria-label={`Tirar ${l.nome}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><IcLixo tamanho={16} /></button>
               </div>
-              {(ficha?.escolhas ?? []).map((x) => (
-                <div key={x.chave} className="escolha-superficie">
-                  <span className="escolha-rotulo">{x.rotulo}{x.multipla ? <small> (podes escolher vários)</small> : null}</span>
-                  <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>
-                    {x.opcoes.map((o) => {
-                      const atuais = (l.superficies?.[x.chave] ?? '').split(' + ').filter(Boolean)
-                      const ativa = atuais.includes(o)
-                      return (
-                        <button type="button" key={o} aria-pressed={ativa} className={`chip chip-superficie ${ativa ? 'ativo' : ''}`}
-                          onClick={() => {
-                            const nova = { ...(l.superficies ?? {}) }
-                            // Várias: junta/tira da lista (pela ordem das opções); uma só: troca
-                            const lista = x.multipla ? x.opcoes.filter((y) => (y === o ? !ativa : atuais.includes(y))) : ativa ? [] : [o]
-                            if (lista.length) nova[x.chave] = lista.join(' + '); else delete nova[x.chave]
-                            mudarLinha(l.chave, { superficies: nova })
-                          }}>{o}</button>
-                      )
-                    })}
+              {(ficha?.escolhas ?? []).map((x) => {
+                // Botões de uma escolha; "chaveSup" é onde fica guardada (a altura da vara de cada cão: "vara@id")
+                const botoes = (chaveSup: string, cor?: string) => x.opcoes.map((o) => {
+                  const atuais = (l.superficies?.[chaveSup] ?? '').split(' + ').filter(Boolean)
+                  const ativa = atuais.includes(o)
+                  return (
+                    <button type="button" key={o} aria-pressed={ativa} className={`chip chip-superficie ${ativa ? 'ativo' : ''}`}
+                      style={cor ? (ativa ? { background: cor, borderColor: cor, color: '#fff' } : { borderColor: cor, color: cor }) : undefined}
+                      onClick={() => {
+                        const nova = { ...(l.superficies ?? {}) }
+                        // Várias: junta/tira da lista (pela ordem das opções); uma só: troca
+                        const lista = x.multipla ? x.opcoes.filter((y) => (y === o ? !ativa : atuais.includes(y))) : ativa ? [] : [o]
+                        if (lista.length) nova[chaveSup] = lista.join(' + '); else delete nova[chaveSup]
+                        mudarLinha(l.chave, { superficies: nova })
+                      }}>{o}</button>
+                  )
+                })
+                // Jump Box para os dois cães: uma só linha de alturas, cada cão na sua cor (pedido da Ana, 17/12).
+                // Um toque num botão vazio dá-o ao cão que ainda não tem altura; mais toques: outro cão → os dois → nenhum.
+                if (x.chave === ESCOLHA_ALTURA && caesDoRegisto) {
+                  const osCaes = caes.filter((c) => caesDoRegisto.some((y) => y.id === c.id))
+                  const de = (o: string) => osCaes.filter((c) => l.superficies?.[chaveAlturaCao(c.id)] === o)
+                  const tocar = (o: string) => {
+                    const agora = de(o).map((c) => c.id)
+                    const ciclo = [...osCaes.map((c) => [c.id]), osCaes.map((c) => c.id), []]
+                    const i = ciclo.findIndex((g) => g.length === agora.length && g.every((id) => agora.includes(id)))
+                    // Botão vazio: vai para o cão que ainda não tem altura (assim 1 toque em cada altura chega)
+                    const semAltura = osCaes.find((c) => !l.superficies?.[chaveAlturaCao(c.id)])
+                    const seguinte = agora.length === 0 ? [(semAltura ?? osCaes[0]).id] : ciclo[(i + 1) % ciclo.length]
+                    const nova = { ...(l.superficies ?? {}) }
+                    for (const c of osCaes) {
+                      const k = chaveAlturaCao(c.id)
+                      if (seguinte.includes(c.id)) nova[k] = o
+                      else if (nova[k] === o) delete nova[k]
+                    }
+                    mudarLinha(l.chave, { superficies: nova })
+                  }
+                  const dicas = osCaes.flatMap((c) => { const m = alturaSaltoJovem(c.data_nascimento, s.data); return m ? [<span key={c.id} style={{ color: c.cor_calendario }}>{c.nome}: até {m} cm</span>] : [] })
+                  return (
+                    <div key={x.chave} className="escolha-superficie">
+                      <span className="escolha-rotulo">{x.rotulo}</span>
+                      <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>
+                        {x.opcoes.map((o) => {
+                          const cores = de(o).map((c) => c.cor_calendario)
+                          const fundo = cores.length === 0 ? undefined : cores.length === 1 ? cores[0] : `linear-gradient(90deg, ${cores.map((c, i) => `${c} ${(i * 100) / cores.length}% ${((i + 1) * 100) / cores.length}%`).join(', ')})`
+                          return (
+                            <button type="button" key={o} aria-pressed={cores.length > 0} aria-label={`${o}${cores.length ? `: ${de(o).map((c) => c.nome).join(' e ')}` : ''}`}
+                              className={`chip chip-superficie ${cores.length ? 'ativo' : ''}`} style={fundo ? { background: fundo, borderColor: 'transparent', color: '#fff' } : undefined}
+                              onClick={() => tocar(o)}>{o}</button>
+                          )
+                        })}
+                      </div>
+                      <small className="dica-altura">
+                        Toca: {osCaes.map((c) => <span key={c.id}><b style={{ color: c.cor_calendario }}>{c.nome}</b> → </span>)}os dois
+                        {dicas.length > 0 && <> · {dicas}</>}
+                      </small>
+                    </div>
+                  )
+                }
+                return (
+                  <div key={x.chave} className="escolha-superficie">
+                    <span className="escolha-rotulo">{x.rotulo}{x.multipla ? <small> (podes escolher vários)</small> : null}</span>
+                    <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>{botoes(x.chave)}</div>
+                    {x.chave === ESCOLHA_ALTURA && alturasJovens.length > 0 && <small className="dica-altura">{alturasJovens.join(' · ')}</small>}
                   </div>
-                  {x.chave === ESCOLHA_ALTURA && alturasJovens.length > 0 && <small className="dica-altura">{alturasJovens.join(' · ')}</small>}
-                </div>
-              ))}
+                )
+              })}
               {ficha && fichaAberta === l.chave && <DetalhesFicha e={ficha} />}
             </div>
           )
@@ -487,7 +543,7 @@ function EscolherExercicios({ grupos, aoEscolher, aoFechar, escolhidos }: {
         <div className="folha-lista">
           {grupos.length === 0 && <p className="detalhe">Já escolheste todos os exercícios.</p>}
           {grupos.map((g) => (
-            <section key={g.titulo}>
+            <section key={g.titulo} className={temaGrupo(g.letra)}>
               <h3>{g.titulo}</h3>
               {g.fichas.map((x) => (
                 <button type="button" key={x.id} className="folha-item" onClick={() => aoEscolher(x.id)}>

@@ -159,6 +159,9 @@ export function jumpBoxNoTreino(linhas: { exercicio_id: string | null; aquecimen
   return j === 0 ? null : j === ls.length ? 'so' : 'misto'
 }
 
+/** Classe de cor de um grupo: o Jump Box tem cor própria (azul-celeste), o resto é rosa do Fitness. */
+export const temaGrupo = (letra?: string | null) => (letra === 'J' ? 'tema-jumpbox' : '')
+
 /** Grupo de uma ficha pela letra do código (ou null se não tem). */
 export const grupoDe = (c?: string | null) => GRUPOS_FITNESS.find(([l]) => l === (c ?? '').trim().charAt(0).toUpperCase())?.[0] ?? null
 

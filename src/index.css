@@ -762,6 +762,9 @@ a.chip { text-decoration: none; }
 .tabela-caes td { padding: 9px 8px; border-top: 1px solid var(--linha); color: var(--suave); }
 .tabela-caes td + td { text-align: right; color: var(--texto); font-size: 17px; }
 .etiqueta-grids { background: var(--grids-claro); color: var(--grids-escuro); }
+/* Jump Box dentro do Fitness: tudo na cor própria (fichas, botões, linhas do registo) */
+.tema-jumpbox { --fitness: var(--jumpbox); --fitness-escuro: var(--jumpbox-escuro); --fitness-claro: var(--jumpbox-claro); }
+.tema-jumpbox.linha-fitness { background: #ecfeff; }
 .etiqueta-jumpbox { background: var(--jumpbox-claro); color: var(--jumpbox-escuro); }
 .resumo-treino.grids .resumo-topo { align-items: center; }
 .saude-toque { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
@@ -1113,6 +1116,9 @@ a.chip { text-decoration: none; }
 .escolha-rotulo { display: block; font-size: 13px; font-weight: 700; color: var(--fitness-escuro); margin-bottom: 6px; }
 .escolha-superficie .chips { gap: 8px; }
 .dica-altura { display: block; margin-top: 6px; font-size: 13px; color: var(--suave); }
+.altura-cao { margin-top: 6px; }
+.altura-cao-nome { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.altura-cao-nome small { font-weight: 500; color: var(--suave); }
 .chip-superficie { font-size: 15px; font-weight: 600; padding: 9px 16px; border: 2px solid var(--fitness); color: var(--fitness-escuro); background: #fff; }
 .chip-superficie.ativo { background: var(--fitness); border-color: var(--fitness); color: #fff; }
 .acrescentar-exercicio { width: 100%; padding: 14px; font-size: 16px; border: 2px dashed var(--fitness); color: var(--fitness-escuro); background: #fff; }
