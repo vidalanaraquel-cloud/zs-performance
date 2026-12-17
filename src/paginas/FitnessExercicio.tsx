@@ -5,6 +5,7 @@ import type { ExercicioFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { CAMPOS_FICHA, DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcEditar, IcVoltar } from '../componentes/Icones'
+import { grupoDe, temaGrupo } from '../lib/fitness'
 
 const VAZIA: ExercicioFitness = { id: '', codigo: null, nome: '', descricao: null, equipamento: null, duracao: null, o_que_procurar: null, o_que_trabalha: null, ordem: 999, ativo: true }
 
@@ -45,7 +46,7 @@ export default function FitnessExercicio() {
   }
 
   return (
-    <div className="pagina estreita">
+    <div className={`pagina estreita ${temaGrupo(grupoDe(e.codigo))}`}>
       <Link to="/fitness/exercicios" className="voltar"><IcVoltar tamanho={18} /> Fichas dos exercícios</Link>
       {!editar ? (
         <>

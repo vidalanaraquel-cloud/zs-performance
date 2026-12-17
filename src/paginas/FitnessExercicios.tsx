@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { gruposDeFichas, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
+import { gruposDeFichas, temaGrupo, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
 import { IcCalendario, IcMais, IcVoltar } from '../componentes/Icones'
 import { NomeExercicio } from '../componentes/Fitness'
@@ -36,7 +36,7 @@ export default function FitnessExercicios() {
           {grupos.length > 1 && (
             <nav className="fichas-fit-niveis" aria-label="Ir para o grupo">
               {grupos.map((g) => (
-                <button key={g.letra || 'outros'} type="button" className="grupo-atalho" onClick={() => irPara(`grupo-${g.letra || 'outros'}`)}>{g.curto}</button>
+                <button key={g.letra || 'outros'} type="button" className={`grupo-atalho ${temaGrupo(g.letra)}`} onClick={() => irPara(`grupo-${g.letra || 'outros'}`)}>{g.curto}</button>
               ))}
             </nav>
           )}
@@ -50,7 +50,7 @@ export default function FitnessExercicios() {
             </div>
           )}
           {grupos.map((g) => (
-            <section key={g.letra || 'outros'} id={`grupo-${g.letra || 'outros'}`} className="fichas-fit-grupo">
+            <section key={g.letra || 'outros'} id={`grupo-${g.letra || 'outros'}`} className={`fichas-fit-grupo ${temaGrupo(g.letra)}`}>
               <h2>{g.titulo}</h2>
               <ul className="lista-fichas">
                 {g.fichas.map((e) => {
