@@ -1182,3 +1182,15 @@ a.chip { text-decoration: none; }
 .folha .sugestao-agility { margin-bottom: 0; }
 .cartao-agility .plano-hoje { margin: 8px 0; }
 .folha-agility .folha-topo strong { color: var(--agility-escuro); }
+
+/* Vistoria 17/12: Evolução mais arrumada no telemóvel */
+.filtro-evolucao { gap: 5px; }
+.filtro-evolucao .chip-sub { white-space: nowrap; padding: 6px 9px; font-size: 12.5px; }
+.tabela-fisio .fisio-zona { white-space: nowrap; }
+.lista-evolucao li > .detalhe { white-space: nowrap; }
+.lista-evolucao li { flex-wrap: nowrap; align-items: baseline; }
+/* Calendário: treino de Fitness feito só para consultar (tocar abre/fecha os exercícios) */
+button.linha-diario.linha-consulta { width: 100%; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-top: 1px solid var(--linha); cursor: pointer; }
+button.linha-diario.linha-consulta:first-child { border-top: 0; }
+.linha-diario .linha-extra { grid-column: 1 / -1; }
+.linha-diario .linha-extra .resumo-rodape { margin-top: 0; }

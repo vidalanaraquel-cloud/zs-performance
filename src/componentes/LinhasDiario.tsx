@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { nomeCurto, pontas } from '../lib/dados'
 import { limparTitulo, nomeExercicioCurto } from '../lib/fitness'
 import { NOMES_CATEGORIA, NOMES_QUALIFICACAO, type Cao, type Competencia, type Competicao, type SessaoFitness, type Treino } from '../lib/tipos'
@@ -56,20 +57,32 @@ export function nomeTreino(s: SessaoFitness): string {
   return limparTitulo(s.titulo) ?? 'Treino livre'
 }
 
+/** curto: no Calendário o treino livre diz só quantos exercícios (a lista vê-se ao tocar). */
 /** jumpBox: com exercícios do Jump Box, a etiqueta fica azul-celeste ("Jump Box" ou "Fitness + JB"). */
-export function LinhaFitness({ l, caes, jumpBox = null }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; jumpBox?: 'so' | 'misto' | null }) {
+export function LinhaFitness({ l, caes, curto = false, jumpBox = null }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; curto?: boolean; jumpBox?: 'so' | 'misto' | null }) {
   const s = l.item
   const cancelado = s.estado === 'cancelado'
   const { nivel, tipo } = lerTitulo(s)
   const livre = s.categoria === 'treino' && nivel == null
   const exs = exercicios(s)
+  const [aberto, setAberto] = useState(false)
+  // No Calendário, um treino feito só se consulta: tocar mostra os exercícios (para mudar, vai-se ao Fitness)
+  const consulta = curto && s.estado === 'realizado' && s.categoria === 'treino' && exs.length > 0
+  const linhasFeitas = (s.sessao_fitness_linhas ?? []).filter((x) => !x.aquecimento).sort((a, b) => a.ordem - b.ordem)
   return (
     <LinhaDiario para={`/fitness/sessao/${s.id}`} caoIds={l.caes} caes={caes} classe="cat-fitness" cancelado={cancelado} planeado={s.estado === 'planeado'}
+      aoTocar={consulta ? () => setAberto((a) => !a) : undefined}
+      extra={consulta && aberto ? (
+        <span className="resumo-rodape">
+          {linhasFeitas.map((x, i) => <span key={x.id ?? i} className="chip-mini">{nomeExercicioCurto(x)}{x.repeticoes != null ? ` · ${x.repeticoes}` : ''}</span>)}
+          {s.series ? <span className="detalhe">{s.series} {s.series === 1 ? 'série' : 'séries'}</span> : null}
+        </span>
+      ) : undefined}
       etiqueta={jumpBox === 'so' ? 'Jump Box' : jumpBox ? 'Fitness + JB' : 'Fitness'} classeEtiqueta={jumpBox ? 'etiqueta-jumpbox' : 'etiqueta-fitness'}
       texto={<>
         {nomeTreino(s)}
         {!cancelado && tipo && <span className="detalhe"> · {tipo}</span>}
-        {!cancelado && livre && exs.length > 0 && <span className="detalhe"> · {exs.join(', ')}</span>}
+        {!cancelado && livre && exs.length > 0 && <span className="detalhe"> · {curto ? `${exs.length} ${exs.length === 1 ? 'exercício' : 'exercícios'}${consulta ? (aberto ? ' ▴' : ' ▾') : ''}` : exs.join(', ')}</span>}
         {cancelado && textoMotivo(s.motivo_tipo, s.motivo) && <span className="detalhe"> — {textoMotivo(s.motivo_tipo, s.motivo)}</span>}
       </>}
       fim={<Estrelas valor={s.estrelas} tamanho={15} />} />
