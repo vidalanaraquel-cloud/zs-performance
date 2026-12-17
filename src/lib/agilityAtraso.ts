@@ -112,9 +112,10 @@ export const MESES_PALICADA_SLALOM = 15
 const SO_DEPOIS_15 = ['palicada']
 /**
  * Backside em Slice só perto da altura final do salto (Handling 360: com a barra baixa o cão aprende o
- * ponto de chamada errado). Regra da Ana (17/12): cão jovem (menos de 18 meses) não recebe Slice nas sugestões.
+ * ponto de chamada errado). Regra da Ana (17/12): cão com menos de 12 meses não recebe Slice nas sugestões.
  */
 const SO_ADULTO = ['slice']
+const MESES_SLICE = 12
 const ETAPA_COMPLETA = /^(6\s*\+\s*6|12)\b/
 
 /** Nível usado nos prazos: um cão jovem conta sempre como grau 1. */
@@ -242,8 +243,8 @@ function calcular(caoId: string, grau: number, meses: number | null, data15: str
         if (atual < 0) alvosEtapas.push({ id: seguinte.id, texto: seguinte.nome })
       }
     }
-    const jovem = meses !== null && meses < MESES_JOVEM
-    const cedoDemais = (id: string) => jovem && SO_ADULTO.includes(normal(ativas.find((c) => c.id === id)?.nome ?? ''))
+    const cedoSlice = meses !== null && meses < MESES_SLICE
+    const cedoDemais = (id: string) => cedoSlice && SO_ADULTO.includes(normal(ativas.find((c) => c.id === id)?.nome ?? ''))
     const pontas = [...[...g.ids].filter((id) => id !== g.grupo.id && !etapas.has(id) && !ativas.some((c) => c.pai_id === id) && !cedoDemais(id))]
     const ordenadas = pontas.map((id) => {
       const nome = caminhoDentro(competencias, id, g.grupo.id)
