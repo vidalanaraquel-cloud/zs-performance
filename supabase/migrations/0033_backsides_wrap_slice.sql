@@ -1,6 +1,6 @@
 -- Z's Performance – Salto › Backsides com 2 balões: Wrap · Slice (2026-12-17, pedido da Ana)
 -- Treinos antigos com "Backsides" continuam a contar no Salto. Só insere (não apaga nada).
--- Cão jovem (menos de 18 meses) não recebe "Slice" nas sugestões (regra no código).
+-- Cão com menos de 12 meses não recebe "Slice" nas sugestões (regra no código).
 insert into competencias (dono, nome, ordem, pai_id)
 select c.dono, x.nome, x.ordem, c.id
 from competencias c
