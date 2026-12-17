@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Treino } from '../lib/tipos'
 import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
-import { hojeISO, semanaAtual } from '../lib/datas'
+import { hojeISO, semanaAtual, somarDias } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
 import { MontarTreinoAgility } from '../componentes/MontarTreinoAgility'
@@ -99,7 +99,8 @@ export default function Agility() {
                     {r.planoHoje && <PlanoHoje t={r.planoHoje} competencias={competencias} aoCancelar={(m, texto) => cancelarTreino(r.planoHoje!.id, m, texto)} />}
                     <div className="acoes">
                       {!r.planoHoje && <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-agility pequeno">Registar hoje</Link>}
-                      <Link to={`/calendario?cao=${c.id}`} className="botao botao-secundario pequeno">Semana</Link>
+                      {/* Pedido da Ana (17/12): igual ao Fitness, Planear em vez de Semana (a semana fica no Calendário filtrado pelo cão) */}
+                      <Link to={`/agility/treino/novo?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                     </div>
                   </div>
                   <QuadroAtrasoAgility grupos={atrasos?.get(c.id)} cao={c} foco={focos.get(c.id)} competencias={competencias} />
@@ -116,7 +117,7 @@ export default function Agility() {
               <Link to={`/agility/diario${sufixo}`} className="link">Ver todos</Link>
             </div>
             {recentes === null ? <Carregando /> : recentes.length === 0 ? (
-              <Vazio titulo="Ainda sem treinos registados" texto="Registe o primeiro em Registar hoje, ou planeie na Semana de cada cão." />
+              <Vazio titulo="Ainda sem treinos registados" texto="Registe o primeiro em Registar hoje, ou planeie em Planear." />
             ) : (
               <div className="lista-treinos">{recentes.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao={!filtro} />)}</div>
             )}
