@@ -56,7 +56,8 @@ export function nomeTreino(s: SessaoFitness): string {
   return limparTitulo(s.titulo) ?? 'Treino livre'
 }
 
-export function LinhaFitness({ l, caes }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[] }) {
+/** jumpBox: com exercícios do Jump Box, a etiqueta fica laranja ("Jump Box" ou "Fitness + JB"). */
+export function LinhaFitness({ l, caes, jumpBox = null }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; jumpBox?: 'so' | 'misto' | null }) {
   const s = l.item
   const cancelado = s.estado === 'cancelado'
   const { nivel, tipo } = lerTitulo(s)
@@ -64,7 +65,7 @@ export function LinhaFitness({ l, caes }: { l: LinhaAgrupada<SessaoFitness>; cae
   const exs = exercicios(s)
   return (
     <LinhaDiario para={`/fitness/sessao/${s.id}`} caoIds={l.caes} caes={caes} classe="cat-fitness" cancelado={cancelado} planeado={s.estado === 'planeado'}
-      etiqueta="Fitness" classeEtiqueta="etiqueta-fitness"
+      etiqueta={jumpBox === 'so' ? 'Jump Box' : jumpBox ? 'Fitness + JB' : 'Fitness'} classeEtiqueta={jumpBox ? 'etiqueta-jumpbox' : 'etiqueta-fitness'}
       texto={<>
         {nomeTreino(s)}
         {!cancelado && tipo && <span className="detalhe"> · {tipo}</span>}
