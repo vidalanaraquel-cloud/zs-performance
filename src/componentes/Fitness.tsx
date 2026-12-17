@@ -2,7 +2,8 @@ import { textoMotivo } from '../lib/motivos'
 import { Link } from 'react-router-dom'
 import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
-import { Estrelas, EtiquetaEstado } from './Treinos'
+import { CartaoPlanoHoje, Estrelas, EtiquetaEstado } from './Treinos'
+import type { MotivoTipo } from '../lib/motivos'
 import { limparTitulo, nomeExercicioCurto, partesNome, textoNiveis, useNiveisExercicios } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
@@ -76,5 +77,17 @@ export function NomeExercicio({ nome, className = '', semAntes = false }: { nome
       {antes && <span className="nome-ex-antes">{antes} →</span>}
       <strong className="nome-ex-acao">{acao}</strong>
     </span>
+  )
+}
+
+/** Plano de Fitness de hoje com ✓ Foi isto / ✗ Mudou, igual ao do Agility (A Team e página Fitness; pedido da Ana, 17/12). */
+export function PlanoHojeFitness({ s, aoCancelar }: { s: SessaoFitness; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void> }) {
+  const exs = (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem)
+  const nivel = /^Treino (\d+\.\d+)/.exec(limparTitulo(s.titulo) ?? '')
+  return (
+    <CartaoPlanoHoje classe="plano-fitness" titulo="Fitness planeado" para={`/fitness/sessao/${s.id}`} aoCancelar={aoCancelar}>
+      <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : nivel ? `Nível ${nivel[1].split('.')[0]} · ${nivel[1]}` : limparTitulo(s.titulo) ?? 'Treino livre'}</span>
+      {exs.length > 0 && <ol>{exs.map((l, i) => <li key={l.id ?? i}>{nomeExercicioCurto(l)}</li>)}</ol>}
+    </CartaoPlanoHoje>
   )
 }

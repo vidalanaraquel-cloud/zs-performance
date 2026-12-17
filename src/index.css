@@ -567,6 +567,8 @@ a.chip { text-decoration: none; }
 
 /* ---------- A Team: plano de hoje com ✓ / ✗ ---------- */
 .plano-hoje { border: 1px solid var(--linha); border-left: 4px solid #0284c7; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #f8fbff; }
+.plano-hoje.plano-fitness { border-left-color: var(--fitness); background: #fff8fb; }
+.plano-hoje.plano-grids { border-left-color: var(--grids); background: #faf7ff; }
 .plano-hoje-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .plano-hoje ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
 .plano-hoje-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1187,7 +1189,7 @@ a.chip { text-decoration: none; }
 .botao-nao-sei-agility { border-color: var(--agility); background: #f0fdfa; color: var(--agility-escuro); }
 .botao-nao-sei-agility:active { background: var(--agility-claro); }
 .folha .sugestao-agility { margin-bottom: 0; }
-.cartao-agility .plano-hoje { margin: 8px 0; }
+.cartao-agility .plano-hoje, .cartao-fitness .plano-hoje { margin: 8px 0; }
 .folha-agility .folha-topo strong { color: var(--agility-escuro); }
 
 /* Vistoria 17/12: Evolução mais arrumada no telemóvel */

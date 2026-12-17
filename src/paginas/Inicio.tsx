@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { SELECAO_FITNESS } from '../lib/fitness'
-import { ResumoFitness } from '../componentes/Fitness'
+import { PlanoHojeFitness, ResumoFitness } from '../componentes/Fitness'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
 import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
 import { ResumoCompeticao, ResumoProva, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
@@ -16,7 +16,7 @@ import { AvisoFoco } from '../componentes/AvisoFoco'
 import { AvisoPrecisaDescanso } from '../componentes/AvisoPrecisaDescanso'
 import { AvisoInscricao } from '../componentes/AvisoInscricao'
 import { AvisoSaude } from '../componentes/AvisoSaude'
-import { ResumoGrid } from '../componentes/GridsTreinos'
+import { PlanoHojeGrids, ResumoGrid, cancelarPlano } from '../componentes/GridsTreinos'
 import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoGrau } from '../componentes/AvisoGrau'
@@ -63,6 +63,14 @@ export default function Inicio() {
     setTreinosSemana((lista) => (lista ?? []).map((t) => (t.id === id ? { ...t, estado: 'cancelado' } : t)))
   }
 
+  // Planos de Fitness e Grids de hoje: iguais ao do Agility (✓ Foi isto / ✗ Mudou), pedido da Ana 17/12
+  async function cancelarFitness(id: string, motivo: MotivoTipo, texto: string) {
+    if (await cancelarPlano('sessoes_fitness', id, motivo, texto)) setFitnessSemana((lista) => lista.map((f) => (f.id === id ? { ...f, estado: 'cancelado' } : f)))
+  }
+  async function cancelarGrids(id: string, motivo: MotivoTipo, texto: string) {
+    if (await cancelarPlano('treinos_grids', id, motivo, texto)) setGridsSemana((lista) => lista.map((g) => (g.id === id ? { ...g, estado: 'cancelado' } : g)))
+  }
+
   const nomeCao = (id: string | null) => caes?.find((c) => c.id === id)?.nome
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
 
@@ -105,8 +113,12 @@ export default function Inicio() {
                       {treinosHoje.map((t) => t.estado === 'planeado' && t.categoria !== 'descanso'
                         ? <PlanoHoje key={t.id} t={t} competencias={competencias} aoCancelar={(motivo, texto) => cancelarTreino(t.id, motivo, texto)} />
                         : <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
-                      {gridsHoje.map((g) => <ResumoGrid key={g.id} t={g} exercicios={exerciciosGrids} mostrarData={false} />)}
-                      {fitnessHoje.map((f) => <ResumoFitness key={f.id} s={f} mostrarData={false} />)}
+                      {gridsHoje.map((g) => g.estado === 'planeado'
+                        ? <PlanoHojeGrids key={g.id} t={g} exercicios={exerciciosGrids} aoCancelar={(m, texto) => cancelarGrids(g.id, m, texto)} />
+                        : <ResumoGrid key={g.id} t={g} exercicios={exerciciosGrids} mostrarData={false} />)}
+                      {fitnessHoje.map((f) => f.estado === 'planeado' && f.categoria !== 'descanso'
+                        ? <PlanoHojeFitness key={f.id} s={f} aoCancelar={(m, texto) => cancelarFitness(f.id, m, texto)} />
+                        : <ResumoFitness key={f.id} s={f} mostrarData={false} />)}
                       {provasHoje.map((p) => <ResumoCompeticao key={p.id} c={p} mostrarData={false} />)}
                     </div>
                   )}
