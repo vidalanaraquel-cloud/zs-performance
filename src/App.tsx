@@ -7,6 +7,7 @@ import Entrar from './paginas/Entrar'
 import NovaPalavraPasse from './paginas/NovaPalavraPasse'
 import Inicio from './paginas/Inicio'
 import Agility from './paginas/Agility'
+import AgilityExercicios from './paginas/AgilityExercicios'
 import CaoForm from './paginas/CaoForm'
 import CaoPerfil from './paginas/CaoPerfil'
 import Objetivos from './paginas/Objetivos'
@@ -69,6 +70,7 @@ function Rotas() {
         <Route index element={<Inicio />} />
         <Route path="agility" element={<Agility />} />
         <Route path="agility/novo" element={<CaoForm />} />
+        <Route path="agility/exercicios" element={<AgilityExercicios />} />
         <Route path="agility/diario" element={<Diario />} />
         <Route path="agility/treino/novo" element={<NovoTreino />} />
         <Route path="agility/treino/:tid" element={<TreinoForm />} />
