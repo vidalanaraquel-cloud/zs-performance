@@ -1215,7 +1215,5 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .ex-ag-nome { display: block; font-weight: 600; font-size: 16px; }
 .nivel-2 > .ex-ag-nome, .nivel-3 > .ex-ag-nome { font-weight: 500; font-size: 15px; }
 .ex-ag-nome small { color: var(--suave); font-weight: 400; }
-.ex-ag-quando { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--suave); }
-.ex-ag-quando .nunca { opacity: .7; }
 .ex-ag-grids { border-left-color: var(--grids); text-decoration: none; color: inherit; }
 .ex-ag-grids h2 { color: var(--grids-escuro); }

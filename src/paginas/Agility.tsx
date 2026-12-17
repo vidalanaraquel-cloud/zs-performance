@@ -74,7 +74,7 @@ export default function Agility() {
         <h1 className="titulo-pagina cor-texto-agility">Agility</h1>
         <div className="acoes">
           {/* Pedido da Ana (17/12): ver a lista de exercícios sem fingir um registo de treino (igual ao Fitness) */}
-          <LinkBotao para={`/agility/exercicios${sufixo}`} cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
+          <LinkBotao para="/agility/exercicios" cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
         </div>
       </div>
 
