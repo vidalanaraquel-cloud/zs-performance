@@ -24,6 +24,7 @@ export default function GridsTreinoForm() {
   const [caoIds, setCaoIds] = useState<string[]>([])
   const [data, setData] = useState(params.get('data') ?? hoje)
   const [outroDia, setOutroDia] = useState(false)
+  const [jaFiz, setJaFiz] = useState(() => params.has('feito'))
   // Veio de um dia tocado na semana ou no calendário (?dia=1) ou é um registo antigo de outro dia: mostra só esse dia, com "Mudar"
   const [diaFixo, setDiaFixo] = useState(() => {
     const d = params.get('data')
@@ -58,7 +59,12 @@ export default function GridsTreinoForm() {
   if (erro && id && !original) return <div className="pagina"><Erro mensagem={erro} /></div>
   if (!caes || !exercicios || (id && !original)) return <div className="pagina"><Carregando /></div>
 
-  const futuro = data > hoje
+  // Regra da Ana (17/12): Planear = hoje (treino à noite) ou dias seguintes; Registar = hoje ou dias anteriores.
+  // Só um registo novo vindo de "Planear" (?estado=planeado) fica planeado hoje; abrir um planeado hoje é para o registar.
+  // Um plano de hoje abre como plano, com "✓ Já fiz este treino" (igual ao Agility e Fitness); ?feito=1 abre já para registar.
+  const modoPlanear = !id && params.get('estado') === 'planeado'
+  const planoDeHoje = !!id && original?.estado === 'planeado' && data === hoje && !jaFiz
+  const futuro = data > hoje || (data === hoje && (modoPlanear || planoDeHoje))
   const ex = exercicios.find((e) => e.id === exId)
   const passos = ex?.passos ?? []
   const cao = caes.find((c) => c.id === caoIds[0])
@@ -66,7 +72,9 @@ export default function GridsTreinoForm() {
     if (id) return setCaoIds([c])
     setCaoIds(caoIds.includes(c) ? caoIds.filter((x) => x !== c) : [...caoIds, c])
   }
-  const DIAS = [{ n: 'Ontem', d: somarDias(hoje, -1) }, { n: 'Hoje', d: hoje }, { n: 'Amanhã', d: somarDias(hoje, 1) }]
+  const DIAS = modoPlanear ? [{ n: 'Hoje', d: hoje }, { n: 'Amanhã', d: somarDias(hoje, 1) }]
+    : !id && params.get('estado') === 'realizado' ? [{ n: 'Ontem', d: somarDias(hoje, -1) }, { n: 'Hoje', d: hoje }]
+    : [{ n: 'Ontem', d: somarDias(hoje, -1) }, { n: 'Hoje', d: hoje }, { n: 'Amanhã', d: somarDias(hoje, 1) }]
 
   // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
   function aoGuardar() {
@@ -129,7 +137,7 @@ export default function GridsTreinoForm() {
               ))}
               <button type="button" aria-pressed={outroDia} className={`chip ${outroDia ? 'ativo' : ''}`} onClick={() => setOutroDia(true)}>Outro dia</button>
             </div>
-            {outroDia && <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />}
+            {outroDia && <input type="date" value={data} min={modoPlanear ? hoje : undefined} max={!id && params.get('estado') === 'realizado' ? hoje : undefined} onChange={(e) => e.target.value && setData(e.target.value)} />}
             </>}
           </fieldset>
 
@@ -176,7 +184,8 @@ export default function GridsTreinoForm() {
         <Erro mensagem={erro} />
         <div className="acoes">
           <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={aoGuardar}>{futuro ? 'Guardar plano' : 'Guardar'}</button>
-          {original?.estado === 'planeado' && !futuro && <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => guardar('cancelado')}>Não fiz</button>}
+          {planoDeHoje && <button type="button" className="botao botao-secundario" onClick={() => setJaFiz(true)}>✓ Já fiz este treino</button>}
+          {original?.estado === 'planeado' && data <= hoje && <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => guardar('cancelado')}>Não fiz</button>}
           {id && <button type="button" className="botao botao-perigo" onClick={apagar}><IcLixo tamanho={16} /> Apagar</button>}
         </div>
       </div>

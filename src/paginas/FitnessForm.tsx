@@ -6,6 +6,7 @@ import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/Filtro
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
+import { DiasRapidos } from '../componentes/DiasRapidos'
 import { alturaSaltoJovem } from '../lib/agilityAtraso'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type Superficies, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -83,11 +84,12 @@ export default function FitnessForm() {
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).eq('id', sid).single().then(({ data, error }) => {
       if (error) { setErro(traduzirErro(error)); return }
       const { sessao_fitness_linhas, ...resto } = data as SessaoFitness
-      setS(resto)
+      // "Registar hoje" de um treino planeado para hoje (?feito=1): passa a feito
+      setS(params.has('feito') && resto.estado === 'planeado' && resto.data <= hoje ? { ...resto, estado: 'realizado' } : resto)
       setModo(resto.modelo_id ? 'programa' : 'livre')
       setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, plataforma_ids: l.plataforma_ids ?? [], chave: chave() })))
     })
-  }, [sid])
+  }, [sid, params, hoje])
 
   // Linhas vindas da sugestão: o nome vem da ficha quando as fichas chegam
   useEffect(() => {
@@ -111,8 +113,9 @@ export default function FitnessForm() {
 
   const mudar = <K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) => setS({ ...s, [campo]: valor })
   const cao = caes.find((c) => c.id === s.cao_id)
-  // Sem escolher estado: data futura = planeado; hoje ou antes = feito. "Não fiz" marca como cancelado.
-  const estadoAuto: EstadoTreino = s.data > hoje ? 'planeado' : 'realizado'
+  // Sem escolher estado: data futura = planeado; antes de hoje = feito. Hoje pode ser os dois (regra da Ana, 17/12):
+  // "Planear" hoje fica planeado (treino à noite); "Registar hoje" fica feito. "Não fiz" marca como cancelado.
+  const estadoAuto: EstadoTreino = s.data > hoje ? 'planeado' : s.data < hoje ? 'realizado' : s.estado === 'planeado' ? 'planeado' : 'realizado'
   const estadoEfetivo: EstadoTreino = s.estado === 'cancelado' ? 'cancelado' : estadoAuto
   const mudarData = (data: string) => setS({ ...s, data })
   function escolherModo(m: 'programa' | 'livre') {
@@ -408,9 +411,13 @@ export default function FitnessForm() {
             {s.id ? (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === s.cao_id)} atual={s.cao_id} aoMudar={(id) => mudar('cao_id', id)} cor="fitness" />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} cor="fitness" />}
-            <label>Data *
-              <input type="date" required value={s.data} onChange={(e) => mudarData(e.target.value)} />
-            </label>
+            <div>
+              <label>Data *
+                <input type="date" required value={s.data} min={estadoEfetivo === 'planeado' ? hoje : undefined} max={estadoEfetivo === 'realizado' ? hoje : undefined} onChange={(e) => mudarData(e.target.value)} />
+              </label>
+              {/* Regra da Ana (17/12): Planear = hoje ou dias seguintes; Registar = hoje ou dias anteriores */}
+              {!s.id && estadoEfetivo === 'planeado' && <DiasRapidos atual={s.data} hoje={hoje} aoEscolher={mudarData} fitness />}
+            </div>
           </div>
           {s.categoria !== 'treino' && (
           <fieldset>
@@ -504,6 +511,9 @@ export default function FitnessForm() {
         <div className="acoes barra-acoes">
           <button className="botao botao-fitness" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
           <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
+          {s.id && s.categoria !== 'descanso' && estadoEfetivo === 'planeado' && s.data === hoje && (
+            <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
+          )}
           {s.id && s.categoria !== 'descanso' && (cancelado
             ? <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', estadoAuto)}>Afinal fiz este treino</button>
             : <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'cancelado')}>Não fiz este treino</button>)}

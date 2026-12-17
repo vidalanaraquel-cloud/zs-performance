@@ -47,8 +47,8 @@ export default function GridsTreinos() {
       <Erro mensagem={erro} />
 
       <div className="grids-registar">
-        <LinkBotao para={`/agility/grids/novo?data=${hoje}${q}`}>Registar hoje</LinkBotao>
-        <Link to={`/agility/grids/novo?data=${somarDias(hoje, 1)}${q}`} className="botao botao-secundario">Planear</Link>
+        <LinkBotao para={`/agility/grids/novo?data=${hoje}&estado=realizado${q}`}>Registar hoje</LinkBotao>
+        <Link to={`/agility/grids/novo?data=${somarDias(hoje, 1)}&estado=planeado${q}`} className="botao botao-secundario">Planear</Link>
       </div>
       <div className="fichas-grids-botao">
         <Link to="/agility/grids/fichas" className="botao botao-secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</Link>

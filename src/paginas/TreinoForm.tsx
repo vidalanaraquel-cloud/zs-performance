@@ -6,6 +6,7 @@ import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { caminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO, somarDias } from '../lib/datas'
+import { DiasRapidos } from '../componentes/DiasRapidos'
 import { gruposAgility } from '../lib/evolucao'
 import { DIAS_FOCO_TREINADOR } from '../lib/foco'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
@@ -152,8 +153,10 @@ export default function TreinoForm() {
   // Datas futuras: planeado ou cancelado. Hoje ou antes: realizado ou cancelado
   // (o "planeado" só aparece hoje se o treino ainda estiver por fazer).
   const hoje = hojeISO()
+  // Veio de "Planear": é um plano, não um registo (por isso sem Realizado)
+  const vemPlanear = !t.id && params.get('estado') === 'planeado'
   const estadosPossiveis = (Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).filter((s) =>
-    s === 'cancelado' || (s === 'planeado' ? t.data > hoje || (t.data === hoje && t.estado === 'planeado') : t.data <= hoje))
+    s === 'cancelado' || (s === 'planeado' ? t.data > hoje || (t.data === hoje && t.estado === 'planeado') : t.data <= hoje && !vemPlanear))
   function mudarData(data: string) {
     if (!t) return
     let estado = t.estado
@@ -371,9 +374,13 @@ export default function TreinoForm() {
             {t.id ? (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === t.cao_id)} atual={t.cao_id} aoMudar={(id) => mudar('cao_id', id)} />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} />}
-            <label>Data *
-              <input type="date" required value={t.data} onChange={(e) => mudarData(e.target.value)} />
-            </label>
+            <div>
+              <label>Data *
+                <input type="date" required value={t.data} min={t.estado === 'planeado' ? hoje : undefined} max={t.estado === 'realizado' ? hoje : undefined} onChange={(e) => mudarData(e.target.value)} />
+              </label>
+              {/* Regra da Ana (17/12): Planear = hoje ou dias seguintes; Registar = hoje ou dias anteriores */}
+              {!t.id && t.estado === 'planeado' && <DiasRapidos atual={t.data} hoje={hoje} aoEscolher={mudarData} />}
+            </div>
           </div>
           <fieldset>
             <legend>O que é?</legend>
@@ -406,9 +413,6 @@ export default function TreinoForm() {
                 </button>
               ))}
             </div>
-            {t.estado === 'planeado' && t.id && t.data <= hojeISO() && (
-              <p className="detalhe">Já treinou? Toque em <strong>Realizado</strong> para preencher o diário deste treino.</p>
-            )}
           </fieldset>}
         </section>
 
@@ -552,6 +556,10 @@ export default function TreinoForm() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
+          {/* Igual no Agility, Fitness e Grids (pedido da Ana, 17/12): um plano de hoje regista-se com um toque */}
+          {t.id && t.estado === 'planeado' && t.data <= hoje && t.categoria !== 'descanso' && (
+            <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
+          )}
           <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
           {t.id && <button type="button" className="botao botao-perigo" onClick={apagarTreino}>Apagar</button>}
         </div>
