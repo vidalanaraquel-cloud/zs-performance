@@ -51,17 +51,23 @@ export function NomesCaes({ ids, caes }: { ids: string[]; caes: Cao[] }) {
   )
 }
 
-export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, classe = '', cancelado = false, planeado = false, texto, fim }: {
+export function LinhaDiario({ para, caoIds, caes, etiqueta, classeEtiqueta, classe = '', cancelado = false, planeado = false, texto, fim, aoTocar, extra }: {
   para: string; caoIds: string[]; caes: Cao[]; etiqueta: string; classeEtiqueta: string; classe?: string; cancelado?: boolean; planeado?: boolean; texto: ReactNode; fim?: ReactNode
+  /** Só consultar: tocar abre/fecha o que está em `extra`, sem ir para o registo (para mudar vai-se à página do Fitness). */
+  aoTocar?: () => void; extra?: ReactNode
 }) {
   // Planeado vê-se pela caixa tracejada; não é preciso escrever "planeado".
   if (planeado && !cancelado) fim = undefined
-  return (
-    <Link to={para} className={`linha-diario ${classe} ${cancelado ? 'cancelada' : ''} ${planeado ? 'planeada' : ''}`}>
+  const classes = `linha-diario ${classe} ${cancelado ? 'cancelada' : ''} ${planeado ? 'planeada' : ''}`
+  const dentro = (
+    <>
       <NomesCaes ids={caoIds} caes={caes} />
       <span className={`etiqueta ${classeEtiqueta}`}>{cancelado ? 'Cancelado' : etiqueta}</span>
       <span className="linha-texto">{texto}</span>
       {!cancelado && fim}
-    </Link>
+      {extra && <span className="linha-extra">{extra}</span>}
+    </>
   )
+  if (aoTocar) return <button type="button" className={`${classes} linha-consulta`} onClick={aoTocar}>{dentro}</button>
+  return <Link to={para} className={classes}>{dentro}</Link>
 }
