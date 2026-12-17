@@ -413,9 +413,6 @@ export default function TreinoForm() {
                 </button>
               ))}
             </div>
-            {t.estado === 'planeado' && t.id && t.data <= hojeISO() && (
-              <p className="detalhe">Já treinou? Toque em <strong>Realizado</strong> para preencher o diário deste treino.</p>
-            )}
           </fieldset>}
         </section>
 
@@ -559,6 +556,10 @@ export default function TreinoForm() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
+          {/* Igual no Agility, Fitness e Grids (pedido da Ana, 17/12): um plano de hoje regista-se com um toque */}
+          {t.id && t.estado === 'planeado' && t.data <= hoje && t.categoria !== 'descanso' && (
+            <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
+          )}
           <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
           {t.id && <button type="button" className="botao botao-perigo" onClick={apagarTreino}>Apagar</button>}
         </div>

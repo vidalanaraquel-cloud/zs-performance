@@ -512,7 +512,7 @@ export default function FitnessForm() {
           <button className="botao botao-fitness" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
           <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
           {s.id && s.categoria !== 'descanso' && estadoEfetivo === 'planeado' && s.data === hoje && (
-            <button type="button" className="botao botao-fitness" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
+            <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
           )}
           {s.id && s.categoria !== 'descanso' && (cancelado
             ? <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', estadoAuto)}>Afinal fiz este treino</button>

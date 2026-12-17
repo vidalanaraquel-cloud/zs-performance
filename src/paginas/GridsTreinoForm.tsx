@@ -24,6 +24,7 @@ export default function GridsTreinoForm() {
   const [caoIds, setCaoIds] = useState<string[]>([])
   const [data, setData] = useState(params.get('data') ?? hoje)
   const [outroDia, setOutroDia] = useState(false)
+  const [jaFiz, setJaFiz] = useState(() => params.has('feito'))
   // Veio de um dia tocado na semana ou no calendário (?dia=1) ou é um registo antigo de outro dia: mostra só esse dia, com "Mudar"
   const [diaFixo, setDiaFixo] = useState(() => {
     const d = params.get('data')
@@ -60,8 +61,10 @@ export default function GridsTreinoForm() {
 
   // Regra da Ana (17/12): Planear = hoje (treino à noite) ou dias seguintes; Registar = hoje ou dias anteriores.
   // Só um registo novo vindo de "Planear" (?estado=planeado) fica planeado hoje; abrir um planeado hoje é para o registar.
+  // Um plano de hoje abre como plano, com "✓ Já fiz este treino" (igual ao Agility e Fitness); ?feito=1 abre já para registar.
   const modoPlanear = !id && params.get('estado') === 'planeado'
-  const futuro = data > hoje || (data === hoje && modoPlanear)
+  const planoDeHoje = !!id && original?.estado === 'planeado' && data === hoje && !jaFiz
+  const futuro = data > hoje || (data === hoje && (modoPlanear || planoDeHoje))
   const ex = exercicios.find((e) => e.id === exId)
   const passos = ex?.passos ?? []
   const cao = caes.find((c) => c.id === caoIds[0])
@@ -181,7 +184,8 @@ export default function GridsTreinoForm() {
         <Erro mensagem={erro} />
         <div className="acoes">
           <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={aoGuardar}>{futuro ? 'Guardar plano' : 'Guardar'}</button>
-          {original?.estado === 'planeado' && !futuro && <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => guardar('cancelado')}>Não fiz</button>}
+          {planoDeHoje && <button type="button" className="botao botao-secundario" onClick={() => setJaFiz(true)}>✓ Já fiz este treino</button>}
+          {original?.estado === 'planeado' && data <= hoje && <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => guardar('cancelado')}>Não fiz</button>}
           {id && <button type="button" className="botao botao-perigo" onClick={apagar}><IcLixo tamanho={16} /> Apagar</button>}
         </div>
       </div>
