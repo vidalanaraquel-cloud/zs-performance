@@ -136,7 +136,7 @@ export function nomeExercicioCurto(l: { nome: string; superficies?: Superficies 
 export const GRUPOS_FITNESS: [string, string, string][] = [
   ['F', 'Patas da frente fixas', 'Frente fixa'],
   ['T', 'Patas de trás fixas', 'Trás fixa'],
-  ['P', 'Posições (4 patas no sítio)', 'Posições'],
+  ['P', '4 in (as 4 patas no sítio)', '4 in'],
   ['M', 'Em movimento', 'Movimento'],
   ['J', 'Jump Box (salto + cubo)', 'Jump Box'],
 ]
