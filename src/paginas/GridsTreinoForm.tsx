@@ -49,11 +49,10 @@ export default function GridsTreinoForm() {
     })
   }, [id, hoje])
 
-  // Registo novo: o cão de onde se veio (ou o primeiro)
+  // Registo novo: os dois cães já escolhidos, como no Agility e no Fitness (pedido da Ana, 17/12)
   useEffect(() => {
     if (id || !caes || caoIds.length) return
-    const primeiro = params.get('cao')
-    setCaoIds(primeiro ? [primeiro] : caesIniciais(caes, null).slice(0, 1))
+    setCaoIds(caesIniciais(caes, params.get('cao')))
   }, [caes, id, params, caoIds.length])
 
   if (erro && id && !original) return <div className="pagina"><Erro mensagem={erro} /></div>
