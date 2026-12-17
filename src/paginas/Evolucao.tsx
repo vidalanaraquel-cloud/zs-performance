@@ -179,8 +179,6 @@ export default function Evolucao() {
         )}
       </section>
 
-      <QuadroFisio caes={caes} registos={fisio} inicio={intervalo.inicio} fim={intervalo.fim} />
-
       {motivosPct.length > 0 && (
         <section className="cartao secao-evolucao">
           <h2>Porque não se treinou</h2>
@@ -199,6 +197,8 @@ export default function Evolucao() {
           </div>
         </section>
       )}
+
+      <QuadroFisio caes={caes} registos={fisio} inicio={intervalo.inicio} fim={intervalo.fim} />
 
       <PontosCampeonato caes={caes} provas={provas} epoca={epoca} />
 
