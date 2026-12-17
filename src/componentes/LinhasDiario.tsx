@@ -56,7 +56,7 @@ export function nomeTreino(s: SessaoFitness): string {
   return limparTitulo(s.titulo) ?? 'Treino livre'
 }
 
-/** jumpBox: com exercícios do Jump Box, a etiqueta fica laranja ("Jump Box" ou "Fitness + JB"). */
+/** jumpBox: com exercícios do Jump Box, a etiqueta fica azul-celeste ("Jump Box" ou "Fitness + JB"). */
 export function LinhaFitness({ l, caes, jumpBox = null }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; jumpBox?: 'so' | 'misto' | null }) {
   const s = l.item
   const cancelado = s.estado === 'cancelado'
