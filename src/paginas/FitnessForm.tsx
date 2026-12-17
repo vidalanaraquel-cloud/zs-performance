@@ -275,20 +275,45 @@ export default function FitnessForm() {
                       }}>{o}</button>
                   )
                 })
-                // Jump Box para os dois cães: cada um tem a sua altura da vara, na cor do cão (pedido da Ana, 17/12)
+                // Jump Box para os dois cães: uma só linha de alturas, cada cão na sua cor (pedido da Ana, 17/12).
+                // Um toque num botão vazio dá-o ao cão que ainda não tem altura; mais toques: outro cão → os dois → nenhum.
                 if (x.chave === ESCOLHA_ALTURA && caesDoRegisto) {
+                  const osCaes = caes.filter((c) => caesDoRegisto.some((y) => y.id === c.id))
+                  const de = (o: string) => osCaes.filter((c) => l.superficies?.[chaveAlturaCao(c.id)] === o)
+                  const tocar = (o: string) => {
+                    const agora = de(o).map((c) => c.id)
+                    const ciclo = [...osCaes.map((c) => [c.id]), osCaes.map((c) => c.id), []]
+                    const i = ciclo.findIndex((g) => g.length === agora.length && g.every((id) => agora.includes(id)))
+                    // Botão vazio: vai para o cão que ainda não tem altura (assim 1 toque em cada altura chega)
+                    const semAltura = osCaes.find((c) => !l.superficies?.[chaveAlturaCao(c.id)])
+                    const seguinte = agora.length === 0 ? [(semAltura ?? osCaes[0]).id] : ciclo[(i + 1) % ciclo.length]
+                    const nova = { ...(l.superficies ?? {}) }
+                    for (const c of osCaes) {
+                      const k = chaveAlturaCao(c.id)
+                      if (seguinte.includes(c.id)) nova[k] = o
+                      else if (nova[k] === o) delete nova[k]
+                    }
+                    mudarLinha(l.chave, { superficies: nova })
+                  }
+                  const dicas = osCaes.flatMap((c) => { const m = alturaSaltoJovem(c.data_nascimento, s.data); return m ? [<span key={c.id} style={{ color: c.cor_calendario }}>{c.nome}: até {m} cm</span>] : [] })
                   return (
                     <div key={x.chave} className="escolha-superficie">
-                      <span className="escolha-rotulo">{x.rotulo} <small>(cada cão a sua)</small></span>
-                      {caes.filter((c) => caesDoRegisto.some((x) => x.id === c.id)).map((c) => {
-                        const max = alturaSaltoJovem(c.data_nascimento, s.data)
-                        return (
-                          <div key={c.id} className="altura-cao">
-                            <span className="altura-cao-nome" style={{ color: c.cor_calendario }}>{c.nome}{max ? <small> (até {max} cm)</small> : null}</span>
-                            <div className="chips" role="group" aria-label={`${x.rotulo} de ${c.nome} (${partesNome(l.nome).acao})`}>{botoes(chaveAlturaCao(c.id), c.cor_calendario)}</div>
-                          </div>
-                        )
-                      })}
+                      <span className="escolha-rotulo">{x.rotulo}</span>
+                      <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>
+                        {x.opcoes.map((o) => {
+                          const cores = de(o).map((c) => c.cor_calendario)
+                          const fundo = cores.length === 0 ? undefined : cores.length === 1 ? cores[0] : `linear-gradient(90deg, ${cores.map((c, i) => `${c} ${(i * 100) / cores.length}% ${((i + 1) * 100) / cores.length}%`).join(', ')})`
+                          return (
+                            <button type="button" key={o} aria-pressed={cores.length > 0} aria-label={`${o}${cores.length ? `: ${de(o).map((c) => c.nome).join(' e ')}` : ''}`}
+                              className={`chip chip-superficie ${cores.length ? 'ativo' : ''}`} style={fundo ? { background: fundo, borderColor: 'transparent', color: '#fff' } : undefined}
+                              onClick={() => tocar(o)}>{o}</button>
+                          )
+                        })}
+                      </div>
+                      <small className="dica-altura">
+                        Toca: {osCaes.map((c) => <span key={c.id}><b style={{ color: c.cor_calendario }}>{c.nome}</b> → </span>)}os dois
+                        {dicas.length > 0 && <> · {dicas}</>}
+                      </small>
                     </div>
                   )
                 }
