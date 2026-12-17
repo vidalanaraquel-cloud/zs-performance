@@ -6,7 +6,8 @@ import { SELECAO_FITNESS } from '../lib/fitness'
 import { hojeISO, somarDias } from '../lib/datas'
 import type { Cao, SessaoFitness } from '../lib/tipos'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
-import { ResumoFitness } from '../componentes/Fitness'
+import { PlanoHojeFitness, ResumoFitness } from '../componentes/Fitness'
+import { cancelarPlano } from '../componentes/GridsTreinos'
 import { IcDiario, IcMais } from '../componentes/Icones'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { useFaltasFitness } from '../componentes/AvisoFitness'
@@ -67,9 +68,13 @@ export default function Fitness() {
                   <h2 style={{ color: c.cor_calendario }}>{c.nome}</h2>
                   {falta && !hojeCao.some((f) => f.estado === 'realizado')
                     ? <p className="falta-fitness">⚠️ {falta.dias === null ? 'Ainda não fez Fitness' : `Há ${falta.dias} dias sem Fitness`}</p>
-                    : <p className="detalhe">{hojeCao.some((f) => f.estado === 'realizado') ? '✓ Hoje já treinou' : planeadoHoje ? 'Há fitness planeado para hoje' : 'Hoje ainda sem fitness'}</p>}
+                    : !planeadoHoje && <p className="detalhe">{hojeCao.some((f) => f.estado === 'realizado') ? '✓ Hoje já treinou' : 'Hoje ainda sem fitness'}</p>}
+                  {/* Plano de hoje à vista, com ✓ Foi isto / ✗ Mudou, igual ao Agility (pedido da Ana, 17/12) */}
+                  {planeadoHoje && <PlanoHojeFitness s={planeadoHoje} aoCancelar={async (m, texto) => {
+                    if (await cancelarPlano('sessoes_fitness', planeadoHoje.id, m, texto)) setDeHoje((lista) => (lista ?? []).map((f) => (f.id === planeadoHoje.id ? { ...f, estado: 'cancelado' } : f)))
+                  }} />}
                   <div className="acoes">
-                    <Link to={planeadoHoje ? `/fitness/sessao/${planeadoHoje.id}?feito=1` : `/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>
+                    {!planeadoHoje && <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>}
                     <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
                   <LinkNaoTreinar cao={c} aoMudar={(novo) => { setMudados({ ...mudados, [novo.id]: novo }); setVersao(versao + 1) }} />

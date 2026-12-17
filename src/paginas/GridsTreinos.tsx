@@ -9,7 +9,7 @@ import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes
 import { IcDiario } from '../componentes/Icones'
 import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
-import { ResumoGrid } from '../componentes/GridsTreinos'
+import { PlanoHojeGrids, ResumoGrid, cancelarPlano } from '../componentes/GridsTreinos'
 
 /** Agility › Grids: registar e planear treinos de Grids, ver os últimos e os exercícios. */
 export default function GridsTreinos() {
@@ -60,7 +60,11 @@ export default function GridsTreinos() {
             <section className="secao">
               <h2>Planeados</h2>
               <div className="lista-treinos">
-                {planeados.map((t) => <ResumoGrid key={t.id} t={t} exercicios={exercicios} cao={caoDe(t.cao_id)} mostrarCao={mostrarCao} />)}
+                {planeados.map((t) => t.data === hoje
+                  ? <PlanoHojeGrids key={t.id} t={t} exercicios={exercicios} cao={mostrarCao ? caoDe(t.cao_id) : undefined} aoCancelar={async (m, texto) => {
+                      if (await cancelarPlano('treinos_grids', t.id, m, texto)) setTreinos((l) => (l ?? []).map((x) => (x.id === t.id ? { ...x, estado: 'cancelado' } : x)))
+                    }} />
+                  : <ResumoGrid key={t.id} t={t} exercicios={exercicios} cao={caoDe(t.cao_id)} mostrarCao={mostrarCao} />)}
               </div>
             </section>
           )}

@@ -1,6 +1,6 @@
 import { EscolherMotivo } from './Motivos'
 import { textoMotivo, type MotivoTipo } from '../lib/motivos'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Cao, Competencia, EstadoTreino, Treino } from '../lib/tipos'
 import { NOMES_ESTADO_TREINO } from '../lib/tipos'
@@ -94,31 +94,45 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
 
 /** A Team: treino planeado para hoje. Mostra o plano e pergunta "foi isto?" (✓) ou "mudou" (✗). */
 export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competencias: Competencia[]; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void> }) {
-  const [mudou, setMudou] = useState(false)
-  const [aCancelar, setACancelar] = useState(false)
-  const [aGuardar, setAGuardar] = useState(false)
   const escolhidas = (t.treino_competencias ?? []).map((tc) => tc.competencia_id)
   // Só com a lista de escolhas carregada (antes disso os nomes vinham vazios e ficavam linhas em branco)
   const plano = competencias.length === 0 ? [] : pontas(competencias, escolhidas).map((id) => ({ id, nome: nomeCaminho(competencias, id) })).filter((p) => p.nome)
-  const titulo = t.categoria === 'trilho' ? 'Trilho planeado' : 'Treino planeado'
   return (
-    <div className="plano-hoje">
-      <div className="plano-hoje-topo">
-        <strong>{titulo}</strong>
-        {t.treinador && <span className="etiqueta etiqueta-treinador">Com {t.treinador}</span>}
-        <Link to={`/agility/treino/${t.id}`} className="link">ver</Link>
-      </div>
+    <CartaoPlanoHoje titulo={t.categoria === 'trilho' ? 'Trilho planeado' : 'Treino planeado'} para={`/agility/treino/${t.id}`} mudouPara={`/agility/treino/${t.id}?mudou=1`}
+      extraTopo={t.treinador && <span className="etiqueta etiqueta-treinador">Com {t.treinador}</span>} aoCancelar={aoCancelar}>
       {t.categoria === 'trilho'
         ? <span className="detalhe">{t.km != null ? `${String(t.km).replace('.', ',')} km` : 'Trilho'}</span>
         : plano.length > 0 ? <ol>{plano.map((p) => <li key={p.id}>{p.nome}</li>)}</ol> : competencias.length === 0 ? null : <span className="detalhe">Sem exercícios escolhidos.</span>}
+    </CartaoPlanoHoje>
+  )
+}
+
+/**
+ * Cartão de um plano de hoje (A Team): o plano e ✓ Foi isto / ✗ Mudou (Treinei outra coisa · Foi cancelado + motivo).
+ * Igual para Agility, Fitness e Grids (pedido da Ana, 17/12). ✓ abre o registo já como feito (?feito=1).
+ */
+export function CartaoPlanoHoje({ titulo, para, mudouPara, extraTopo, classe = '', aoCancelar, children }: {
+  titulo: string; para: string; mudouPara?: string; extraTopo?: ReactNode; classe?: string; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void>; children?: ReactNode
+}) {
+  const [mudou, setMudou] = useState(false)
+  const [aCancelar, setACancelar] = useState(false)
+  const [aGuardar, setAGuardar] = useState(false)
+  return (
+    <div className={`plano-hoje ${classe}`}>
+      <div className="plano-hoje-topo">
+        <strong>{titulo}</strong>
+        {extraTopo}
+        <Link to={para} className="link">ver</Link>
+      </div>
+      {children}
       {!mudou ? (
         <div className="plano-hoje-botoes">
-          <Link to={`/agility/treino/${t.id}?feito=1`} className="botao-sim">✓ Foi isto</Link>
+          <Link to={`${para}?feito=1`} className="botao-sim">✓ Foi isto</Link>
           <button type="button" className="botao-nao" onClick={() => setMudou(true)}>✗ Mudou</button>
         </div>
       ) : !aCancelar ? (
         <div className="plano-hoje-botoes">
-          <Link to={`/agility/treino/${t.id}?mudou=1`} className="botao-sim">Treinei outra coisa</Link>
+          <Link to={mudouPara ?? `${para}?feito=1`} className="botao-sim">Treinei outra coisa</Link>
           <button type="button" className="botao-nao" onClick={() => setACancelar(true)}>Foi cancelado</button>
           <button type="button" className="link" onClick={() => setMudou(false)}>Voltar</button>
         </div>
