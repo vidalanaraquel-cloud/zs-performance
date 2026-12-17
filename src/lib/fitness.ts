@@ -149,6 +149,16 @@ function partesCodigo(c?: string | null): [number, number] {
   return [g < 0 ? GRUPOS_FITNESS.length : g, Number(m[2])]
 }
 
+/**
+ * Jump Box num treino de fitness (pedido da Ana, 17/12, para o Calendário): 'so' quando todos os
+ * exercícios são do Jump Box, 'misto' quando há Jump Box e outros, null quando não há.
+ */
+export function jumpBoxNoTreino(linhas: { exercicio_id: string | null; aquecimento?: boolean }[] | undefined, idsJumpBox: Set<string>): 'so' | 'misto' | null {
+  const ls = (linhas ?? []).filter((l) => !l.aquecimento)
+  const j = ls.filter((l) => l.exercicio_id && idsJumpBox.has(l.exercicio_id)).length
+  return j === 0 ? null : j === ls.length ? 'so' : 'misto'
+}
+
 /** Grupo de uma ficha pela letra do código (ou null se não tem). */
 export const grupoDe = (c?: string | null) => GRUPOS_FITNESS.find(([l]) => l === (c ?? '').trim().charAt(0).toUpperCase())?.[0] ?? null
 

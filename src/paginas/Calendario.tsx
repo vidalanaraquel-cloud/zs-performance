@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
-import { SELECAO_FITNESS } from '../lib/fitness'
+import { SELECAO_FITNESS, grupoDe, jumpBoxNoTreino, useExercicios } from '../lib/fitness'
 import { DIAS_CURTOS, dataCurta, diasDaSemana, hojeISO, numeroSemana, segundaDe, somarDias } from '../lib/datas'
 import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -32,6 +32,9 @@ export default function Calendario() {
   const caes = useCaes()
   const competencias = useCompetencias()
   const exerciciosGrids = useGrids()
+  // Exercícios do Jump Box (grupo J das fichas): aparecem com letras JB e cor própria
+  const fichasFitness = useExercicios()
+  const idsJumpBox = useMemo(() => new Set((fichasFitness ?? []).filter((e) => grupoDe(e.codigo) === 'J').map((e) => e.id)), [fichasFitness])
   const hoje = hojeISO()
   const v = params.get('v')
   const vista = v === 'mes' ? 'mes' : v === 'epoca' ? 'epoca' : 'semana'
@@ -101,9 +104,9 @@ export default function Calendario() {
     for (const [d, ls] of agruparDiasProvas(filtrados.provas)) ls.forEach((l) => juntar(d, <LinhaProva key={'p' + l.item.id} l={l} caes={caes} />))
     for (const [d, ls] of agruparDiasTreino(filtrados.treinos)) ls.forEach((l) => juntar(d, <LinhaTreino key={'t' + l.item.id} l={l} caes={caes} competencias={competencias} />))
     for (const [d, ls] of agruparDiasGrids(filtrados.grids)) ls.forEach((l) => juntar(d, <LinhaGrids key={'g' + l.item.id} l={l} caes={caes} exercicios={exerciciosGrids} />))
-    for (const [d, ls] of agruparDiasFitness(filtrados.fitness)) ls.forEach((l) => juntar(d, <LinhaFitness key={'f' + l.item.id} l={l} caes={caes} curto />))
+    for (const [d, ls] of agruparDiasFitness(filtrados.fitness)) ls.forEach((l) => juntar(d, <LinhaFitness key={'f' + l.item.id} l={l} caes={caes} curto jumpBox={jumpBoxNoTreino(l.item.sessao_fitness_linhas, idsJumpBox)} />))
     return mapa
-  }, [filtrados, caes, competencias, exerciciosGrids])
+  }, [filtrados, caes, competencias, exerciciosGrids, idsJumpBox])
 
   // No telemóvel, abrir a semana já no dia de hoje
   const rolou = useRef(false)
@@ -165,7 +168,7 @@ export default function Calendario() {
         </div>
       ) : (
         <>
-          <GrelhaMes de={de} ate={ate} mes={inicioMes.slice(0, 7)} hoje={hoje} escolhido={dia} dados={filtrados} caes={caes} aoEscolher={(d) => { mudar({ d }); setTimeout(() => document.querySelector('.cal-dia-escolhido')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} />
+          <GrelhaMes de={de} ate={ate} mes={inicioMes.slice(0, 7)} hoje={hoje} escolhido={dia} dados={filtrados} caes={caes} idsJumpBox={idsJumpBox} aoEscolher={(d) => { mudar({ d }); setTimeout(() => document.querySelector('.cal-dia-escolhido')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} />
           <Legenda caes={caes} />
           <div className="cal-dia-escolhido"><BlocoDia iso={dia} hoje={hoje} cao={cao} linhas={linhasPorDia.get(dia)} aoDescansar={marcarDescanso} /></div>
         </>
@@ -246,8 +249,8 @@ function ResumoSemana({ dados, de, ate }: { dados: Dados; de: string; ate: strin
 }
 
 /** Grelha do mês: em cada dia, pontos com a cor de cada cão (cheio = feito, vazio = planeado). */
-function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
-  de: string; ate: string; mes: string; hoje: string; escolhido: string; dados: Dados; caes: Cao[]; aoEscolher: (d: string) => void
+function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, idsJumpBox, aoEscolher }: {
+  de: string; ate: string; mes: string; hoje: string; escolhido: string; dados: Dados; caes: Cao[]; idsJumpBox: Set<string>; aoEscolher: (d: string) => void
 }) {
   const dias: string[] = []
   for (let d = de; d <= ate; d = somarDias(d, 1)) dias.push(d)
@@ -272,7 +275,16 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, aoEscolher }: {
                 return <span key={t.id} className={`cal-letra ${cat} ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}>{LETRA[cat] ?? 'A'}</span>
               })}
               {gs.map((x) => <span key={x.id} className={`cal-letra ${x.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(x.cao_id) }}>G</span>)}
-              {fs.map((s) => <span key={s.id} className={`cal-letra ${s.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(s.cao_id) }}>F</span>)}
+              {fs.map((s) => {
+                const jb = jumpBoxNoTreino(s.sessao_fitness_linhas, idsJumpBox)
+                const plan = s.estado === 'planeado' ? 'plan' : ''
+                return (
+                  <Fragment key={s.id}>
+                    {jb !== 'so' && <span className={`cal-letra ${plan}`} style={{ color: cor(s.cao_id) }}>F</span>}
+                    {jb && <span className={`cal-letra cal-jb ${plan}`} style={{ color: cor(s.cao_id) }}>JB</span>}
+                  </Fragment>
+                )
+              })}
             </span>
           </button>
         )
@@ -288,6 +300,7 @@ function Legenda({ caes }: { caes: Cao[] }) {
         <span><b className="cal-letra">A</b> Agility</span>
         <span><b className="cal-letra">G</b> Grids</span>
         <span><b className="cal-letra">F</b> Fitness</span>
+        <span><b className="cal-letra cal-jb">JB</b> Jump Box</span>
         <span><span className="cal-prova"><IcMontanha tamanho={14} /></span> Trilho</span>
         <span><b className="cal-letra">–</b> Descanso</span>
         <span><span className="cal-prova"><IcTrofeu tamanho={13} /></span> Prova</span>

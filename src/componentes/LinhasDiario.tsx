@@ -58,7 +58,8 @@ export function nomeTreino(s: SessaoFitness): string {
 }
 
 /** curto: no Calendário o treino livre diz só quantos exercícios (a lista vê-se ao tocar). */
-export function LinhaFitness({ l, caes, curto = false }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; curto?: boolean }) {
+/** jumpBox: com exercícios do Jump Box, a etiqueta fica azul-celeste ("Jump Box" ou "Fitness + JB"). */
+export function LinhaFitness({ l, caes, curto = false, jumpBox = null }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; curto?: boolean; jumpBox?: 'so' | 'misto' | null }) {
   const s = l.item
   const cancelado = s.estado === 'cancelado'
   const { nivel, tipo } = lerTitulo(s)
@@ -77,7 +78,7 @@ export function LinhaFitness({ l, caes, curto = false }: { l: LinhaAgrupada<Sess
           {s.series ? <span className="detalhe">{s.series} {s.series === 1 ? 'série' : 'séries'}</span> : null}
         </span>
       ) : undefined}
-      etiqueta="Fitness" classeEtiqueta="etiqueta-fitness"
+      etiqueta={jumpBox === 'so' ? 'Jump Box' : jumpBox ? 'Fitness + JB' : 'Fitness'} classeEtiqueta={jumpBox ? 'etiqueta-jumpbox' : 'etiqueta-fitness'}
       texto={<>
         {nomeTreino(s)}
         {!cancelado && tipo && <span className="detalhe"> · {tipo}</span>}

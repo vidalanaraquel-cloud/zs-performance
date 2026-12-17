@@ -5,6 +5,7 @@
   /* Uma cor fixa por tipo (10/12). Nenhum tipo é verde nem laranja: são as cores do Zybú e do Otto. */
   --cor-agility: #0f766e; --cor-agility-escuro: #115e59;
   --grids: #7c3aed; --grids-escuro: #6d28d9; --grids-claro: #ede9fe;
+  --jumpbox: #0891b2; --jumpbox-escuro: #0e7490; --jumpbox-claro: #cffafe;
   --prova: #ca8a04; --prova-escuro: #a16207; --prova-texto: #854d0e; --prova-claro: #fef9c3;
   --trilho: #78350f; --trilho-claro: #f5ebe0;
   --descanso: #64748b; --descanso-escuro: #475569; --descanso-claro: #f1f5f9;
@@ -656,6 +657,8 @@ a.chip { text-decoration: none; }
 .cal-letra { font-size: 13px; font-weight: 800; line-height: 1; color: #475569; }
 .cal-letra.descanso { font-size: 15px; }
 .cal-letra.plan { opacity: .4; }
+/* Jump Box: letras JB com fundo azul-celeste (a cor do texto continua a ser a do cão) */
+.cal-letra.cal-jb { font-size: 11px; background: var(--jumpbox-claro); box-shadow: inset 0 -2px 0 var(--jumpbox); border-radius: 4px; padding: 1px 2px; }
 .cal-legenda { display: block; }
 .cal-legenda p { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 4px; }
 .cal-legenda p > span { display: inline-flex; align-items: center; gap: 5px; }
@@ -759,6 +762,7 @@ a.chip { text-decoration: none; }
 .tabela-caes td { padding: 9px 8px; border-top: 1px solid var(--linha); color: var(--suave); }
 .tabela-caes td + td { text-align: right; color: var(--texto); font-size: 17px; }
 .etiqueta-grids { background: var(--grids-claro); color: var(--grids-escuro); }
+.etiqueta-jumpbox { background: var(--jumpbox-claro); color: var(--jumpbox-escuro); }
 .resumo-treino.grids .resumo-topo { align-items: center; }
 .saude-toque { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
 .saude-item.saude-sem { border-left-color: #cbd5e1; }
