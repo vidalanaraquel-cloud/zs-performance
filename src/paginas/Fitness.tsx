@@ -69,7 +69,7 @@ export default function Fitness() {
                     ? <p className="falta-fitness">⚠️ {falta.dias === null ? 'Ainda não fez Fitness' : `Há ${falta.dias} dias sem Fitness`}</p>
                     : <p className="detalhe">{hojeCao.some((f) => f.estado === 'realizado') ? '✓ Hoje já treinou' : planeadoHoje ? 'Há fitness planeado para hoje' : 'Hoje ainda sem fitness'}</p>}
                   <div className="acoes">
-                    <Link to={planeadoHoje ? `/fitness/sessao/${planeadoHoje.id}` : `/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>
+                    <Link to={planeadoHoje ? `/fitness/sessao/${planeadoHoje.id}?feito=1` : `/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>
                     <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
                   <LinkNaoTreinar cao={c} aoMudar={(novo) => { setMudados({ ...mudados, [novo.id]: novo }); setVersao(versao + 1) }} />
