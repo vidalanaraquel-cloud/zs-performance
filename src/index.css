@@ -572,10 +572,12 @@ a.chip { text-decoration: none; }
 .plano-hoje-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .plano-hoje ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
 .plano-hoje-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.botao-sim, .botao-nao { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border-radius: 12px; font-size: 16px; font-weight: 700; border: 2px solid; text-decoration: none; cursor: pointer; }
-.botao-sim { background: #16a34a; border-color: #16a34a; color: #fff; }
-.botao-nao { background: #fff; border-color: #dc2626; color: #dc2626; }
-.botao-nao.ativo { background: #fef2f2; }
+/* Mais suaves (pedido da Ana, 17/12: "a app é tão linda"): tons claros, contorno fino */
+.botao-sim, .botao-nao { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 10px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; border: 1px solid; text-decoration: none; cursor: pointer; }
+.botao-sim { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+.botao-sim:active { background: #dcfce7; }
+.botao-nao { background: #fff; border-color: var(--linha); color: #9f1239; }
+.botao-nao:active, .botao-nao.ativo { background: #fff1f2; }
 .plano-hoje-mudou { display: flex; flex-direction: column; gap: 8px; }
 .plano-hoje-mudou input { padding: 10px; font-size: 15px; border: 1px solid var(--linha); border-radius: 10px; }
 
