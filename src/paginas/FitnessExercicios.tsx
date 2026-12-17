@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gruposDeFichas, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
-import { IcMais, IcVoltar } from '../componentes/Icones'
+import { IcCalendario, IcMais, IcVoltar } from '../componentes/Icones'
 import { NomeExercicio } from '../componentes/Fitness'
 
 /**
@@ -22,10 +22,14 @@ export default function FitnessExercicios() {
 
   return (
     <div className="pagina estreita">
-      <Link to="/fitness/programa" className="voltar"><IcVoltar tamanho={18} /> Programa</Link>
+      <Link to="/fitness" className="voltar"><IcVoltar tamanho={18} /> Fitness</Link>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-fitness">Fichas dos exercícios</h1>
         <div className="acoes"><LinkBotao para="/fitness/exercicio/nova" cor="fitness"><IcMais tamanho={18} /> Nova ficha</LinkBotao></div>
+      </div>
+      <div className="acoes programa-atalhos">
+        <LinkBotao para="/fitness/programa" cor="secundario"><IcCalendario tamanho={18} /> Programa</LinkBotao>
+        <LinkBotao para="/fitness/plataformas" cor="secundario">Plataformas</LinkBotao>
       </div>
       {lista.length === 0 ? <Vazio titulo="Ainda sem fichas" /> : (
         <>

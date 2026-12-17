@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { nomeExercicioCurto, useExercicios, useProgramas } from '../lib/fitness'
 import { LIMITE_ZONA } from '../lib/fitnessAtraso'
-import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
-import { IcDiario, IcVoltar } from '../componentes/Icones'
+import { Carregando, Vazio } from '../componentes/Comuns'
+import { IcVoltar } from '../componentes/Icones'
 
 export default function FitnessPrograma() {
   const { programas, modelos } = useProgramas()
@@ -10,12 +10,8 @@ export default function FitnessPrograma() {
   if (!programas || !modelos) return <div className="pagina"><Carregando /></div>
   return (
     <div className="pagina">
-      <Link to="/fitness" className="voltar"><IcVoltar tamanho={18} /> Fitness</Link>
+      <Link to="/fitness/exercicios" className="voltar"><IcVoltar tamanho={18} /> Fichas dos exercícios</Link>
       <h1 className="titulo-pagina cor-texto-fitness">Programa</h1>
-      <div className="acoes programa-atalhos">
-        <LinkBotao para="/fitness/exercicios" cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
-        <LinkBotao para="/fitness/plataformas" cor="secundario">Plataformas</LinkBotao>
-      </div>
       {programas.length === 0 && <Vazio titulo="Ainda sem programa" />}
       {programas.map((p) => {
         const doPrograma = modelos.filter((m) => m.programa_id === p.id)

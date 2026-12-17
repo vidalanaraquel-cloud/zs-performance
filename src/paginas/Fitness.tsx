@@ -7,7 +7,7 @@ import { hojeISO, somarDias } from '../lib/datas'
 import type { Cao, SessaoFitness } from '../lib/tipos'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { ResumoFitness } from '../componentes/Fitness'
-import { IcCalendario, IcDiario, IcMais } from '../componentes/Icones'
+import { IcDiario, IcMais } from '../componentes/Icones'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { useFaltasFitness } from '../componentes/AvisoFitness'
 import { QuadroAtraso } from '../componentes/QuadroAtraso'
@@ -44,8 +44,8 @@ export default function Fitness() {
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-fitness">Fitness</h1>
         <div className="acoes">
-          <LinkBotao para={`/fitness/diario${filtro ? `?cao=${filtro}` : ''}`} cor="secundario"><IcDiario tamanho={18} /> Diário</LinkBotao>
-          <LinkBotao para="/fitness/programa" cor="secundario"><IcCalendario tamanho={18} /> Programa</LinkBotao>
+          {/* Pedido da Ana (17/12): as fichas são o que mais consulta; Programa e Plataformas ficam lá dentro. O Diário abre em "Ver todos", mais abaixo. */}
+          <LinkBotao para="/fitness/exercicios" cor="secundario"><IcDiario tamanho={18} /> Fichas dos exercícios</LinkBotao>
         </div>
       </div>
 
