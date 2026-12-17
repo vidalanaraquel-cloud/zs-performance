@@ -437,7 +437,8 @@ export default function FitnessForm() {
               ))}
             </div>
             {avisoNaoTreinar()}
-            {planearSugerido() ?? (!sugestao && sugestoes())}
+            {/* Treino livre: é a Ana que escolhe, sem sugestões (pedido de 17/12); as sugestões ficam em "Do programa" */}
+            {modo === 'programa' && (planearSugerido() ?? (!sugestao && sugestoes()))}
             {modo === 'programa' && (
               <label>Qual treino?
                 <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>
