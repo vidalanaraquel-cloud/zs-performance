@@ -56,7 +56,8 @@ export function nomeTreino(s: SessaoFitness): string {
   return limparTitulo(s.titulo) ?? 'Treino livre'
 }
 
-export function LinhaFitness({ l, caes }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[] }) {
+/** curto: no Calendário o treino livre diz só quantos exercícios (a lista vê-se ao tocar). */
+export function LinhaFitness({ l, caes, curto = false }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; curto?: boolean }) {
   const s = l.item
   const cancelado = s.estado === 'cancelado'
   const { nivel, tipo } = lerTitulo(s)
@@ -68,7 +69,7 @@ export function LinhaFitness({ l, caes }: { l: LinhaAgrupada<SessaoFitness>; cae
       texto={<>
         {nomeTreino(s)}
         {!cancelado && tipo && <span className="detalhe"> · {tipo}</span>}
-        {!cancelado && livre && exs.length > 0 && <span className="detalhe"> · {exs.join(', ')}</span>}
+        {!cancelado && livre && exs.length > 0 && <span className="detalhe"> · {curto ? `${exs.length} ${exs.length === 1 ? 'exercício' : 'exercícios'}` : exs.join(', ')}</span>}
         {cancelado && textoMotivo(s.motivo_tipo, s.motivo) && <span className="detalhe"> — {textoMotivo(s.motivo_tipo, s.motivo)}</span>}
       </>}
       fim={<Estrelas valor={s.estrelas} tamanho={15} />} />

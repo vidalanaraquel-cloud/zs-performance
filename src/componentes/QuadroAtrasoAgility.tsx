@@ -13,6 +13,8 @@ export function QuadroAtrasoAgility({ grupos, cao, foco, competencias = [] }: { 
   const [tudo, setTudo] = useState(false)
   if (!grupos) return null
   const atrasados = grupos.filter((g) => g.atrasado).length
+  // Grupos que já estão no 💡 Para o próximo treino: não repetir o "Experimente"
+  const jaNoProximo = new Set(foco ? [] : proximoTreino(grupos).map((p) => p.grupo))
   const mostrar = tudo ? grupos : grupos.slice(0, Math.max(Math.min(atrasados, VISIVEIS), 3))
   return (
     <aside className="quadro-atraso quadro-atraso-agility" aria-label="Há mais tempo sem treinar">
@@ -47,7 +49,7 @@ export function QuadroAtrasoAgility({ grupos, cao, foco, competencias = [] }: { 
             </div>
             {g.bloqueado && <span className="quadro-atraso-prazo">{g.bloqueado}</span>}
             {g.etapa && !g.atrasado && <span className="quadro-atraso-etapa">{g.etapa}</span>}
-            {g.atrasado && g.sugestoes.length > 0 && <span className="quadro-atraso-sugeridos">Experimente: {g.sugestoes.join(' · ')}</span>}
+            {g.atrasado && g.sugestoes.length > 0 && !jaNoProximo.has(g.nome) && <span className="quadro-atraso-sugeridos">Experimente: {g.sugestoes.join(' · ')}</span>}
             {g.atrasado && <span className="quadro-atraso-prazo">Ideal: de {g.prazo} em {g.prazo} dias</span>}
           </li>
         ))}

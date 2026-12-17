@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, nomeCurto, useCaes, useCompetencias } from '../lib/dados'
 import { SELECAO_FITNESS } from '../lib/fitness'
@@ -123,7 +123,8 @@ export default function Evolucao() {
     }
     const medias = [...somas.entries()].map(([id, x]) => ({ id, media: x.soma / x.n, n: x.n })).sort((x, y) => y.media - x.media || y.n - x.n)
     const melhores = medias.slice(0, 3)
-    const piores = medias.length > 3 ? medias.slice(-3).reverse().filter((x) => !melhores.includes(x)) : []
+    // Só aparece o que está mesmo abaixo de 4 estrelas (avisos só quando algo não está bem)
+    const piores = medias.length > 3 ? medias.slice(-3).reverse().filter((x) => !melhores.includes(x) && x.media < 4) : []
     return { medias, melhores, piores }
   }
 
@@ -138,10 +139,10 @@ export default function Evolucao() {
         <div className="cabecalho-secao">
           <h2>Resumo</h2>
           <div className="chips filtro-evolucao">
-            <button type="button" className={`chip chip-sub ${periodo === 'epoca' ? 'ativo' : ''}`} onClick={() => setPeriodo('epoca')}>{epoca.nome}</button>
-            <button type="button" className={`chip chip-sub ${periodo === 'ano' ? 'ativo' : ''}`} onClick={() => setPeriodo('ano')}>Ano {ano}</button>
+            <button type="button" className={`chip chip-sub ${periodo === 'epoca' ? 'ativo' : ''}`} onClick={() => setPeriodo('epoca')}>{epoca.nome.replace(/(\d{2})(\d{2})\/\d{2}(\d{2})/, '$2/$3')}</button>
+            <button type="button" className={`chip chip-sub ${periodo === 'ano' ? 'ativo' : ''}`} onClick={() => setPeriodo('ano')}>{ano}</button>
             <button type="button" className={`chip chip-sub ${periodo === 'mes' ? 'ativo' : ''}`} onClick={() => setPeriodo('mes')}>Este mês</button>
-            <button type="button" className={`chip chip-sub ${periodo === 'outro-mes' ? 'ativo' : ''}`} onClick={() => setPeriodo('outro-mes')}>Escolher mês</button>
+            <button type="button" className={`chip chip-sub ${periodo === 'outro-mes' ? 'ativo' : ''}`} onClick={() => setPeriodo('outro-mes')}>Outro mês</button>
           </div>
         </div>
         {periodo === 'ano' && anos.length > 1 && (
@@ -182,7 +183,7 @@ export default function Evolucao() {
       {motivosPct.length > 0 && (
         <section className="cartao secao-evolucao">
           <h2>Porque não se treinou</h2>
-          <p className="detalhe">Treinos cancelados e descansos forçados, no mesmo período do Resumo ({ocorrencias.length} {plural(ocorrencias.length, 'vez', 'vezes')}).</p>
+          <p className="detalhe">Cancelados e descansos forçados · {ocorrencias.length} {plural(ocorrencias.length, 'vez', 'vezes')}</p>
           <div className="barras-motivos">
             {motivosPct.map(({ m, n }) => {
               const pct = Math.round((n * 100) / ocorrencias.length)
@@ -258,14 +259,14 @@ function QuadroFisio({ caes, registos, inicio, fim }: { caes: Cao[]; registos: R
                 <td><span className="fisio-linha"><IconeFisio nome={t.nome} tamanho={18} /> {t.curto}</span></td>
                 {resumos.map(({ c, f }) => {
                   const x = f.tipos[i]
-                  return <td key={c.id}>{x.sessoes ? <><strong>{x.sessoes}</strong>{x.minutos ? <span className="fisio-min"> · {x.minutos} min</span> : null}
+                  return <td key={c.id}>{x.sessoes ? <><strong>{x.sessoes}</strong>{x.minutos ? <span className="fisio-min"> · {x.minutos}&nbsp;min</span> : null}
                     {x.oQue.length > 0 && <span className="fisio-tipos">{x.oQue.map((o) => `${CURTO_CLINICA[o.nome] ?? o.nome} ${o.n}`).join(' · ')}</span>}</> : <span className="fisio-zero">–</span>}</td>
                 })}
               </tr>
             ))}
             <tr>
-              <td>Zonas tratadas</td>
-              {resumos.map(({ c, f }) => <td key={c.id} className="fisio-zonas">{f.zonas.length ? f.zonas.map((z) => (z.n > 1 ? `${z.zona} ${z.n}×` : z.zona)).join(', ') : '–'}</td>)}
+              <td>Zonas</td>
+              {resumos.map(({ c, f }) => <td key={c.id} className="fisio-zonas">{f.zonas.length ? f.zonas.map((z, i) => <Fragment key={z.zona}>{i > 0 && ', '}<span className="fisio-zona">{z.n > 1 ? `${z.zona}\u00a0${z.n}×` : z.zona}</span></Fragment>) : '–'}</td>)}
             </tr>
           </tbody>
         </table>

@@ -1178,3 +1178,10 @@ a.chip { text-decoration: none; }
 .folha .sugestao-agility { margin-bottom: 0; }
 .cartao-agility .plano-hoje { margin: 8px 0; }
 .folha-agility .folha-topo strong { color: var(--agility-escuro); }
+
+/* Vistoria 17/12: Evolução mais arrumada no telemóvel */
+.filtro-evolucao { gap: 5px; }
+.filtro-evolucao .chip-sub { white-space: nowrap; padding: 6px 9px; font-size: 12.5px; }
+.tabela-fisio .fisio-zona { white-space: nowrap; }
+.lista-evolucao li > .detalhe { white-space: nowrap; }
+.lista-evolucao li { flex-wrap: nowrap; align-items: baseline; }
