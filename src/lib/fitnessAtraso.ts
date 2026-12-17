@@ -191,6 +191,9 @@ export const textoDias = (dias: number | null) => (dias === null ? 'ainda não t
 /** Opções que não são material a preparar (o cão fica no chão, ou é o que fez e não onde). */
 const SEM_PREPARAR = ['Chão', 'No chão', 'Sem varas']
 
+/** Escolha "Altura da vara" das fichas do Jump Box. */
+export const ESCOLHA_ALTURA = 'vara'
+
 /**
  * Plataformas sugeridas para um exercício: em cada escolha, a opção usada há mais tempo
  * (as nunca usadas primeiro), para variar. Nas escolhas de vários (ex.: o que fez na prancha), 2 opções.
@@ -198,6 +201,8 @@ const SEM_PREPARAR = ['Chão', 'No chão', 'Sem varas']
 export function sugerirSuperficies(e: ExercicioFitness, historico: Superficies[]): Superficies | null {
   const r: Superficies = {}
   for (const x of e.escolhas ?? []) {
+    // A altura da vara depende do cão (o Otto ainda é jovem): fica para escolher no treino
+    if (x.chave === ESCOLHA_ALTURA) continue
     // Posição da última vez que cada opção foi usada (0 = a mais recente); nunca usada = fica à frente
     const ultima = (o: string) => {
       const i = historico.findIndex((h) => (h[x.chave] ?? '').split(' + ').includes(o))
@@ -254,8 +259,10 @@ export function paraPreparar(linhas: { e: ExercicioFitness | undefined; superfic
       const m = (e.equipamento ?? '').split('.')[0].trim()
       if (m && !/^ch[ãa]o\b/i.test(m)) juntar(m)
     }
+    // Jump Box: um salto e o cubo (o tamanho do cubo é o de cada cão)
+    if (grupoDe(e.codigo) === 'J') { juntar('Salto'); juntar('Cubo') }
     for (const x of e.escolhas ?? []) {
-      if (x.multipla) continue
+      if (x.multipla || x.chave === ESCOLHA_ALTURA) continue
       const v = superficies?.[x.chave]
       if (!v || SEM_PREPARAR.includes(v)) continue
       if (x.chave === 'prancha') { juntar('Prancha'); if (v === 'Inclinada') juntar('Cubo'); if (v === 'Instável') juntar('Almofada'); continue }

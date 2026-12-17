@@ -1108,6 +1108,7 @@ a.chip { text-decoration: none; }
 .escolha-superficie { margin-top: 10px; }
 .escolha-rotulo { display: block; font-size: 13px; font-weight: 700; color: var(--fitness-escuro); margin-bottom: 6px; }
 .escolha-superficie .chips { gap: 8px; }
+.dica-altura { display: block; margin-top: 6px; font-size: 13px; color: var(--suave); }
 .chip-superficie { font-size: 15px; font-weight: 600; padding: 9px 16px; border: 2px solid var(--fitness); color: var(--fitness-escuro); background: #fff; }
 .chip-superficie.ativo { background: var(--fitness); border-color: var(--fitness); color: #fff; }
 .acrescentar-exercicio { width: 100%; padding: 14px; font-size: 16px; border: 2px dashed var(--fitness); color: var(--fitness-escuro); background: #fff; }

@@ -6,6 +6,7 @@ import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/Filtro
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, gruposDeFichas, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
+import { alturaSaltoJovem } from '../lib/agilityAtraso'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
@@ -14,7 +15,7 @@ import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { CaixaTreinoSugerido, ParaPreparar, type SugestaoTreino } from '../componentes/MontarTreino'
-import { exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, zonasBloqueadas, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
+import { ESCOLHA_ALTURA, exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, zonasBloqueadas, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
 type Rascunho = Partial<SessaoFitness> & { cao_id: string; data: string; estado: EstadoTreino; categoria: CategoriaFitness }
 type Linha = LinhaSessao & { chave: string }
@@ -129,6 +130,9 @@ export default function FitnessForm() {
   const cancelado = estadoEfetivo === 'cancelado'
   const modelo = modelos.find((m) => m.id === s.modelo_id)
   const caesDoRegisto = !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
+  // Jump Box: até que altura pode saltar o cão jovem neste dia (ex.: "Z'Otto: até 15 cm")
+  const caesNoRegisto = caesDoRegisto ?? caes.filter((c) => c.id === s.cao_id)
+  const alturasJovens = caesNoRegisto.flatMap((c) => { const a = alturaSaltoJovem(c.data_nascimento, s.data); return a ? [`${c.nome}: até ${a} cm`] : [] })
 
   // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
   function aoSubmeter(e: FormEvent) {
@@ -262,6 +266,7 @@ export default function FitnessForm() {
                       )
                     })}
                   </div>
+                  {x.chave === ESCOLHA_ALTURA && alturasJovens.length > 0 && <small className="dica-altura">{alturasJovens.join(' · ')}</small>}
                 </div>
               ))}
               {ficha && fichaAberta === l.chave && <DetalhesFicha e={ficha} />}
