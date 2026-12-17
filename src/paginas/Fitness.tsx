@@ -89,7 +89,7 @@ export default function Fitness() {
           <Link to={`/fitness/diario${filtro ? `?cao=${filtro}` : ''}`} className="link">Ver todos</Link>
         </div>
         {recentes === null ? <Carregando /> : recentes.filter((s) => !filtro || s.cao_id === filtro).length === 0 ? (
-          <Vazio titulo="Ainda sem sessões de fitness" texto="Registe a primeira em Registar hoje, ou planeie na semana de cada cão." />
+          <Vazio titulo="Ainda sem sessões de fitness" texto="Registe a primeira em Registar hoje, ou planeie em Planear." />
         ) : (
           <div className="lista-treinos">{recentes.filter((s) => !filtro || s.cao_id === filtro).slice(0, 3).map((s) => <ResumoFitness key={s.id} s={s} mostrarTipo={false} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao={!filtro} />)}</div>
         )}
