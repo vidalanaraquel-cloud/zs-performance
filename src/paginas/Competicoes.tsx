@@ -10,6 +10,7 @@ import { epocaAtual } from '../lib/evolucao'
 import { IcMais } from '../componentes/Icones'
 import { formatarData } from '../lib/datas'
 import type { Epoca } from '../lib/tipos'
+import { estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 
 export default function Competicoes() {
   const [params, setParams] = useSearchParams()
@@ -108,7 +109,7 @@ export default function Competicoes() {
         <div className="chips filtros-caes">
           <button type="button" className={`chip ${!filtroCao ? 'ativo' : ''}`} onClick={() => setParams({}, { replace: true })}>Todos</button>
           {caes.map((c) => (
-            <button type="button" key={c.id} className={`chip ${filtroCao === c.id ? 'ativo' : ''}`} onClick={() => setParams({ cao: c.id }, { replace: true })}>{c.nome}</button>
+            <button type="button" key={c.id} className={`chip chip-cao ${filtroCao === c.id ? 'ativo' : ''}`} style={estiloCao(c, filtroCao === c.id)} onClick={() => setParams({ cao: c.id }, { replace: true })}>{nomeBolinha(c, filtroCao === c.id)}</button>
           ))}
         </div>
       )}

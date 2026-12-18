@@ -4,6 +4,7 @@ import { hojeISO, somarDias } from '../lib/datas'
 import { juntarAtrasos, montarTreino, paraPreparar, textoDias, useAtrasoFitness, type AtrasoCao, type ExercicioSugerido } from '../lib/fitnessAtraso'
 import type { Cao, ExercicioFitness, Superficies } from '../lib/tipos'
 import { NomeExercicio } from './Fitness'
+import { estiloCao, nomeBolinha } from './FiltroCaes'
 
 /** O que o botão "Usar este treino" passa ao registo: cães e exercícios já com as plataformas. */
 export type SugestaoTreino = { caes: string[]; linhas: { exercicio_id: string; superficies: Superficies | null }[] }
@@ -65,7 +66,7 @@ export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
           {ativos.length > 1 && (
             <div className="chips" role="group" aria-label="Para que cão">
               {ativos.map((c) => (
-                <button type="button" key={c.id} aria-pressed={escolhidos.includes(c.id)} className={`chip ${escolhidos.includes(c.id) ? 'ativo' : ''}`} onClick={() => mudarCao(c.id)}>{c.nome}</button>
+                <button type="button" key={c.id} aria-pressed={escolhidos.includes(c.id)} className={`chip chip-cao ${escolhidos.includes(c.id) ? 'ativo' : ''}`} style={estiloCao(c, escolhidos.includes(c.id))} onClick={() => mudarCao(c.id)}>{nomeBolinha(c, escolhidos.includes(c.id))}</button>
               ))}
             </div>
           )}

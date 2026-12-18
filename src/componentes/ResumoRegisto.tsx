@@ -1,5 +1,6 @@
 import { somarDias } from '../lib/datas'
 import type { Cao } from '../lib/tipos'
+import { estiloCao, nomeBolinha } from './FiltroCaes'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 /** "Hoje, sex 18/12", "Amanhã, sáb 19/12", "Ontem, …" ou só "qua 16/12". */
@@ -30,14 +31,13 @@ export function ResumoRegisto({ caes, data, hoje, extra, aoMudar, escolher }: {
       <span className="resumo-texto">
         {escolher ? escolher.todos.map((c) => {
           const sim = escolher.escolhidos.includes(c.id)
-          const cor = c.cor_calendario ?? undefined
           return (
             <button type="button" key={c.id} role="checkbox" aria-checked={sim} className={`bolinha-cao ${sim ? 'ativo' : ''}`}
-              style={sim ? { background: cor, borderColor: cor, color: '#fff' } : { borderColor: cor, color: cor }}
+              style={estiloCao(c, sim)}
               onClick={() => {
                 const novo = sim ? escolher.escolhidos.filter((x) => x !== c.id) : escolher.todos.map((x) => x.id).filter((x) => x === c.id || escolher.escolhidos.includes(x))
                 if (novo.length) escolher.aoMudar(novo)
-              }}>{sim ? '✓ ' : ''}{c.nome}</button>
+              }}>{nomeBolinha(c, sim)}</button>
           )
         }) : caes.map((c, i) => (
           <span key={c.id}>{i > 0 && (i === caes.length - 1 ? ' e ' : ', ')}<strong style={{ color: c.cor_calendario }}>{c.nome}</strong></span>

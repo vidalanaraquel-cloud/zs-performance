@@ -9,6 +9,7 @@ import type { Epoca } from '../lib/tipos'
 import { SECCOES, type Seccao } from '../lib/relatorioSeccoes'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
 import { IcTransferir, IcVoltar } from '../componentes/Icones'
+import { estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 
 type TipoPeriodo = 'epoca' | 'ano' | 'mes' | 'datas'
 
@@ -65,7 +66,7 @@ export default function Exportar() {
         <h2><span className="exportar-num">1</span> Que cão?</h2>
         <div className="chips filtro-evolucao">
           {caes.length > 1 && <button type="button" className={`chip ${!cao ? 'ativo' : ''}`} onClick={() => setCao('')}>{caes.length === 2 ? 'Ambos' : 'Todos'}</button>}
-          {caes.map((c) => <button type="button" key={c.id} className={`chip ${cao === c.id || caes.length === 1 ? 'ativo' : ''}`} onClick={() => setCao(c.id)}>{c.nome}</button>)}
+          {caes.map((c) => { const a = cao === c.id || caes.length === 1; return <button type="button" key={c.id} className={`chip chip-cao ${a ? 'ativo' : ''}`} style={estiloCao(c, a)} onClick={() => setCao(c.id)}>{nomeBolinha(c, a)}</button> })}
         </div>
       </section>
 

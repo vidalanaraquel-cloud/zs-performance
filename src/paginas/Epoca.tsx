@@ -8,6 +8,7 @@ import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
 import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, PaisesProvas, contarProvas } from '../componentes/Competicoes'
 import { ResumoTreino } from '../componentes/Treinos'
 import { IcVoltar } from '../componentes/Icones'
+import { estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 
 /** Uma época: todas as provas e treinos entre o início e o fim, com os pontos de cada cão. */
 export default function Epoca() {
@@ -78,7 +79,7 @@ export default function Epoca() {
         <div className="chips filtros-caes">
           <button type="button" className={`chip ${!filtroCao ? 'ativo' : ''}`} onClick={() => setParams({}, { replace: true })}>Todos</button>
           {caes.map((c) => (
-            <button type="button" key={c.id} className={`chip ${filtroCao === c.id ? 'ativo' : ''}`} onClick={() => setParams({ cao: c.id }, { replace: true })}>{c.nome}</button>
+            <button type="button" key={c.id} className={`chip chip-cao ${filtroCao === c.id ? 'ativo' : ''}`} style={estiloCao(c, filtroCao === c.id)} onClick={() => setParams({ cao: c.id }, { replace: true })}>{nomeBolinha(c, filtroCao === c.id)}</button>
           ))}
         </div>
       )}
