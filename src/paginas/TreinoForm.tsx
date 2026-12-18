@@ -392,7 +392,8 @@ export default function TreinoForm() {
         )}
         {!(rapido && t.id) && !editarTopo && t.cao_id && (
           <section className="cartao resumo-com-tipo">
-            <ResumoRegisto caes={(caesDoRegisto ?? (cao ? [cao] : []))} data={t.data} hoje={hoje} aoMudar={() => setEditarTopo(true)} />
+            <ResumoRegisto caes={(caesDoRegisto ?? (cao ? [cao] : []))} data={t.data} hoje={hoje} aoMudar={() => setEditarTopo(true)}
+              escolher={!t.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
             <div className="chips tipo-sessao" role="radiogroup" aria-label="O que é?">
               {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => (
                 <button type="button" key={c} role="radio" aria-checked={t.categoria === c} className={`chip cat-${c} ${t.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>

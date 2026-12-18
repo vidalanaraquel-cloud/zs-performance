@@ -487,7 +487,8 @@ export default function FitnessForm() {
         {!editarTopo && s.cao_id && s.categoria === 'treino' && (
           <section className="cartao">
             <ResumoRegisto caes={caesNoRegisto} data={s.data} hoje={hoje} extra={modoCurto ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null}
-              aoMudar={modoCurto ? undefined : () => setEditarTopo(true)} />
+              aoMudar={modoCurto ? undefined : () => setEditarTopo(true)}
+              escolher={!s.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
           </section>
         )}
         <section className="cartao formulario" hidden={!editarTopo && Boolean(s.cao_id) && s.categoria === 'treino'}>
