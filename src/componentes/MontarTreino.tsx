@@ -126,7 +126,8 @@ function ListaSugerida({ treino }: { treino: ExercicioSugerido[] }) {
 /**
  * Ao planear um dia (registo novo, ainda sem exercícios): treino sugerido para esse dia, que já
  * conta com o que está planeado nos dias antes (pedido da Ana, 16/12: planear a semana e preparar
- * as plataformas na véspera). "Usar este treino" põe os exercícios no registo.
+ * as plataformas na véspera). 18/12: caixa curta (só os nomes; "Ver porquê" abre o resto) e um só
+ * botão "Planear isto", que põe os exercícios no plano e guarda.
  */
 export function CaixaTreinoSugerido({ atraso, exercicios, dia, aoUsar }: {
   atraso: AtrasoCao
@@ -135,19 +136,25 @@ export function CaixaTreinoSugerido({ atraso, exercicios, dia, aoUsar }: {
   aoUsar: (linhas: SugestaoTreino['linhas']) => void
 }) {
   const [excluir, setExcluir] = useState<string[]>([])
+  const [verMais, setVerMais] = useState(false)
   const ativas = exercicios.filter((e) => e.ativo)
   let treino = montarTreino(atraso, ativas, dia, excluir)
   if (treino.length < 3 && excluir.length) treino = montarTreino(atraso, ativas, dia)
   if (treino.length === 0) return null
   return (
     <div className="sugestoes-fitness caixa-treino-sugerido">
-      <span className="quadro-atraso-titulo">💡 Treino sugerido para este dia</span>
-      <ListaSugerida treino={treino} />
+      <span className="quadro-atraso-titulo">💡 Sugestão para este dia</span>
+      {verMais ? <ListaSugerida treino={treino} /> : (
+        <ul className="sugestao-curta">
+          {treino.map((x) => <li key={x.e.id}><NomeExercicio nome={x.e.nome} semAntes /></li>)}
+        </ul>
+      )}
       <ParaPreparar itens={paraPreparar(treino.map((x) => ({ e: x.e, superficies: x.superficies })))} />
-      <div className="acoes montar-acoes">
-        <button type="button" className="botao botao-fitness" onClick={() => aoUsar(treino.map((x) => ({ exercicio_id: x.e.id, superficies: x.superficies })))}>Usar este treino</button>
-        <button type="button" className="botao botao-secundario" onClick={() => setExcluir([...excluir, ...treino.map((x) => x.e.id)])}>🔄 Outras sugestões</button>
+      <div className="sugestao-botoes">
+        <button type="button" className="botao botao-fitness" onClick={() => aoUsar(treino.map((x) => ({ exercicio_id: x.e.id, superficies: x.superficies })))}>Planear isto</button>
+        <button type="button" className="botao botao-secundario" onClick={() => setExcluir([...excluir, ...treino.map((x) => x.e.id)])}>🔄 Outra</button>
       </div>
+      <button type="button" className="link" onClick={() => setVerMais(!verMais)}>{verMais ? 'Esconder porquê' : 'Ver porquê e plataformas'}</button>
     </div>
   )
 }

@@ -9,10 +9,11 @@ import { hojeISO, somarDias } from '../lib/datas'
 import { DiasRapidos } from '../componentes/DiasRapidos'
 import { gruposAgility } from '../lib/evolucao'
 import { DIAS_FOCO_TREINADOR } from '../lib/foco'
-import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
+import { NOMES_CATEGORIA, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
+import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
@@ -84,6 +85,16 @@ export default function TreinoForm() {
   // Descanso forçado (com motivo) ou planeado
   const [forcado, setForcado] = useState(false)
   const [treinadores, setTreinadores] = useState<string[]>([])
+  // Simplificações de 18/12: topo numa linha ("✏️ mudar" abre), "Planear isto" guarda logo
+  const [editarTopo, setEditarTopo] = useState(false)
+  const [guardarJa, setGuardarJa] = useState(false)
+  const [estadoAntes, setEstadoAntes] = useState<EstadoTreino | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (!guardarJa) return
+    setGuardarJa(false)
+    formRef.current?.requestSubmit()
+  }, [guardarJa])
   // Treino com treinador: "o que preciso de treinar mais" (vai para as sugestões do Agility, como depois da prova)
   const [focoIds, setFocoIds] = useState<string[]>([])
   const [focoNota, setFocoNota] = useState('')
@@ -155,8 +166,6 @@ export default function TreinoForm() {
   const hoje = hojeISO()
   // Veio de "Planear": é um plano, não um registo (por isso sem Realizado)
   const vemPlanear = !t.id && params.get('estado') === 'planeado'
-  const estadosPossiveis = (Object.keys(NOMES_ESTADO_TREINO) as EstadoTreino[]).filter((s) =>
-    s === 'cancelado' || (s === 'planeado' ? t.data > hoje || (t.data === hoje && t.estado === 'planeado') : t.data <= hoje && !vemPlanear))
   function mudarData(data: string) {
     if (!t) return
     let estado = t.estado
@@ -342,6 +351,18 @@ export default function TreinoForm() {
   }
 
   const fotos = anexos
+  const blocoDescanso = (
+              <div className="descanso-tipo">
+                <div className="segmentos" role="radiogroup">
+                  <button type="button" role="radio" aria-checked={!forcado} className={!forcado ? 'ativo' : ''} onClick={() => { setForcado(false); mudar('motivo_tipo', null) }}>Planeado</button>
+                  <button type="button" role="radio" aria-checked={forcado} className={forcado ? 'ativo' : ''} onClick={() => setForcado(true)}>Forçado</button>
+                </div>
+                {forcado
+                  ? <EscolherMotivo pergunta="Porque não treinou?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
+                  : <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
+                {forcado && <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />}
+              </div>
+  )
 
   const blocoGrids = grids && (
     <div className="grids-treino">
@@ -362,14 +383,27 @@ export default function TreinoForm() {
   return (
     <div className="pagina estreita">
       <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {rapido ? 'A Team' : cao ? `Semana de ${cao.nome}` : 'Agility'}</Link>
-      <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? 'Treino realizado' : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : 'Planear treino'}</h1>
+      <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? 'Treino realizado' : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : t.estado === 'cancelado' ? 'Treino cancelado' : 'Planear treino'}</h1>
 
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
-      <form className="formulario" onSubmit={aoSubmeter}>
+      <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
         {rapido && t.id && (
           <p className="rapido-topo">{cao?.nome} · {t.data === hoje ? 'hoje' : t.data} · <button type="button" className="link" onClick={() => mudar('estado', 'cancelado')}>Foi cancelado</button></p>
         )}
-        <section className="cartao formulario" hidden={rapido && Boolean(t.id) && t.estado !== 'cancelado'}>
+        {!(rapido && t.id) && !editarTopo && t.cao_id && (
+          <section className="cartao resumo-com-tipo">
+            <ResumoRegisto caes={(caesDoRegisto ?? (cao ? [cao] : []))} data={t.data} hoje={hoje} aoMudar={() => setEditarTopo(true)} />
+            <div className="chips tipo-sessao" role="radiogroup" aria-label="O que é?">
+              {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => (
+                <button type="button" key={c} role="radio" aria-checked={t.categoria === c} className={`chip cat-${c} ${t.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>
+                  {NOMES_CATEGORIA[c]}
+                </button>
+              ))}
+            </div>
+            {t.categoria === 'descanso' && blocoDescanso}
+          </section>
+        )}
+        <section className="cartao formulario" hidden={(rapido && Boolean(t.id) && t.estado !== 'cancelado') || (!(rapido && t.id) && !editarTopo && Boolean(t.cao_id))}>
           <div className="duas-colunas">
             {t.id ? (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === t.cao_id)} atual={t.cao_id} aoMudar={(id) => mudar('cao_id', id)} />
@@ -391,29 +425,8 @@ export default function TreinoForm() {
                 </button>
               ))}
             </div>
-            {t.categoria === 'descanso' && (
-              <div className="descanso-tipo">
-                <div className="segmentos" role="radiogroup">
-                  <button type="button" role="radio" aria-checked={!forcado} className={!forcado ? 'ativo' : ''} onClick={() => { setForcado(false); mudar('motivo_tipo', null) }}>Planeado</button>
-                  <button type="button" role="radio" aria-checked={forcado} className={forcado ? 'ativo' : ''} onClick={() => setForcado(true)}>Forçado</button>
-                </div>
-                {forcado
-                  ? <EscolherMotivo pergunta="Porque não treinou?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
-                  : <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
-                {forcado && <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />}
-              </div>
-            )}
+            {t.categoria === 'descanso' && blocoDescanso}
           </fieldset>
-          {t.categoria !== 'descanso' && <fieldset>
-            <legend>Estado</legend>
-            <div className="segmentos" role="radiogroup">
-              {estadosPossiveis.map((s) => (
-                <button type="button" key={s} role="radio" aria-checked={t.estado === s} className={`seg-${s} ${t.estado === s ? 'ativo' : ''}`} onClick={() => mudar('estado', s)}>
-                  {NOMES_ESTADO_TREINO[s]}
-                </button>
-              ))}
-            </div>
-          </fieldset>}
         </section>
 
         {t.categoria === 'trilho' && t.estado !== 'cancelado' && (
@@ -432,20 +445,10 @@ export default function TreinoForm() {
 
         {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
           <h2>{t.estado === 'realizado' ? 'Exercícios' : 'Plano da sessão'}</h2>
-          <div className="com-treinador" hidden={rapido && !t.treinador}>
-            <button type="button" aria-pressed={comTreinador ?? Boolean(t.treinador)} className={`chip ${(comTreinador ?? Boolean(t.treinador)) ? 'ativo' : ''}`}
-              onClick={() => setComTreinador(!(comTreinador ?? Boolean(t.treinador)))}>Seminário / com treinador</button>
-            {(comTreinador ?? Boolean(t.treinador)) && (
-              <>
-                <input list="lista-treinadores" value={t.treinador ?? ''} onChange={(e) => mudar('treinador', e.target.value)} placeholder="Com quem?" aria-label="Nome do treinador" autoFocus={comTreinador === true} />
-                <datalist id="lista-treinadores">{treinadores.map((n) => <option key={n} value={n} />)}</datalist>
-              </>
-            )}
-          </div>
           {!t.id && t.estado === 'planeado' && exs.every((x) => x.caminho.length === 0) && (escolhidos?.length ?? 0) > 0 && competencias.length > 0 && (
             <SugestaoAgility key={t.data + (escolhidos ?? []).join()} caes={(escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined)}
-              competencias={competencias} dia={t.data}
-              aoUsar={(ps) => setExs(ps.map((id) => ({ chave: crypto.randomUUID(), caminho: caminho(competencias, id).map((c) => c.id), aberto: false })))} />
+              competencias={competencias} dia={t.data} curto rotuloUsar="Planear isto"
+              aoUsar={(ps) => { setExs(ps.map((id) => ({ chave: crypto.randomUUID(), caminho: caminho(competencias, id).map((c) => c.id), aberto: false }))); setGuardarJa(true) }} />
           )}
           <fieldset>
             <legend>{t.estado === 'realizado' ? 'O que treinou?' : 'O que vai treinar?'}</legend>
@@ -464,9 +467,19 @@ export default function TreinoForm() {
                 )
               })}
             </div>
-            <button type="button" className="botao botao-secundario juntar-exercicio" onClick={juntarEx}>
-              + Exercício {exs.filter((x) => x.caminho.length > 0).length + 1}
+            <button type="button" className="botao botao-secundario juntar-exercicio" onClick={juntarEx} hidden={!exs.some((x) => x.caminho.length > 0)}>
+              + Outro exercício
             </button>
+                        <div className="com-treinador" hidden={rapido && !t.treinador}>
+            <button type="button" aria-pressed={comTreinador ?? Boolean(t.treinador)} className={`chip ${(comTreinador ?? Boolean(t.treinador)) ? 'ativo' : ''}`}
+              onClick={() => setComTreinador(!(comTreinador ?? Boolean(t.treinador)))}>Seminário / com treinador</button>
+            {(comTreinador ?? Boolean(t.treinador)) && (
+              <>
+                <input list="lista-treinadores" value={t.treinador ?? ''} onChange={(e) => mudar('treinador', e.target.value)} placeholder="Com quem?" aria-label="Nome do treinador" autoFocus={comTreinador === true} />
+                <datalist id="lista-treinadores">{treinadores.map((n) => <option key={n} value={n} />)}</datalist>
+              </>
+            )}
+            </div>
             {comGrids && gridIds.length > 0 && grids && !exs.some((x) => x.aberto && x.caminho[x.caminho.length - 1] === compGrids?.id) && (
               <div className="grids-escolhidos">
                 {gridIds.map((gid) => grids.find((g) => g.id === gid)).filter((g) => g !== undefined).map((g) => (
@@ -535,8 +548,8 @@ export default function TreinoForm() {
           </section>
         )}
 
-        {t.categoria === 'treino' && t.estado !== 'cancelado' && <section className="cartao formulario">
-          <h2>Fotografias</h2>
+        {t.categoria === 'treino' && t.estado !== 'cancelado' && <details className="cartao formulario fotos-opcional" open={fotos.length + fotosNovas.length > 0}>
+          <summary>📷 Fotografias (opcional)</summary>
           <div className="galeria">
             {fotos.map((a) => <Miniatura key={a.id} caminho={a.caminho} aoRemover={() => { setAnexos(anexos.filter((x) => x.id !== a.id)); setRemovidos([...removidos, a]) }} />)}
             {fotosNovas.map((f) => (
@@ -551,7 +564,7 @@ export default function TreinoForm() {
             <input ref={inputFoto} type="file" accept="image/*" multiple hidden onChange={(e) => { juntarFotos(e.target.files); e.target.value = '' }} />
           </div>
           <p className="detalhe">As fotografias ficam guardadas quando carregar em Guardar.</p>
-        </section>}
+        </details>}
 
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
@@ -560,7 +573,13 @@ export default function TreinoForm() {
           {t.id && t.estado === 'planeado' && t.data <= hoje && t.categoria !== 'descanso' && (
             <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
           )}
+        </div>
+        {/* Só o Guardar fica preso em baixo; o resto fica no fim da página (18/12). "Foi cancelado" substitui o antigo "Estado" */}
+        <div className="acoes acoes-fim">
           <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
+          {t.categoria !== 'descanso' && (t.estado === 'cancelado'
+            ? <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', estadoAntes ?? (t.data > hoje || vemPlanear ? 'planeado' : 'realizado'))}>{t.data > hoje || estadoAntes === 'planeado' ? 'Afinal vai haver treino' : 'Afinal houve treino'}</button>
+            : <button type="button" className="botao botao-secundario" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>{t.estado === 'planeado' ? 'Não vai haver treino' : 'Não houve treino (cancelado)'}</button>)}
           {t.id && <button type="button" className="botao botao-perigo" onClick={apagarTreino}>Apagar</button>}
         </div>
       </form>
