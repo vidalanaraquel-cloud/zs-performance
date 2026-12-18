@@ -63,11 +63,9 @@ export default function Evolucao() {
   const primeiroAno = Math.min(anoHoje, ...[...treinos, ...sessoes, ...grids].map((x) => Number(x.data.slice(0, 4))))
   const anos = Array.from({ length: anoHoje - primeiroAno + 1 }, (_, i) => primeiroAno + i)
 
-  // Dias de treino (esforço) de cada cão: Agility, Grids, Fitness e provas. Os outros dias são descanso.
+  // Dias de treino (esforço) de cada cão: só Agility e provas (Fitness e Grids não carregam o cão). Os outros dias são descanso.
   const esforco: DiaEsforco[] = [
     ...treinos.filter((t) => t.estado === 'realizado' && t.categoria === 'treino'),
-    ...grids.filter((g) => g.estado === 'realizado'),
-    ...sessoes.filter((x) => x.estado === 'realizado' && x.categoria === 'treino'),
     ...provas.filter((p) => (p.estado === 'inscrita' || p.estado === 'realizada') && p.data <= hoje),
   ].map((x) => ({ cao_id: x.cao_id, data: x.data }))
   const primeiroRegisto = (caoId: string) => [...treinos, ...sessoes, ...grids].filter((x) => x.cao_id === caoId).map((x) => x.data).sort()[0]

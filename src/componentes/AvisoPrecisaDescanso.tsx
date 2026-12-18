@@ -8,8 +8,24 @@ type Falta = { cao: Cao; n: number; dia: string }
 
 const chaveEsconder = (caoId: string, dia: string) => `zs-esconder-descanso:${caoId}:${dia}`
 
-/** Os cães que treinaram 3 dias seguidos (ou mais) e ainda não têm descanso marcado. */
-export async function caesCansados(caes: Cao[], hoje: string): Promise<Falta[]> {
+/**
+ * Os cães que treinaram 3 dias seguidos (ou mais) e ainda não têm descanso marcado.
+ * A A Team pergunta isto em dois sítios ao mesmo tempo (este aviso e o do Fitness): vai só uma vez à internet.
+ */
+const aCaminho = new Map<string, Promise<Falta[]>>()
+export function caesCansados(caes: Cao[], hoje: string): Promise<Falta[]> {
+  const k = `${hoje}|${caes.map((c) => c.id).join(',')}`
+  let p = aCaminho.get(k)
+  if (!p) {
+    p = calcularCansados(caes, hoje)
+    aCaminho.set(k, p)
+    const largar = () => { setTimeout(() => aCaminho.delete(k), 2000) }
+    p.then(largar, largar)
+  }
+  return p
+}
+
+async function calcularCansados(caes: Cao[], hoje: string): Promise<Falta[]> {
   const ids = caes.map((c) => c.id)
   const [esforco, desc, provas] = await Promise.all([
     diasDeEsforco(ids, somarDias(hoje, -30), hoje),
@@ -32,7 +48,7 @@ export async function caesCansados(caes: Cao[], hoje: string): Promise<Falta[]> 
 }
 
 /**
- * Aviso "precisa de descansar": quando um cão treinou 3 dias seguidos (Agility, Grids, Fitness ou prova).
+ * Aviso "precisa de descansar": quando um cão fez Agility 3 dias seguidos (treino ou prova; Fitness e Grids não contam).
  * "Marcar descanso" cria logo o dia de Descanso; "Agora não" esconde o aviso até ao dia seguinte.
  */
 export function AvisoPrecisaDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => void }) {
@@ -70,7 +86,7 @@ export function AvisoPrecisaDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar
         return (
           <section key={f.cao.id} className="aviso-descanso aviso-cansado" role="alert">
             <h2>😴 {f.cao.nome} precisa de descansar</h2>
-            <p className="detalhe">Treinou <strong>{f.n} dias seguidos</strong>{f.dia === hoje ? '' : ', contando com hoje'}. {quando} devia ser dia de descanso.</p>
+            <p className="detalhe">Fez <strong>Agility {f.n} dias seguidos</strong>{f.dia === hoje ? '' : ', contando com hoje'}. {quando} devia ser dia de descanso.</p>
             <div className="acoes">
               <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={() => marcar(f)}>Marcar descanso {quando.toLowerCase()}</button>
               <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => esconder(f)}>Agora não</button>

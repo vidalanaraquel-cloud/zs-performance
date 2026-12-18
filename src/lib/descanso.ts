@@ -12,11 +12,10 @@ export const DESCANSO_POR_30_DIAS = 8
 export const DIAS_SEGUIDOS_AVISO = 3
 
 /*
- * O que conta como "dia de treino" (esforço):
+ * O que conta como "dia de treino" (esforço) — pedido da Ana, 18/12: só o que dá carga ao cão:
  *  - treino de Agility feito (os Trilhos não contam: são passeio)
- *  - treino de Grids feito
- *  - treino de Fitness feito (a "técnica de 5 minutos" e o descanso não contam)
  *  - dia de prova (inscrita ou feita)
+ * Fitness e Grids NÃO contam: são preparação física, não carregam o cão.
  * Todos os outros dias são dias de descanso, mesmo que não se tenha registado "Descanso".
  */
 
@@ -28,15 +27,13 @@ export const descansoRecomendado = (dias: number) => Math.round((dias * DESCANSO
 /** Os dias de treino (esforço) de cada cão entre duas datas, sem repetir. */
 export async function diasDeEsforco(caoIds: string[], de: string, ate: string): Promise<DiaEsforco[]> {
   if (caoIds.length === 0) return []
-  const [a, g, f, p] = await Promise.all([
+  const [a, p] = await Promise.all([
     supabase.from('treinos_agility').select('cao_id, data').in('cao_id', caoIds).eq('estado', 'realizado').eq('categoria', 'treino').gte('data', de).lte('data', ate).limit(5000),
-    supabase.from('treinos_grids').select('cao_id, data').in('cao_id', caoIds).eq('estado', 'realizado').gte('data', de).lte('data', ate).limit(5000),
-    supabase.from('sessoes_fitness').select('cao_id, data').in('cao_id', caoIds).eq('estado', 'realizado').eq('categoria', 'treino').gte('data', de).lte('data', ate).limit(5000),
     supabase.from('competicoes').select('cao_id, data').in('cao_id', caoIds).in('estado', ['inscrita', 'realizada']).gte('data', de).lte('data', ate).limit(5000),
   ])
   const vistos = new Set<string>()
   const lista: DiaEsforco[] = []
-  for (const r of [a, g, f, p]) {
+  for (const r of [a, p]) {
     for (const x of (r.data as DiaEsforco[] | null) ?? []) {
       const k = `${x.cao_id}|${x.data}`
       if (vistos.has(k)) continue

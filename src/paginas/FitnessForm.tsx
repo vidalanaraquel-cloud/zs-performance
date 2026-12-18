@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { SELECAO_FITNESS, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS, PREFIXO_REPS, chaveReps, opcoesComReps, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
 import { DiasRapidos } from '../componentes/DiasRapidos'
 import { alturaSaltoJovem } from '../lib/agilityAtraso'
@@ -33,6 +33,9 @@ function superficiesDoCao(sup: Superficies | null | undefined, caoId: string): S
   if (propria) r[ESCOLHA_ALTURA] = propria
   return Object.keys(r).length ? r : null
 }
+/** Sem as repetições por opção (um treino planeado ainda não tem repetições). */
+const semReps = (sup: Superficies | null | undefined): Superficies | null =>
+  sup ? Object.fromEntries(Object.entries(sup).filter(([k]) => !k.startsWith(PREFIXO_REPS))) : null
 const chave = () => crypto.randomUUID()
 
 function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
@@ -213,7 +216,7 @@ export default function FitnessForm() {
       if (ehTreino && linhas.length) {
         const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(linhas.map((l, i) => ({
           sessao_id: id, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
-          plataforma_ids: l.plataforma_ids, superficies: superficiesDoCao(l.superficies, caoDoRegisto),
+          plataforma_ids: l.plataforma_ids, superficies: superficiesDoCao(feito ? l.superficies : semReps(l.superficies), caoDoRegisto),
           repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
         })))
         if (e2) throw e2
@@ -246,6 +249,15 @@ export default function FitnessForm() {
         <span className="sub-titulo">{aquecimento ? 'Aquecimento' : 'Exercícios'}</span>
         {lista.map((l) => {
           const ficha = exercicios.find((x) => x.id === l.exercicio_id)
+          // Várias opções escolhidas (ex.: Jump Box Recorte + Out em extensão): repetições de cada uma, o total soma-se
+          const porOpcao = realizado ? opcoesComReps(ficha, l.superficies) : null
+          const mudarRepsOpcao = (o: string, v: string) => {
+            const nova = { ...(l.superficies ?? {}) }
+            const k = chaveReps(porOpcao!.chave, o)
+            if (v === '') delete nova[k]; else nova[k] = String(Math.max(0, Math.round(Number(v))))
+            const valores = porOpcao!.opcoes.map((x) => nova[chaveReps(porOpcao!.chave, x)]).filter(Boolean).map(Number)
+            mudarLinha(l.chave, { superficies: nova, repeticoes: valores.length ? valores.reduce((a, b) => a + b, 0) : null })
+          }
           return (
             <div key={l.chave} className={`linha-fitness ${temaGrupo(grupoDe(ficha?.codigo))}`}>
               <div className="linha-fitness-topo">
@@ -254,8 +266,9 @@ export default function FitnessForm() {
                     {ficha.codigo && <span className="ficha-fit-codigo">{ficha.codigo}</span>}<NomeExercicio nome={l.nome} /> <span className="ver-ficha">{fichaAberta === l.chave ? 'fechar ficha' : 'ver ficha'}</span>
                   </button>
                 ) : <NomeExercicio nome={l.nome} />}
-                {realizado && (
-                  <label className="repeticoes">Repetições
+                {realizado && (porOpcao
+                  ? <span className="repeticoes repeticoes-total">Total*: <strong>{l.repeticoes ?? '–'}</strong></span>
+                  : <label className="repeticoes">Repetições*
                     <input type="number" inputMode="numeric" min={0} max={999} value={l.repeticoes ?? ''} onChange={(e) => mudarLinha(l.chave, { repeticoes: e.target.value === '' ? null : Number(e.target.value) })} aria-label={`Repetições de ${l.nome}`} />
                   </label>
                 )}
@@ -274,7 +287,15 @@ export default function FitnessForm() {
                         // Várias: junta/tira da lista (pela ordem das opções); uma só: troca
                         const lista = x.multipla ? x.opcoes.filter((y) => (y === o ? !ativa : atuais.includes(y))) : ativa ? [] : [o]
                         if (lista.length) nova[chaveSup] = lista.join(' + '); else delete nova[chaveSup]
-                        mudarLinha(l.chave, { superficies: nova })
+                        // Repetições por opção: só ficam as das opções escolhidas, e só se forem 2 ou mais
+                        const daQueFica = x.multipla && lista.length === 1 ? nova[chaveReps(chaveSup, lista[0])] : undefined
+                        for (const k of Object.keys(nova)) {
+                          if (!k.startsWith(`${PREFIXO_REPS}${chaveSup}:`)) continue
+                          if (lista.length < 2 || !lista.includes(k.slice(`${PREFIXO_REPS}${chaveSup}:`.length))) delete nova[k]
+                        }
+                        const somar = lista.length >= 2 && x.multipla
+                        const valores = somar ? lista.map((y) => nova[chaveReps(chaveSup, y)]).filter(Boolean).map(Number) : []
+                        mudarLinha(l.chave, somar ? { superficies: nova, repeticoes: valores.length ? valores.reduce((a, b) => a + b, 0) : null } : daQueFica ? { superficies: nova, repeticoes: Number(daQueFica) } : { superficies: nova })
                       }}>{o}</button>
                   )
                 })
@@ -324,6 +345,15 @@ export default function FitnessForm() {
                   <div key={x.chave} className="escolha-superficie">
                     <span className="escolha-rotulo">{x.rotulo}{x.multipla ? <small> (podes escolher vários)</small> : null}</span>
                     <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>{botoes(x.chave)}</div>
+                    {porOpcao?.chave === x.chave && (
+                      <div className="reps-por-opcao">
+                        {porOpcao.opcoes.map((o) => (
+                          <label key={o} className="repeticoes">{o}
+                            <input type="number" inputMode="numeric" min={0} max={999} value={l.superficies?.[chaveReps(x.chave, o)] ?? ''} onChange={(e) => mudarRepsOpcao(o, e.target.value)} aria-label={`Repetições de ${o}`} />
+                          </label>
+                        ))}
+                      </div>
+                    )}
                     {x.chave === ESCOLHA_ALTURA && alturasJovens.length > 0 && <small className="dica-altura">{alturasJovens.join(' · ')}</small>}
                   </div>
                 )
@@ -497,6 +527,7 @@ export default function FitnessForm() {
             <label>Como correu
               <textarea rows={2} value={s.como_correu ?? ''} onChange={(e) => mudar('como_correu', e.target.value)} />
             </label>
+            {s.categoria === 'treino' && linhas.length > 0 && <p className="nota-reps">* Considera-se que os exercícios são sempre feitos em equilíbrio, com o mesmo n.º de repetições para cada lado. Por isso, regista-se o n.º total de repetições.</p>}
           </section>
         )}
 

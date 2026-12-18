@@ -4,7 +4,7 @@ import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
 import { CartaoPlanoHoje, Estrelas, EtiquetaEstado } from './Treinos'
 import type { MotivoTipo } from '../lib/motivos'
-import { limparTitulo, nomeExercicioCurto, partesNome, textoNiveis, useNiveisExercicios } from '../lib/fitness'
+import { grupoDe, jumpBoxNoTreino, limparTitulo, nomeExercicioCurto, partesNome, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
 export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false, mostrarTipo = true }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean; mostrarTipo?: boolean }) {
@@ -84,8 +84,12 @@ export function NomeExercicio({ nome, className = '', semAntes = false }: { nome
 export function PlanoHojeFitness({ s, aoCancelar }: { s: SessaoFitness; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void> }) {
   const exs = (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem)
   const nivel = /^Treino (\d+\.\d+)/.exec(limparTitulo(s.titulo) ?? '')
+  // "Fitness Jump Box planeado" quando o treino tem Jump Box (pedido da Ana, 18/12)
+  const fichas = useExercicios()
+  const jb = jumpBoxNoTreino(s.sessao_fitness_linhas, new Set((fichas ?? []).filter((e) => grupoDe(e.codigo) === 'J').map((e) => e.id)))
+  const titulo = jb === 'so' ? 'Fitness Jump Box planeado' : jb ? 'Fitness + Jump Box planeado' : 'Fitness planeado'
   return (
-    <CartaoPlanoHoje classe="plano-fitness" titulo="Fitness planeado" para={`/fitness/sessao/${s.id}`} aoCancelar={aoCancelar}>
+    <CartaoPlanoHoje classe="plano-fitness" titulo={titulo} para={`/fitness/sessao/${s.id}`} aoCancelar={aoCancelar}>
       <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : nivel ? `Nível ${nivel[1].split('.')[0]} · ${nivel[1]}` : limparTitulo(s.titulo) ?? 'Treino livre'}</span>
       {exs.length > 0 && <ol>{exs.map((l, i) => <li key={l.id ?? i}>{nomeExercicioCurto(l)}</li>)}</ol>}
     </CartaoPlanoHoje>
