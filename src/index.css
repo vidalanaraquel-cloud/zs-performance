@@ -1246,3 +1246,22 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .reps-por-opcao .repeticoes input { width: 64px; padding: 8px 10px; }
 .repeticoes-total { flex: 1; color: var(--suave); }
 .nota-reps { font-size: .78em; color: var(--suave); margin: 4px 0 0; line-height: 1.35; }
+
+/* Simplificações de 18/12: topo numa linha, só Guardar preso em baixo, "Foi isto" curto, lista com procurar */
+.resumo-registo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
+.resumo-mudar { white-space: nowrap; font-size: 14px; }
+.resumo-com-tipo { display: flex; flex-direction: column; gap: 12px; }
+.tipo-sessao .chip { min-height: 40px; padding: 6px 16px; }
+.acoes-fim { margin-top: 4px; padding-bottom: 8px; }
+.linha-plano { margin: 2px 0 0; color: var(--texto); font-size: 14px; }
+.mudar-plano { align-self: center; margin: 4px 0; font-size: 15px; }
+.folha-procurar { padding: 10px 12px 0; }
+.folha-procurar input { width: 100%; }
+.folha-item.escolhido { background: var(--fitness-claro); }
+.folha-visto { margin-left: auto; color: var(--fitness); font-weight: 800; }
+.sugestao-curta { margin: 4px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.sugestao-botoes { display: flex; gap: 8px; }
+.sugestao-botoes .botao:first-child { flex: 1; justify-content: center; min-height: 48px; }
+.fotos-opcional summary { cursor: pointer; font-weight: 600; color: var(--suave); }
+.fotos-opcional[open] summary { margin-bottom: 10px; }
+.barra-acoes > .botao:first-child { flex: 1 1 100%; justify-content: center; min-height: 50px; font-size: 17px; }

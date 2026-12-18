@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
@@ -15,6 +15,7 @@ import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { CaixaTreinoSugerido, ParaPreparar, type SugestaoTreino } from '../componentes/MontarTreino'
 import { ESCOLHA_ALTURA, exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, zonasBloqueadas, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
@@ -70,7 +71,15 @@ export default function FitnessForm() {
   const [linhas, setLinhas] = useState<Linha[]>(() => (sugestao?.linhas ?? []).map((l, i) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: '', aquecimento: false, ordem: i + 1, repeticoes: null, plataforma_ids: [], superficies: l.superficies })))
   const [fichaAberta, setFichaAberta] = useState<string | null>(null)
   const [listaAberta, setListaAberta] = useState(false)
-  const [modo, setModo] = useState<'programa' | 'livre'>(sugestao ? 'livre' : 'programa')
+  // Registo novo abre em Treino livre (é o que a Ana usa quase sempre; 18/12)
+  const [modo, setModo] = useState<'programa' | 'livre'>('livre')
+  // Simplificações de 18/12: topo numa linha ("✏️ mudar" abre) e "✓ Foi isto" curto (só repetições e estrelas)
+  const [editarTopo, setEditarTopo] = useState(false)
+  const [curto, setCurto] = useState(() => params.has('feito'))
+  const [guardarJa, setGuardarJa] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  // "Do último treino": exercícios da última sessão feita do cão (no topo da lista para acrescentar)
+  const [ultimos, setUltimos] = useState<string[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
@@ -93,6 +102,23 @@ export default function FitnessForm() {
       setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, plataforma_ids: l.plataforma_ids ?? [], chave: chave() })))
     })
   }, [sid, params, hoje])
+
+  const caoUltimos = caesSugestao[0]
+  useEffect(() => {
+    if (!caoUltimos) return
+    supabase.from('sessoes_fitness').select('data, sessao_fitness_linhas(exercicio_id, ordem)').eq('cao_id', caoUltimos).eq('estado', 'realizado').eq('categoria', 'treino')
+      .order('data', { ascending: false }).limit(1).then(({ data }) => {
+        const l = ((data?.[0] as { sessao_fitness_linhas?: { exercicio_id: string | null; ordem: number }[] } | undefined)?.sessao_fitness_linhas ?? [])
+        setUltimos([...l].sort((a, b) => a.ordem - b.ordem).map((x) => x.exercicio_id).filter((x): x is string => Boolean(x)))
+      })
+  }, [caoUltimos])
+
+  // "Planear isto": os exercícios sugeridos já estão no registo, agora guarda
+  useEffect(() => {
+    if (!guardarJa) return
+    setGuardarJa(false)
+    formRef.current?.requestSubmit()
+  }, [guardarJa])
 
   // Linhas vindas da sugestão: o nome vem da ficha quando as fichas chegam
   useEffect(() => {
@@ -137,7 +163,11 @@ export default function FitnessForm() {
   function acrescentarExercicio(id: string) {
     const e = exercicios?.find((x) => x.id === id)
     if (!e) return
-    // Fica na lista aberta (sem voltar ao topo) e o exercício escolhido deixa de aparecer nela
+    // Fica na lista aberta (sem voltar ao topo); o escolhido fica com ✓ (tocar outra vez tira)
+    if (linhas.some((l) => l.exercicio_id === id && !l.aquecimento)) {
+      setLinhas((atual) => atual.filter((l) => !(l.exercicio_id === id && !l.aquecimento)))
+      return
+    }
     setLinhas((atual) => [...atual, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: atual.length + 1, repeticoes: null, plataforma_ids: [], superficies: null }])
   }
   const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
@@ -146,6 +176,8 @@ export default function FitnessForm() {
   const realizado = estadoEfetivo === 'realizado'
   const cancelado = estadoEfetivo === 'cancelado'
   const modelo = modelos.find((m) => m.id === s.modelo_id)
+  // "✓ Foi isto" curto: o plano fica só para ler; faltam as repetições e as estrelas
+  const modoCurto = curto && realizado && Boolean(s.id) && s.categoria === 'treino' && linhas.length > 0
   const caesDoRegisto = !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
   // Jump Box: até que altura pode saltar o cão jovem neste dia (ex.: "Z'Otto: até 15 cm")
   const caesNoRegisto = caesDoRegisto ?? caes.filter((c) => c.id === s.cao_id)
@@ -272,9 +304,23 @@ export default function FitnessForm() {
                     <input type="number" inputMode="numeric" min={0} max={999} value={l.repeticoes ?? ''} onChange={(e) => mudarLinha(l.chave, { repeticoes: e.target.value === '' ? null : Number(e.target.value) })} aria-label={`Repetições de ${l.nome}`} />
                   </label>
                 )}
-                <button type="button" className="botao-icone" aria-label={`Tirar ${l.nome}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><IcLixo tamanho={16} /></button>
+                {!modoCurto && <button type="button" className="botao-icone" aria-label={`Tirar ${l.nome}`} onClick={() => setLinhas(linhas.filter((x) => x.chave !== l.chave))}><IcLixo tamanho={16} /></button>}
               </div>
-              {(ficha?.escolhas ?? []).map((x) => {
+              {modoCurto && (() => {
+                // Só para ler: o que estava escolhido no plano (ex.: "30 cm · Recorte + Out em extensão")
+                const ditas = (ficha?.escolhas ?? []).map((x) => l.superficies?.[x.chave]).filter(Boolean)
+                return ditas.length > 0 ? <p className="linha-plano">{ditas.join(' · ')}</p> : null
+              })()}
+              {modoCurto && porOpcao && (
+                <div className="reps-por-opcao">
+                  {porOpcao.opcoes.map((o) => (
+                    <label key={o} className="repeticoes">{o}
+                      <input type="number" inputMode="numeric" min={0} max={999} value={l.superficies?.[chaveReps(porOpcao.chave, o)] ?? ''} onChange={(e) => mudarRepsOpcao(o, e.target.value)} aria-label={`Repetições de ${o}`} />
+                    </label>
+                  ))}
+                </div>
+              )}
+              {!modoCurto && (ficha?.escolhas ?? []).map((x) => {
                 // Botões de uma escolha; "chaveSup" é onde fica guardada (a altura da vara de cada cão: "vara@id")
                 const botoes = (chaveSup: string, cor?: string) => x.opcoes.map((o) => {
                   const atuais = (l.superficies?.[chaveSup] ?? '').split(' + ').filter(Boolean)
@@ -380,9 +426,11 @@ export default function FitnessForm() {
     if (s?.id || !atrasos || !s || estadoEfetivo !== 'planeado' || linhas.length > 0 || s.modelo_id) return null
     const atraso = juntarAtrasos(caesSugestao.map((id) => atrasos.get(id)).filter((a) => a !== undefined))
     if (!atraso) return null
+    // "Planear isto" põe os exercícios no plano e guarda logo (antes eram dois botões: "Usar" e "Guardar")
     return <CaixaTreinoSugerido key={s.data + caesSugestao.join()} atraso={atraso} exercicios={exercicios ?? []} dia={s.data} aoUsar={(ls) => {
       setModo('livre')
       setLinhas(ls.map((l, i) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: exercicios?.find((e) => e.id === l.exercicio_id)?.nome ?? '', aquecimento: false, ordem: i + 1, repeticoes: null, plataforma_ids: [], superficies: l.superficies })))
+      setGuardarJa(true)
     }} />
   }
 
@@ -435,8 +483,14 @@ export default function FitnessForm() {
       <h1 className="titulo-pagina cor-texto-fitness">{titulo}</h1>
 
       {params.has('ajustar') && s.id && <AvisoAjustar nome={cao?.nome} />}
-      <form className="formulario" onSubmit={aoSubmeter}>
-        <section className="cartao formulario">
+      <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
+        {!editarTopo && s.cao_id && s.categoria === 'treino' && (
+          <section className="cartao">
+            <ResumoRegisto caes={caesNoRegisto} data={s.data} hoje={hoje} extra={modoCurto ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null}
+              aoMudar={modoCurto ? undefined : () => setEditarTopo(true)} />
+          </section>
+        )}
+        <section className="cartao formulario" hidden={!editarTopo && Boolean(s.cao_id) && s.categoria === 'treino'}>
           <div className="duas-colunas">
             {s.id ? (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === s.cao_id)} atual={s.cao_id} aoMudar={(id) => mudar('cao_id', id)} cor="fitness" />
@@ -466,7 +520,9 @@ export default function FitnessForm() {
 
         {s.categoria === 'treino' && !cancelado && (
           <section className={`cartao formulario ${realizado ? 'borda-realizado' : ''}`}>
-            <div className="segmentos" role="radiogroup" aria-label="Tipo de treino">
+            {modoCurto && <p className="sub-titulo">O que estava planeado: falta só quantas vezes</p>}
+            {planearSugerido()}
+            <div className="segmentos" role="radiogroup" aria-label="Tipo de treino" hidden={modoCurto}>
               {(['programa', 'livre'] as const).map((m) => (
                 <button type="button" key={m} role="radio" aria-checked={modo === m} className={`catf-treino ${modo === m ? 'ativo' : ''}`} onClick={() => escolherModo(m)}>
                   {m === 'programa' ? 'Do programa' : 'Treino livre'}
@@ -475,8 +531,8 @@ export default function FitnessForm() {
             </div>
             {avisoNaoTreinar()}
             {/* Treino livre: é a Ana que escolhe, sem sugestões (pedido de 17/12); as sugestões ficam em "Do programa" */}
-            {modo === 'programa' && (planearSugerido() ?? (!sugestao && sugestoes()))}
-            {modo === 'programa' && (
+            {modo === 'programa' && !planearSugerido() && !sugestao && sugestoes()}
+            {modo === 'programa' && !modoCurto && (
               <label>Qual treino?
                 <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>
                   <option value="" disabled>Escolher…</option>
@@ -491,7 +547,8 @@ export default function FitnessForm() {
                         {blocoLinhas(true)}
             {blocoLinhas(false)}
             {!realizado && <ParaPreparar itens={paraPreparar(linhas.map((l) => ({ e: exercicios.find((x) => x.id === l.exercicio_id), superficies: l.superficies })))} />}
-            {modo === 'livre' && exercicios.length > 0 && (
+            {modoCurto && <button type="button" className="link mudar-plano" onClick={() => setCurto(false)}>✏️ Fiz outra coisa / mudar exercícios</button>}
+            {modo === 'livre' && !modoCurto && exercicios.length > 0 && (
               <button type="button" className="botao botao-secundario acrescentar-exercicio" onClick={() => setListaAberta(true)}>+ Acrescentar exercício</button>
             )}
             {realizado && (
@@ -541,10 +598,13 @@ export default function FitnessForm() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-fitness" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-          <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
           {s.id && s.categoria !== 'descanso' && estadoEfetivo === 'planeado' && s.data === hoje && (
             <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
           )}
+        </div>
+        {/* Só o Guardar fica preso em baixo; o resto fica no fim da página (18/12) */}
+        <div className="acoes acoes-fim">
+          <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
           {s.id && s.categoria !== 'descanso' && (cancelado
             ? <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', estadoAuto)}>Afinal fiz este treino</button>
             : <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'cancelado')}>Não fiz este treino</button>)}
@@ -553,10 +613,12 @@ export default function FitnessForm() {
       </form>
       {listaAberta && (
         <EscolherExercicios
-          grupos={gruposDeFichas(exercicios.filter((x) => x.ativo && !linhas.some((l) => l.exercicio_id === x.id)))}
+          grupos={gruposDeFichas(exercicios.filter((x) => x.ativo || linhas.some((l) => l.exercicio_id === x.id)))}
+          ultimos={ultimos.map((id) => exercicios.find((x) => x.id === id)).filter((x): x is ExercicioFitness => Boolean(x?.ativo))}
+          escolhidosIds={linhas.filter((l) => !l.aquecimento).map((l) => l.exercicio_id ?? '')}
+          nomeCao={caes.find((c) => c.id === caoUltimos)?.nome ?? null}
           aoEscolher={acrescentarExercicio}
           aoFechar={() => setListaAberta(false)}
-          escolhidos={linhas.filter((l) => !l.aquecimento).length}
         />
       )}
       {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} cor="fitness" aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
@@ -565,34 +627,57 @@ export default function FitnessForm() {
 }
 
 /**
- * Lista dos exercícios para acrescentar (por cima do ecrã, feita para o telemóvel):
- * cada toque acrescenta o exercício, que desaparece da lista; a lista fica onde estava
- * (não volta ao topo), para escolher vários seguidos. "Feito" fecha.
+ * Lista dos exercícios para acrescentar (por cima do ecrã, feita para o telemóvel).
+ * 18/12: "Procurar" no topo, "Do último treino" primeiro, e o escolhido fica com ✓ na lista
+ * (tocar outra vez tira). A lista fica onde estava (não volta ao topo). "Feito" fecha.
  */
-function EscolherExercicios({ grupos, aoEscolher, aoFechar, escolhidos }: {
+function EscolherExercicios({ grupos, ultimos, escolhidosIds, nomeCao, aoEscolher, aoFechar }: {
   grupos: { letra: string; titulo: string; fichas: ExercicioFitness[] }[]
+  ultimos: ExercicioFitness[]
+  escolhidosIds: string[]
+  nomeCao: string | null
   aoEscolher: (id: string) => void
   aoFechar: () => void
-  escolhidos: number
 }) {
+  const [busca, setBusca] = useState('')
+  const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const termo = normal(busca.trim())
+  const serve = (x: ExercicioFitness) => !termo || normal(`${x.codigo ?? ''} ${x.nome}`).includes(termo)
+  const item = (x: ExercicioFitness, semAntes: boolean) => {
+    const ja = escolhidosIds.includes(x.id)
+    return (
+      <button type="button" key={x.id} aria-pressed={ja} className={`folha-item ${ja ? 'escolhido' : ''}`} onClick={() => aoEscolher(x.id)}>
+        {x.codigo && <span className="ficha-fit-codigo">{x.codigo}</span>}
+        <NomeExercicio nome={x.nome} semAntes={semAntes} />
+        {ja && <span className="folha-visto" aria-hidden>✓</span>}
+      </button>
+    )
+  }
+  const filtrados = grupos.map((g) => ({ ...g, fichas: g.fichas.filter(serve) })).filter((g) => g.fichas.length)
+  const doUltimo = termo ? [] : ultimos
+  const n = escolhidosIds.length
   return (
     <div className="folha-fundo" onClick={aoFechar}>
       <div className="folha" role="dialog" aria-label="Acrescentar exercício" onClick={(e) => e.stopPropagation()}>
         <div className="folha-topo">
           <strong>Acrescentar exercício</strong>
-          <button type="button" className="botao botao-fitness" onClick={aoFechar}>Feito{escolhidos ? ` (${escolhidos})` : ''}</button>
+          <button type="button" className="botao botao-fitness" onClick={aoFechar}>Feito{n ? ` (${n})` : ''}</button>
+        </div>
+        <div className="folha-procurar">
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="🔎 Procurar (ex.: cubo, pivô, vénia)" aria-label="Procurar exercício" />
         </div>
         <div className="folha-lista">
-          {grupos.length === 0 && <p className="detalhe">Já escolheste todos os exercícios.</p>}
-          {grupos.map((g) => (
+          {doUltimo.length > 0 && (
+            <section className="tema-ultimo">
+              <h3>⭐ Do último treino{nomeCao ? ` do ${nomeCao}` : ''}</h3>
+              {doUltimo.map((x) => item(x, false))}
+            </section>
+          )}
+          {filtrados.length === 0 && <p className="detalhe">Nenhum exercício com "{busca}".</p>}
+          {filtrados.map((g) => (
             <section key={g.titulo} className={temaGrupo(g.letra)}>
               <h3>{g.titulo}</h3>
-              {g.fichas.map((x) => (
-                <button type="button" key={x.id} className="folha-item" onClick={() => aoEscolher(x.id)}>
-                  {x.codigo && <span className="ficha-fit-codigo">{x.codigo}</span>}
-                  <NomeExercicio nome={x.nome} semAntes={!!g.letra} />
-                </button>
-              ))}
+              {g.fichas.map((x) => item(x, !!g.letra))}
             </section>
           ))}
         </div>
