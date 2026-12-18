@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { hojeISO, somarDias } from '../lib/datas'
 import type { Cao, Competencia } from '../lib/tipos'
 import { SugestaoAgility } from './SugestaoAgility'
+import { estiloCao, nomeBolinha } from './FiltroCaes'
 
 /** O que "Usar este treino" passa ao registo de Agility: cães e as escolhas da árvore. */
 export type SugestaoAgilityEstado = { caes: string[]; pontas: string[] }
@@ -48,7 +49,7 @@ export function MontarTreinoAgility({ caes, primeiro, competencias, comTreinoHoj
           {ativos.length > 1 && (
             <div className="chips" role="group" aria-label="Para que cão">
               {ativos.map((c) => (
-                <button type="button" key={c.id} aria-pressed={escolhidos.includes(c.id)} className={`chip ${escolhidos.includes(c.id) ? 'ativo' : ''}`} onClick={() => mudarCao(c.id)}>{c.nome}</button>
+                <button type="button" key={c.id} aria-pressed={escolhidos.includes(c.id)} className={`chip chip-cao ${escolhidos.includes(c.id) ? 'ativo' : ''}`} style={estiloCao(c, escolhidos.includes(c.id))} onClick={() => mudarCao(c.id)}>{nomeBolinha(c, escolhidos.includes(c.id))}</button>
               ))}
             </div>
           )}

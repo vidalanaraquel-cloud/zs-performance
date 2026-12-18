@@ -9,7 +9,7 @@ import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { FichaGrid } from '../componentes/Grids'
-import { caesIniciais } from '../componentes/FiltroCaes'
+import { caesIniciais, estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 
 /** Registar ou planear um treino de Grids: cão, dia, exercício, passo e estrelas. Tudo com toques. */
@@ -119,7 +119,7 @@ export default function GridsTreinoForm() {
           <fieldset><legend>{!id && caes.length > 1 ? 'Cão (pode escolher os dois)' : 'Cão'}</legend>
             <div className="chips">
               {caes.map((c) => (
-                <button key={c.id} type="button" aria-pressed={caoIds.includes(c.id)} className={`chip chip-grande ${caoIds.includes(c.id) ? 'ativo' : ''}`} onClick={() => alternarCao(c.id)}>{c.nome}</button>
+                <button key={c.id} type="button" aria-pressed={caoIds.includes(c.id)} className={`chip chip-grande chip-cao ${caoIds.includes(c.id) ? 'ativo' : ''}`} style={estiloCao(c, caoIds.includes(c.id))} onClick={() => alternarCao(c.id)}>{nomeBolinha(c, caoIds.includes(c.id))}</button>
               ))}
             </div>
           </fieldset>
