@@ -547,7 +547,7 @@ export default function FitnessForm() {
                         {blocoLinhas(true)}
             {blocoLinhas(false)}
             {!realizado && <ParaPreparar itens={paraPreparar(linhas.map((l) => ({ e: exercicios.find((x) => x.id === l.exercicio_id), superficies: l.superficies })))} />}
-            {modoCurto && <button type="button" className="link mudar-plano" onClick={() => setCurto(false)}>✏️ Fiz outra coisa / mudar exercícios</button>}
+            {modoCurto && <button type="button" className="link mudar-plano" onClick={() => setCurto(false)}>✏️ Acrescentar ou mudar exercícios</button>}
             {modo === 'livre' && !modoCurto && exercicios.length > 0 && (
               <button type="button" className="botao botao-secundario acrescentar-exercicio" onClick={() => setListaAberta(true)}>+ Acrescentar exercício</button>
             )}
