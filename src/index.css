@@ -1239,3 +1239,10 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .ex-ag-editar input { width: 100%; min-height: 46px; font-size: 16px; padding: 8px 12px; border: 2px solid var(--agility); border-radius: 10px; }
 .ex-ag-grids { border-left-color: var(--grids); text-decoration: none; color: inherit; }
 .ex-ag-grids h2 { color: var(--grids-escuro); }
+
+/* Fitness: repetições de cada opção (ex.: Jump Box Recorte + Out em extensão) e nota do * (18/12) */
+.reps-por-opcao { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
+.reps-por-opcao .repeticoes { display: inline-flex; width: auto; flex-direction: row; align-items: center; gap: 6px; font-size: .85em; margin: 0; }
+.reps-por-opcao .repeticoes input { width: 64px; padding: 8px 10px; }
+.repeticoes-total { flex: 1; color: var(--suave); }
+.nota-reps { font-size: .78em; color: var(--suave); margin: 4px 0 0; line-height: 1.35; }

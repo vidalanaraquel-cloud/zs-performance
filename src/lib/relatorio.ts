@@ -60,8 +60,6 @@ export async function carregarDados(caes: Cao[], periodo: Periodo, seccoes: Secc
   const provas = (p.data as Competicao[]) ?? []
   const esforco: DiaEsforco[] = [
     ...treinos.filter((x) => x.estado === 'realizado' && x.categoria === 'treino'),
-    ...grids.filter((x) => x.estado === 'realizado'),
-    ...sessoes.filter((x) => x.estado === 'realizado' && x.categoria === 'treino'),
     ...provas.filter((x) => x.estado === 'inscrita' || x.estado === 'realizada'),
   ].map((x) => ({ cao_id: x.cao_id, data: x.data }))
   const primeiro: Record<string, string | undefined> = {}

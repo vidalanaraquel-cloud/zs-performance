@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { useCache } from './cache'
 import type { ExercicioFitness, ModeloFitness, Plataforma, ProgramaFitness, SessaoFitness, Superficies } from './tipos'
 
 /** Colunas de uma sessão de fitness com os seus exercícios. */
@@ -9,29 +10,23 @@ const porOrdem = <T extends { ordem: number }>(a: T, b: T) => a.ordem - b.ordem
 
 /** Os treinos de todos os programas, por ordem (programa, semana, número), com os exercícios ordenados. */
 export function useProgramas() {
-  const [programas, setProgramas] = useState<ProgramaFitness[] | null>(null)
-  const [modelos, setModelos] = useState<ModeloFitness[] | null>(null)
-  useEffect(() => {
-    supabase.from('fitness_programas').select('*').order('ordem').order('criado_em').then(({ data }) => {
-      const progs = (data as ProgramaFitness[]) ?? []
-      setProgramas(progs)
-      supabase.from('fitness_modelos').select('*, fitness_modelo_linhas(id, exercicio_id, nome, aquecimento, ordem, superficies)').order('semana').order('numero').then(({ data: ms }) => {
-        const lista = ((ms as ModeloFitness[]) ?? []).map((m) => ({ ...m, fitness_modelo_linhas: [...(m.fitness_modelo_linhas ?? [])].sort(porOrdem) }))
-        const pos = (id: string) => progs.findIndex((p) => p.id === id)
-        lista.sort((a, b) => pos(a.programa_id) - pos(b.programa_id) || a.semana - b.semana || a.numero - b.numero)
-        setModelos(lista)
-      })
-    })
-  }, [])
-  return { programas, modelos }
+  const r = useCache<{ programas: ProgramaFitness[]; modelos: ModeloFitness[] }>('programas', async () => {
+    const [{ data }, { data: ms }] = await Promise.all([
+      supabase.from('fitness_programas').select('*').order('ordem').order('criado_em'),
+      supabase.from('fitness_modelos').select('*, fitness_modelo_linhas(id, exercicio_id, nome, aquecimento, ordem, superficies)').order('semana').order('numero'),
+    ])
+    const progs = (data as ProgramaFitness[]) ?? []
+    const lista = ((ms as ModeloFitness[]) ?? []).map((m) => ({ ...m, fitness_modelo_linhas: [...(m.fitness_modelo_linhas ?? [])].sort(porOrdem) }))
+    const pos = (id: string) => progs.findIndex((p) => p.id === id)
+    lista.sort((a, b) => pos(a.programa_id) - pos(b.programa_id) || a.semana - b.semana || a.numero - b.numero)
+    return { programas: progs, modelos: lista }
+  })
+  return { programas: r?.programas ?? null, modelos: r?.modelos ?? null }
 }
 
 export function useExercicios() {
-  const [lista, setLista] = useState<ExercicioFitness[] | null>(null)
-  useEffect(() => {
-    supabase.from('fitness_exercicios').select('*').is('juntado_a', null).order('ordem').order('nome').then(({ data }) => setLista((data as ExercicioFitness[]) ?? []))
-  }, [])
-  return lista
+  return useCache<ExercicioFitness[]>('exercicios', () =>
+    supabase.from('fitness_exercicios').select('*').is('juntado_a', null).order('ordem').order('nome').then(({ data }) => (data as ExercicioFitness[]) ?? []))
 }
 
 /**
@@ -117,13 +112,32 @@ export function partesNome(nome: string): { antes: string | null; acao: string }
   return { antes: nome.slice(0, i).trim() || null, acao: nome.slice(i + 1).trim() }
 }
 
+/**
+ * Repetições de cada opção quando se escolhem várias (ex.: Jump Box "Recorte + Out em extensão",
+ * pedido da Ana 18/12): guardadas nas escolhas do exercício como "reps:<escolha>:<opção>" = "5".
+ */
+export const PREFIXO_REPS = 'reps:'
+export const chaveReps = (escolha: string, opcao: string) => `${PREFIXO_REPS}${escolha}:${opcao}`
+
+/** As opções escolhidas numa escolha de várias, quando são 2 ou mais (cada uma leva as suas repetições). */
+export function opcoesComReps(e: ExercicioFitness | undefined, sup?: Superficies | null): { chave: string; opcoes: string[] } | null {
+  for (const x of e?.escolhas ?? []) {
+    if (!x.multipla) continue
+    const opcoes = (sup?.[x.chave] ?? '').split(' + ').filter(Boolean)
+    if (opcoes.length >= 2) return { chave: x.chave, opcoes }
+  }
+  return null
+}
+
 /** "Inclinada" ou "frente: Cubo · trás: Fixa" (o que foi escolhido num exercício). */
 export function textoSuperficies(sup?: Superficies | null): string | null {
-  const v = Object.entries(sup ?? {}).filter(([, x]) => x)
+  const v = Object.entries(sup ?? {}).filter(([k, x]) => x && !k.startsWith(PREFIXO_REPS))
   if (!v.length) return null
-  if (v.length === 1) return v[0][1]
+  // "Recorte ×5 + Out em extensão ×3" quando há repetições por opção
+  const comReps = (k: string, x: string) => x.split(' + ').map((o) => { const n = sup?.[chaveReps(k, o)]; return n ? `${o} ×${n}` : o }).join(' + ')
+  if (v.length === 1) return comReps(v[0][0], v[0][1])
   const nomes: Record<string, string> = { frente: 'frente', tras: 'trás', todas: '' }
-  return v.map(([k, x]) => (nomes[k] ? `${nomes[k]}: ${x}` : x)).join(' · ')
+  return v.map(([k, x]) => (nomes[k] ? `${nomes[k]}: ${comReps(k, x)}` : comReps(k, x))).join(' · ')
 }
 
 /** Nome curto de um exercício feito, para listas e resumos: "Frente passa de lado… · Inclinada". */
