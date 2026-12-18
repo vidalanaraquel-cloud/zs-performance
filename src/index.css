@@ -227,7 +227,7 @@ textarea { resize: vertical; }
 .resumo-treino:hover { background: #f1f5f9; }
 .resumo-treino.estado-cancelado { opacity: .6; }
 .resumo-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.resumo-texto { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.resumo-texto { flex: 1; min-width: 0; display: flex; flex-direction: row; flex-direction: column; gap: 2px; font-size: 15px; }
 .resumo-rodape { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .chip-mini { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #fff; border: 1px solid var(--linha); color: #334155; }
 .duracao { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
@@ -1273,3 +1273,6 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .plano-fitness-lista { padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .plano-linha-curta { display: flex; align-items: baseline; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .plano-linha-nome { display: block; margin: 2px 0 0 4px; font-size: 13px; color: var(--suave); }
+.resumo-texto { flex: 1; min-width: 0; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bolinha-cao { border: 2px solid; border-radius: 20px; padding: 6px 12px; min-height: 38px; background: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.resumo-dia { margin-left: 2px; }
