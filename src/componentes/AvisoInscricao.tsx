@@ -5,6 +5,7 @@ import { hojeISO, somarDias } from '../lib/datas'
 import { diasEntre } from '../lib/evolucao'
 import type { Cao, Competicao } from '../lib/tipos'
 import { tituloProva } from './Competicoes'
+import { Dica } from './Dica'
 
 /** O aviso aparece quando faltam estes dias (ou menos) para a prova planeada. */
 export const DIAS_AVISO_INSCRICAO = 10
@@ -77,8 +78,7 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
   if (grupos.length === 0) return null
   return (
     <section className="aviso-inscricao" role="alert">
-      <h2>📝 Já se inscreveu?</h2>
-      <p className="detalhe aviso-inscricao-dica">✕ esconde o aviso. Sem inscrição até {DIAS_LIMITE_INSCRICAO} dias antes, a prova fica "Não vou".</p>
+      <h2>📝 Já se inscreveu? <Dica>✕ esconde o aviso. Sem inscrição até {DIAS_LIMITE_INSCRICAO} dias antes, a prova fica "Não vou".</Dica></h2>
       <div className="aviso-inscricao-linhas">
         {grupos.map((g) => {
           const primeiro = g.dias[0].data

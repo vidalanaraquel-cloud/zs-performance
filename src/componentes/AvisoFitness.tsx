@@ -39,7 +39,7 @@ export function AvisoFitness({ caes, comX = false }: { caes: Cao[]; comX?: boole
           <div key={cao.id} className="aviso-fitness-linha">
             <div>
               <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>
-              <span>{dias === null ? 'Ainda não fez Fitness' : `Há ${dias} dias sem Fitness`}</span>
+              <span>{dias === null ? 'nunca' : `${dias} dias`}</span>
             </div>
             <Link to={`/fitness/sessao/nova?cao=${cao.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness"><IcMais tamanho={18} /> Fitness hoje</Link>
             {comX && <button type="button" className="aviso-inscricao-x" aria-label="Já vi: mostrar só na página do Fitness" title="Já vi: mostrar só na página do Fitness" onClick={() => fechar(f)}>✕</button>}

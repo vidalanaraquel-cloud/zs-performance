@@ -6,6 +6,7 @@ import { gruposAgility } from '../lib/evolucao'
 import { DIAS_FOCO, ELIMINACAO_GRUPO, OBSTACULO_GRUPO } from '../lib/foco'
 import type { Cao, Competicao } from '../lib/tipos'
 import { tituloProva } from './Competicoes'
+import { Dica } from './Dica'
 
 /** Até quantos dias depois da prova ainda se pergunta. */
 const DIAS_PERGUNTA = 5
@@ -125,7 +126,7 @@ function CartaoFoco({ g, aoResponder }: { g: Grupo; aoResponder: () => void }) {
     <section className="aviso-descanso aviso-foco" role="alert">
       <h2>🎯 {g.cao.nome}: o que treinar depois da prova?</h2>
       <p className="detalhe">{tituloProva(g.provas[0])}, {quando}.{dica ? ` Na prova: ${dica}.` : ''}</p>
-      <p className="detalhe">{g.gruposEliminacao.size > 0 ? 'Já vem marcado o que deu eliminação; toque para tirar ou juntar outros' : 'Toque no que quer treinar esta semana'} (é isto que o Agility vai sugerir até {dataCurta(fim).toLowerCase()}):</p>
+      <p className="detalhe">Toque no que quer treinar: <Dica>{g.gruposEliminacao.size > 0 ? 'Já vem marcado o que deu eliminação; toque para tirar ou juntar outros. ' : ''}É isto que o Agility vai sugerir até {dataCurta(fim).toLowerCase()}.</Dica></p>
       <div className="chips">
         {grupos.map((x) => (
           <button key={x.grupo.id} type="button" disabled={aGuardar}
