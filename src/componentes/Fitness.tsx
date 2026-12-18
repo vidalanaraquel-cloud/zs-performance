@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { textoMotivo } from '../lib/motivos'
 import { Link } from 'react-router-dom'
-import type { Cao, ExercicioFitness, SessaoFitness } from '../lib/tipos'
+import type { Cao, ExercicioFitness, SessaoFitness, Superficies } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
 import { CartaoPlanoHoje, Estrelas, EtiquetaEstado } from './Treinos'
 import type { MotivoTipo } from '../lib/motivos'
-import { grupoDe, jumpBoxNoTreino, limparTitulo, nomeExercicioCurto, partesNome, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
+import { grupoDe, jumpBoxNoTreino, limparTitulo, nomeExercicioCurto, partesNome, textoNiveis, textoSuperficies, useExercicios, useNiveisExercicios } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
 export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false, mostrarTipo = true }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean; mostrarTipo?: boolean }) {
@@ -90,8 +91,32 @@ export function PlanoHojeFitness({ s, aoCancelar }: { s: SessaoFitness; aoCancel
   const titulo = jb === 'so' ? 'Fitness Jump Box planeado' : jb ? 'Fitness + Jump Box planeado' : 'Fitness planeado'
   return (
     <CartaoPlanoHoje classe="plano-fitness" titulo={titulo} para={`/fitness/sessao/${s.id}`} aoCancelar={aoCancelar}>
-      <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : nivel ? `Nível ${nivel[1].split('.')[0]} · ${nivel[1]}` : limparTitulo(s.titulo) ?? 'Treino livre'}</span>
-      {exs.length > 0 && <ol>{exs.map((l, i) => <li key={l.id ?? i}>{nomeExercicioCurto(l)}</li>)}</ol>}
+      {/* "Treino livre" já não aparece (é o normal); só o nível de um treino do programa ou a Técnica */}
+      {(s.categoria === 'tecnica' || nivel || (limparTitulo(s.titulo) && limparTitulo(s.titulo) !== 'Treino livre')) && (
+        <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : nivel ? `Nível ${nivel[1].split('.')[0]} · ${nivel[1]}` : limparTitulo(s.titulo)}</span>
+      )}
+      {exs.length > 0 && <ol className="plano-fitness-lista">{exs.map((l, i) => <LinhaPlanoFitness key={l.id ?? i} l={l} codigo={(fichas ?? []).find((e) => e.id === l.exercicio_id)?.codigo ?? null} />)}</ol>}
     </CartaoPlanoHoje>
+  )
+}
+
+/**
+ * Uma linha do plano de hoje, curta (pedido da Ana, 18/12): o código e o que foi escolhido
+ * ("J1 · 30 cm · Recorte + Out em extensão"); tocar mostra o nome completo do exercício.
+ */
+function LinhaPlanoFitness({ l, codigo }: { l: { nome: string; superficies?: Superficies | null }; codigo: string | null }) {
+  const [aberta, setAberta] = useState(false)
+  const sup = textoSuperficies(l.superficies)
+  const { acao } = partesNome(l.nome)
+  // Sem código não se sabe que exercício é: fica o nome curto. Sem escolhas: código + nome, sem nada para abrir
+  if (!codigo) return <li>{nomeExercicioCurto(l)}</li>
+  if (!sup) return <li><span className="plano-linha-curta"><span className="ficha-fit-codigo">{codigo}</span>{acao}</span></li>
+  return (
+    <li>
+      <button type="button" className="plano-linha-curta" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
+        <span className="ficha-fit-codigo">{codigo}</span>{sup}
+      </button>
+      {aberta && <span className="plano-linha-nome">{acao}</span>}
+    </li>
   )
 }

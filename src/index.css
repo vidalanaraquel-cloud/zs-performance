@@ -1265,3 +1265,11 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .fotos-opcional summary { cursor: pointer; font-weight: 600; color: var(--suave); }
 .fotos-opcional[open] summary { margin-bottom: 10px; }
 .barra-acoes > .botao:first-child { flex: 1 1 100%; justify-content: center; min-height: 50px; font-size: 17px; }
+
+/* Menos texto nos cartões e avisos (18/12) */
+.dica { display: inline; font-weight: 400; }
+.dica-botao { background: none; border: 0; padding: 0 4px; font-size: 16px; color: var(--suave); cursor: pointer; vertical-align: middle; }
+.dica-texto { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--suave); }
+.plano-fitness-lista { padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.plano-linha-curta { display: flex; align-items: baseline; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.plano-linha-nome { display: block; margin: 2px 0 0 4px; font-size: 13px; color: var(--suave); }

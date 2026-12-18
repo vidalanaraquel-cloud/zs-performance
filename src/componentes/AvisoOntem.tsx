@@ -5,6 +5,8 @@ import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import type { MotivoTipo } from '../lib/motivos'
 import type { Cao } from '../lib/tipos'
 import { EscolherMotivo } from './Motivos'
+import { Dica } from './Dica'
+import { textoDia } from './ResumoRegisto'
 
 type Tabela = 'treinos_agility' | 'treinos_grids' | 'sessoes_fitness'
 /** Uma coisa planeada para ontem que ficou por marcar. */
@@ -139,7 +141,7 @@ export function AvisoOntem({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => v
 
       {vazios.length > 0 && (
         <section className="aviso-descanso aviso-ontem" role="alert">
-          <h2>🗓️ Ontem ({dataCurta(ontem)}) não treinou. Foi…</h2>
+          <h2>🗓️ {textoDia(ontem, hojeISO())}: foi… <Dica>Ontem não ficou nada registado. “Treino cancelado” conta como descanso forçado: na Evolução vê quantos foram e porquê.</Dica></h2>
           {vazios.map((c) => (
             <div key={c.id} className="ontem-bloco">
               <div className="ontem-nome"><strong style={{ color: c.cor_calendario }}>{c.nome}</strong></div>
@@ -161,7 +163,6 @@ export function AvisoOntem({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => v
               {aCancelar === 'dois-vazio' && <EscolherMotivo aGuardar={aGuardar} pergunta="Porque não treinaram?" aoEscolher={(m, t) => vazioDescanso(vazios, m, t)} />}
             </div>
           )}
-          <p className="detalhe ontem-nota">“Treino cancelado” conta como descanso forçado: na Evolução vê quantos foram e porquê.</p>
         </section>
       )}
     </>
