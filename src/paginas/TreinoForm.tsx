@@ -383,7 +383,7 @@ export default function TreinoForm() {
   return (
     <div className="pagina estreita">
       <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {rapido ? 'A Team' : cao ? `Semana de ${cao.nome}` : 'Agility'}</Link>
-      <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? 'Treino realizado' : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : t.estado === 'cancelado' ? 'Treino cancelado' : 'Planear treino'}</h1>
+      <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? (rapido ? 'Treino feito ✓' : 'Treino realizado') : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : t.estado === 'cancelado' ? 'Treino cancelado' : 'Planear treino'}</h1>
 
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
       <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>

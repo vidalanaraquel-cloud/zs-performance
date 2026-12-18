@@ -96,13 +96,14 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
 export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competencias: Competencia[]; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void> }) {
   const escolhidas = (t.treino_competencias ?? []).map((tc) => tc.competencia_id)
   // Só com a lista de escolhas carregada (antes disso os nomes vinham vazios e ficavam linhas em branco)
-  const plano = competencias.length === 0 ? [] : pontas(competencias, escolhidas).map((id) => ({ id, nome: nomeCaminho(competencias, id) })).filter((p) => p.nome)
+  // Nome curto ("Slalom › 4 varas", como no Diário); tocar mostra o caminho todo (menos texto, pedido da Ana 18/12)
+  const plano = competencias.length === 0 ? [] : pontas(competencias, escolhidas).map((id) => ({ id, nome: nomeCurto(competencias, id), todo: nomeCaminho(competencias, id) })).filter((p) => p.nome)
   return (
     <CartaoPlanoHoje titulo={t.categoria === 'trilho' ? 'Trilho planeado' : 'Treino planeado'} para={`/agility/treino/${t.id}`} mudouPara={`/agility/treino/${t.id}?mudou=1`}
       extraTopo={t.treinador && <span className="etiqueta etiqueta-treinador">Com {t.treinador}</span>} aoCancelar={aoCancelar}>
       {t.categoria === 'trilho'
-        ? <span className="detalhe">{t.km != null ? `${String(t.km).replace('.', ',')} km` : 'Trilho'}</span>
-        : plano.length > 0 ? <ol>{plano.map((p) => <li key={p.id}>{p.nome}</li>)}</ol> : competencias.length === 0 ? null : <span className="detalhe">Sem exercícios escolhidos.</span>}
+        ? (t.km != null ? <span className="detalhe">{`${String(t.km).replace('.', ',')} km`}</span> : null)
+        : plano.length > 0 ? <ol className="plano-fitness-lista">{plano.map((p) => <LinhaPlanoAgility key={p.id} curto={p.nome} todo={p.todo} />)}</ol> : competencias.length === 0 ? null : <span className="detalhe">Sem exercícios escolhidos.</span>}
     </CartaoPlanoHoje>
   )
 }
@@ -143,5 +144,17 @@ export function CartaoPlanoHoje({ titulo, para, mudouPara, extraTopo, classe = '
         </div>
       )}
     </div>
+  )
+}
+
+/** Uma linha do plano de Agility de hoje: nome curto; se o caminho for maior, tocar mostra-o todo. */
+function LinhaPlanoAgility({ curto, todo }: { curto: string; todo: string }) {
+  const [aberta, setAberta] = useState(false)
+  if (curto === todo) return <li>{curto}</li>
+  return (
+    <li>
+      <button type="button" className="plano-linha-curta" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>{curto}</button>
+      {aberta && <span className="plano-linha-nome">{todo}</span>}
+    </li>
   )
 }
