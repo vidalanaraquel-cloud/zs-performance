@@ -144,8 +144,12 @@ export default function Inicio() {
           <span className="detalhe">{formatarData(semana[0].iso)} – {formatarData(semana[6].iso)}</span>
         </div>
         <div className="dias">
-          {semana.map((d) => (
-            <div key={d.iso} className={`dia ${d.hoje ? 'hoje' : ''}`}>
+          {semana.map((d) => {
+            // Orientação rápida (pedido da Ana, 21/12): dia com prova inscrita a dourado; dia com algo planeado a azul
+            const temProva = provasSemana.some((p) => p.data === d.iso && p.estado === 'inscrita')
+            const temPlano = [...(treinosSemana ?? []), ...gridsSemana, ...fitnessSemana].some((x) => x.data === d.iso && x.estado === 'planeado' && !('categoria' in x && x.categoria === 'descanso'))
+            return (
+            <div key={d.iso} className={`dia ${d.hoje ? 'hoje' : ''} ${temProva ? 'com-prova' : temPlano ? 'com-plano' : ''}`}>
               <span className="dia-nome">{d.dia}</span>
               <span className="dia-numero">{d.numero}</span>
               <span className="dia-pontos">
@@ -164,7 +168,8 @@ export default function Inicio() {
                 ))}
               </span>
             </div>
-          ))}
+            )
+          })}
         </div>
       </section>
 
