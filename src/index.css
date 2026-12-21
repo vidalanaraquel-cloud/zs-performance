@@ -1253,7 +1253,9 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .nota-reps { font-size: .78em; color: var(--suave); margin: 4px 0 0; line-height: 1.35; }
 
 /* Simplificações de 18/12: topo numa linha, só Guardar preso em baixo, "Foi isto" curto, lista com procurar */
-.resumo-registo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
+.resumo-registo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
+.resumo-registo .dias-rapidos { order: 3; flex-basis: 100%; margin-top: 0; }
+.dias-rapidos .outro-dia { width: auto; min-height: 40px; padding: 6px 10px; }
 .resumo-mudar { white-space: nowrap; font-size: 14px; }
 .resumo-com-tipo { display: flex; flex-direction: column; gap: 12px; }
 .tipo-sessao .chip { min-height: 40px; padding: 6px 16px; }
@@ -1282,3 +1284,11 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .bolinha-cao { border: 2px solid; border-radius: 20px; padding: 6px 12px; min-height: 38px; background: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
 .resumo-dia { margin-left: 2px; }
 .chip.chip-cao { border-width: 2px; border-style: solid; }
+
+/* Botão "💡 Sugestão para este dia" (21/12): a sugestão só abre quando se pede */
+.botao-sugestao { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; margin-bottom: 12px; border-radius: 999px; border: 1px dashed var(--agility); background: #f0fdfa; color: var(--agility-escuro); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.botao-sugestao.fitness { border-color: var(--fitness); background: #fdf2f8; color: var(--fitness-escuro); }
+/* Fotografias recolhidas num botão pequeno (21/12): ex. o desenho da pista, no Planear ou no Registar */
+.fotos-opcional:not([open]) { display: block; width: fit-content; background: none; box-shadow: none; border: 0; padding: 0; }
+.fotos-opcional:not([open]) summary { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid var(--linha); border-radius: 999px; background: var(--superficie); font-size: 14px; list-style: none; }
+.fotos-opcional:not([open]) summary::-webkit-details-marker { display: none; }

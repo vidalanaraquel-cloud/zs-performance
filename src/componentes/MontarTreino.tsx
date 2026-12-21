@@ -130,8 +130,9 @@ function ListaSugerida({ treino }: { treino: ExercicioSugerido[] }) {
  * as plataformas na véspera). 18/12: caixa curta (só os nomes; "Ver porquê" abre o resto) e um só
  * botão "Planear isto", que põe os exercícios no plano e guarda.
  */
-export function CaixaTreinoSugerido({ atraso, exercicios, dia, aoUsar }: {
+export function CaixaTreinoSugerido({ atraso, exercicios, dia, aoUsar, rotulo = 'Planear isto' }: {
   atraso: AtrasoCao
+  rotulo?: string
   exercicios: ExercicioFitness[]
   dia: string
   aoUsar: (linhas: SugestaoTreino['linhas']) => void
@@ -152,7 +153,7 @@ export function CaixaTreinoSugerido({ atraso, exercicios, dia, aoUsar }: {
       )}
       <ParaPreparar itens={paraPreparar(treino.map((x) => ({ e: x.e, superficies: x.superficies })))} />
       <div className="sugestao-botoes">
-        <button type="button" className="botao botao-fitness" onClick={() => aoUsar(treino.map((x) => ({ exercicio_id: x.e.id, superficies: x.superficies })))}>Planear isto</button>
+        <button type="button" className="botao botao-fitness" onClick={() => aoUsar(treino.map((x) => ({ exercicio_id: x.e.id, superficies: x.superficies })))}>{rotulo}</button>
         <button type="button" className="botao botao-secundario" onClick={() => setExcluir([...excluir, ...treino.map((x) => x.e.id)])}>🔄 Outra</button>
       </div>
       <button type="button" className="link" onClick={() => setVerMais(!verMais)}>{verMais ? 'Esconder porquê' : 'Ver porquê e plataformas'}</button>

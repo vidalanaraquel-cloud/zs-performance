@@ -15,7 +15,9 @@ import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { Dica } from '../componentes/Dica'
 import { ResumoRegisto } from '../componentes/ResumoRegisto'
+import { BotaoSugestao } from '../componentes/SugestaoAgility'
 import { CaixaTreinoSugerido, ParaPreparar, type SugestaoTreino } from '../componentes/MontarTreino'
 import { ESCOLHA_ALTURA, exerciciosEmAtrasoDoModelo, juntarAtrasos, paraPreparar, zonasBloqueadas, sugerirExercicios, sugerirModelos, textoDias, useAtrasoFitness, zonasAPuxar } from '../lib/fitnessAtraso'
 
@@ -73,6 +75,7 @@ export default function FitnessForm() {
   const [listaAberta, setListaAberta] = useState(false)
   // Registo novo abre em Treino livre (é o que a Ana usa quase sempre; 18/12)
   const [modo, setModo] = useState<'programa' | 'livre'>('livre')
+  const [verSugestao, setVerSugestao] = useState(false)
   // Simplificações de 18/12: topo numa linha ("✏️ mudar" abre) e "✓ Foi isto" curto (só repetições e estrelas)
   const [editarTopo, setEditarTopo] = useState(false)
   const [curto, setCurto] = useState(() => params.has('feito'))
@@ -423,15 +426,24 @@ export default function FitnessForm() {
 
   /** Ao planear um dia futuro (registo novo, ainda vazio): o treino sugerido para esse dia. */
   function planearSugerido() {
-    if (s?.id || !atrasos || !s || estadoEfetivo !== 'planeado' || linhas.length > 0 || s.modelo_id) return null
+    if (s?.id || !atrasos || !s || linhas.length > 0 || s.modelo_id) return null
+    const planear = estadoEfetivo === 'planeado'
     const atraso = juntarAtrasos(caesSugestao.map((id) => atrasos.get(id)).filter((a) => a !== undefined))
     if (!atraso) return null
     // "Planear isto" põe os exercícios no plano e guarda logo (antes eram dois botões: "Usar" e "Guardar")
-    return <CaixaTreinoSugerido key={s.data + caesSugestao.join()} atraso={atraso} exercicios={exercicios ?? []} dia={s.data} aoUsar={(ls) => {
+    return <CaixaTreinoSugerido key={s.data + caesSugestao.join()} rotulo={planear ? 'Planear isto' : 'Usar isto'} atraso={atraso} exercicios={exercicios ?? []} dia={s.data} aoUsar={(ls) => {
       setModo('livre')
       setLinhas(ls.map((l, i) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: exercicios?.find((e) => e.id === l.exercicio_id)?.nome ?? '', aquecimento: false, ordem: i + 1, repeticoes: null, plataforma_ids: [], superficies: l.superficies })))
-      setGuardarJa(true)
+      if (planear) setGuardarJa(true)
     }} />
+  }
+
+  /** Sugestão só quando a Ana pede (21/12): um botão "💡 Sugestão para este dia"; funciona em Treino livre e Do programa. */
+  function blocoSugestao() {
+    if (!s || s.id || sugestao || modoCurto || linhas.length > 0 || s.modelo_id) return null
+    if (estadoEfetivo !== 'planeado' && s.data !== hoje) return null
+    if (!verSugestao) return <BotaoSugestao fitness aoTocar={() => setVerSugestao(true)} />
+    return (modo === 'programa' ? sugestoes() : planearSugerido()) ?? <p className="detalhe">Sem sugestões: está tudo em dia.</p>
   }
 
   /** Caixa "Para não treinar sempre o mesmo": partes do corpo em atraso e exercícios/treinos sugeridos. */
@@ -488,6 +500,7 @@ export default function FitnessForm() {
           <section className="cartao">
             <ResumoRegisto caes={caesNoRegisto} data={s.data} hoje={hoje} extra={modoCurto ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null}
               aoMudar={modoCurto ? undefined : () => setEditarTopo(true)}
+              planear={!s.id && estadoEfetivo === 'planeado' ? { aoEscolher: mudarData, fitness: true } : undefined}
               escolher={!s.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
           </section>
         )}
@@ -522,7 +535,7 @@ export default function FitnessForm() {
         {s.categoria === 'treino' && !cancelado && (
           <section className={`cartao formulario ${realizado ? 'borda-realizado' : ''}`}>
             {modoCurto && <p className="sub-titulo">O que estava planeado: falta só quantas vezes</p>}
-            {planearSugerido()}
+            {blocoSugestao()}
             <div className="segmentos" role="radiogroup" aria-label="Tipo de treino" hidden={modoCurto}>
               {(['programa', 'livre'] as const).map((m) => (
                 <button type="button" key={m} role="radio" aria-checked={modo === m} className={`catf-treino ${modo === m ? 'ativo' : ''}`} onClick={() => escolherModo(m)}>
@@ -531,8 +544,6 @@ export default function FitnessForm() {
               ))}
             </div>
             {avisoNaoTreinar()}
-            {/* Treino livre: é a Ana que escolhe, sem sugestões (pedido de 17/12); as sugestões ficam em "Do programa" */}
-            {modo === 'programa' && !planearSugerido() && !sugestao && sugestoes()}
             {modo === 'programa' && !modoCurto && (
               <label>Qual treino?
                 <select value={s.modelo_id ?? ''} onChange={(e) => escolherModelo(e.target.value)}>
@@ -585,7 +596,7 @@ export default function FitnessForm() {
             <label>Como correu
               <textarea rows={2} value={s.como_correu ?? ''} onChange={(e) => mudar('como_correu', e.target.value)} />
             </label>
-            {s.categoria === 'treino' && linhas.length > 0 && <p className="nota-reps">* Considera-se que os exercícios são sempre feitos em equilíbrio, com o mesmo n.º de repetições para cada lado. Por isso, regista-se o n.º total de repetições.</p>}
+            {s.categoria === 'treino' && linhas.length > 0 && <p className="nota-reps">Repetições: total dos dois lados <Dica rotulo="Repetições">Considera-se que os exercícios são sempre feitos em equilíbrio, com o mesmo n.º de repetições para cada lado. Por isso, regista-se o n.º total de repetições.</Dica></p>}
           </section>
         )}
 
@@ -605,7 +616,6 @@ export default function FitnessForm() {
         </div>
         {/* Só o Guardar fica preso em baixo; o resto fica no fim da página (18/12) */}
         <div className="acoes acoes-fim">
-          <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
           {s.id && s.categoria !== 'descanso' && (cancelado
             ? <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', estadoAuto)}>Afinal fiz este treino</button>
             : <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'cancelado')}>Não fiz este treino</button>)}
