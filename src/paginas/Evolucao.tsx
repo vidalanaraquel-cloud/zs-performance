@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, nomeCurto, useCaes, useCompetencias } from '../lib/dados'
 import { SELECAO_FITNESS } from '../lib/fitness'
@@ -163,7 +163,9 @@ export default function Evolucao() {
             <thead><tr><th />{resumos.map(({ c }) => <th key={c.id} style={{ color: c.cor_calendario }}>{c.nome}</th>)}</tr></thead>
             <tbody>
               {LINHAS_RESUMO.filter(([k]) => k === 'agility' || resumos.some(({ r }) => r[k] !== 0 && r[k] !== '–')).map(([k, t]) => (
-                <tr key={k}><td>{t}</td>{resumos.map(({ c, r }) => <td key={c.id}><strong>{r[k]}</strong></td>)}</tr>
+                <tr key={k}><td>{t}</td>{resumos.map(({ c, r }) => <td key={c.id} className="valor-resumo">{k === 'trilhos' && String(r[k]).includes(' · ')
+                  ? <><strong>{String(r[k]).split(' · ')[0]}</strong><span className="fisio-min"> · {String(r[k]).split(' · ')[1]}</span></>
+                  : <strong>{r[k]}</strong>}</td>)}</tr>
               ))}
             </tbody>
           </table>
@@ -264,7 +266,7 @@ function QuadroFisio({ caes, registos, inicio, fim }: { caes: Cao[]; registos: R
             ))}
             <tr>
               <td>Zonas</td>
-              {resumos.map(({ c, f }) => <td key={c.id} className="fisio-zonas">{f.zonas.length ? f.zonas.map((z, i) => <Fragment key={z.zona}>{i > 0 && ', '}<span className="fisio-zona">{z.n > 1 ? `${z.zona}\u00a0${z.n}×` : z.zona}</span></Fragment>) : '–'}</td>)}
+              {resumos.map(({ c, f }) => <td key={c.id} className="fisio-zonas">{f.zonas.length ? f.zonas.map((z) => <span key={z.zona} className="fisio-zona">{z.zona}{z.n > 1 && <span className="fisio-min">{`\u00a0${z.n}×`}</span>}</span>) : '–'}</td>)}
             </tr>
           </tbody>
         </table>
