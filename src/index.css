@@ -140,6 +140,10 @@ textarea { resize: vertical; }
 .dia-numero { font-size: 20px; font-weight: 700; }
 .dia.hoje { background: var(--texto); color: #fff; }
 .dia.hoje .dia-nome { color: #cbd5e1; }
+.dia.com-plano { background: #eaf4ff; outline: 1.5px dashed #7cb4f0; outline-offset: -1.5px; }
+.dia.com-prova { background: #fef3c7; outline: 2px solid #ca8a04; outline-offset: -2px; }
+.dia.hoje.com-plano { background: var(--texto); outline: 2px dashed #7cb4f0; outline-offset: 2px; }
+.dia.hoje.com-prova { background: var(--texto); outline: 2px solid #ca8a04; outline-offset: 2px; }
 .grelha-areas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .area { display: flex; gap: 14px; align-items: flex-start; border-top: 5px solid; transition: transform .15s; }
 .area:hover { transform: translateY(-2px); }
