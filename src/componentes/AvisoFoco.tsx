@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { useCompetencias } from '../lib/dados'
 import { gruposAgility } from '../lib/evolucao'
@@ -29,7 +30,8 @@ export function AvisoFoco({ caes }: { caes: Cao[] }) {
   useEffect(() => {
     let ativo = true
     ;(async () => {
-      const { data } = await supabase.from('competicoes').select('*')
+      const db = await pacote()
+      const { data } = await db.from('competicoes').select('*')
         .in('estado', ['inscrita', 'realizada']).gte('data', somarDias(hoje, -DIAS_PERGUNTA - 3)).lt('data', hoje).order('data')
       if (!data) return
       const porGrupo = new Map<string, Competicao[]>()
@@ -38,7 +40,7 @@ export function AvisoFoco({ caes }: { caes: Cao[] }) {
         const k = `${p.cao_id}|${p.evento_id ?? p.id}`
         porGrupo.set(k, [...(porGrupo.get(k) ?? []), p])
       }
-      const { data: ja } = await supabase.from('focos_treino').select('cao_id, prova_chave').in('cao_id', caes.map((c) => c.id))
+      const { data: ja } = await db.from('focos_treino').select('cao_id, prova_chave').in('cao_id', caes.map((c) => c.id))
       const respondidos = new Set(((ja as { cao_id: string; prova_chave: string }[] | null) ?? []).map((f) => `${f.cao_id}|${f.prova_chave}`))
       const lista: Grupo[] = []
       for (const [chave, provas] of porGrupo) {
@@ -50,7 +52,7 @@ export function AvisoFoco({ caes }: { caes: Cao[] }) {
         lista.push({ chave, cao: caes.find((c) => c.id === provas[0].cao_id)!, provas, ultima, faltas: new Map(), eliminados: 0, motivos: new Map(), gruposEliminacao: new Set() })
       }
       if (lista.length) {
-        const { data: mangas } = await supabase.from('competicao_mangas').select('competicao_id, faltas_obstaculos, eliminado, eliminacao_motivos, eliminacao_onde')
+        const { data: mangas } = await db.from('competicao_mangas').select('competicao_id, faltas_obstaculos, eliminado, eliminacao_motivos, eliminacao_onde')
           .in('competicao_id', lista.flatMap((g) => g.provas.map((p) => p.id)))
         for (const m of (mangas as Manga[] | null) ?? []) {
           const g = lista.find((x) => x.provas.some((p) => p.id === m.competicao_id))

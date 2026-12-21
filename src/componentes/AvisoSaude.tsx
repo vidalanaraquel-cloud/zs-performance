@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import type { Cao } from '../lib/tipos'
 import { hojeISO } from '../lib/datas'
 import { DIAS_ADIAR, adiados, adiar, chaveSaude, itensSaude, textoPrazo, tituloSaude, type RegistoSaude } from '../lib/saude'
@@ -17,7 +17,7 @@ export function AvisoSaude({ caes }: { caes: Cao[] }) {
   const chave = caes.map((c) => c.id).join(',')
 
   useEffect(() => {
-    supabase.from('saude_registos').select('*').in('cao_id', caes.map((c) => c.id)).order('data', { ascending: false })
+    pacote().then((db) => db.from('saude_registos').select('*').in('cao_id', caes.map((c) => c.id)).order('data', { ascending: false }))
       .then(({ data }) => setRegistos((data as RegistoSaude[]) ?? []))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, versao])

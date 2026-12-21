@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import type { MotivoTipo } from '../lib/motivos'
 import type { Cao } from '../lib/tipos'
@@ -44,12 +45,12 @@ export function AvisoOntem({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => v
   useEffect(() => {
     let ativo = true
     const ids = caes.map((c) => c.id)
-    Promise.all([
-      supabase.from('treinos_agility').select('id, cao_id, data, estado, categoria').in('cao_id', ids).lte('data', ontem).order('data', { ascending: false }).limit(2000),
-      supabase.from('treinos_grids').select('id, cao_id, data, estado').in('cao_id', ids).lte('data', ontem).order('data', { ascending: false }).limit(2000),
-      supabase.from('sessoes_fitness').select('id, cao_id, data, estado, categoria').in('cao_id', ids).lte('data', ontem).order('data', { ascending: false }).limit(2000),
-      supabase.from('competicoes').select('id, cao_id, data').in('cao_id', ids).eq('data', ontem),
-    ]).then(([a, g, f, p]) => {
+    pacote().then((db) => Promise.all([
+      db.from('treinos_agility').select('id, cao_id, data, estado, categoria').in('cao_id', ids).lte('data', ontem).order('data', { ascending: false }).limit(2000),
+      db.from('treinos_grids').select('id, cao_id, data, estado').in('cao_id', ids).lte('data', ontem).order('data', { ascending: false }).limit(2000),
+      db.from('sessoes_fitness').select('id, cao_id, data, estado, categoria').in('cao_id', ids).lte('data', ontem).order('data', { ascending: false }).limit(2000),
+      db.from('competicoes').select('id, cao_id, data').in('cao_id', ids).eq('data', ontem),
+    ])).then(([a, g, f, p]) => {
       if (!ativo) return
       const lista = (r: { data: unknown }) => (r.data as Reg[] | null) ?? []
       const porMarcar: Pendente[] = [

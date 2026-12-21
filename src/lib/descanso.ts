@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { pacote } from './pacote'
 import { somarDias } from './datas'
 import { diasEntre } from './evolucao'
 
@@ -27,9 +27,10 @@ export const descansoRecomendado = (dias: number) => Math.round((dias * DESCANSO
 /** Os dias de treino (esforço) de cada cão entre duas datas, sem repetir. */
 export async function diasDeEsforco(caoIds: string[], de: string, ate: string): Promise<DiaEsforco[]> {
   if (caoIds.length === 0) return []
+  const db = await pacote()
   const [a, p] = await Promise.all([
-    supabase.from('treinos_agility').select('cao_id, data').in('cao_id', caoIds).eq('estado', 'realizado').eq('categoria', 'treino').gte('data', de).lte('data', ate).limit(5000),
-    supabase.from('competicoes').select('cao_id, data').in('cao_id', caoIds).in('estado', ['inscrita', 'realizada']).gte('data', de).lte('data', ate).limit(5000),
+    db.from('treinos_agility').select('cao_id, data').in('cao_id', caoIds).eq('estado', 'realizado').eq('categoria', 'treino').gte('data', de).lte('data', ate).limit(5000),
+    db.from('competicoes').select('cao_id, data').in('cao_id', caoIds).in('estado', ['inscrita', 'realizada']).gte('data', de).lte('data', ate).limit(5000),
   ])
   const vistos = new Set<string>()
   const lista: DiaEsforco[] = []

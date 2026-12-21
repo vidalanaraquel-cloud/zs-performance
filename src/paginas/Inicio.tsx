@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { PlanoHojeFitness, ResumoFitness } from '../componentes/Fitness'
@@ -47,10 +48,13 @@ export default function Inicio() {
     supabase.from('caes').select('*').eq('ativo', true).order('criado_em').then(({ data }) => setCaes(data ?? []))
     supabase.from('treinos_agility').select(SELECAO_TREINO).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setTreinosSemana((data as Treino[]) ?? []))
-    supabase.from('competicoes').select(SELECAO_COMPETICAO).gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['planeada', 'inscrita', 'realizada'])
-      .then(({ data }) => setProvasSemana((data as Competicao[]) ?? []))
-    supabase.from('competicoes').select(SELECAO_COMPETICAO).in('estado', ['planeada', 'inscrita']).gte('data', hojeISO()).order('data').limit(20)
-      .then(({ data }) => setProximas((data as Competicao[]) ?? []))
+    // As provas vêm no mesmo pacote que os avisos (uma só ida à internet para tudo)
+    pacote().then((db) => {
+      db.from('competicoes').select(SELECAO_COMPETICAO).gte('data', inicioSemana).lte('data', fimSemana).in('estado', ['planeada', 'inscrita', 'realizada'])
+        .then(({ data }) => setProvasSemana((data as unknown as Competicao[]) ?? []))
+      db.from('competicoes').select(SELECAO_COMPETICAO).in('estado', ['planeada', 'inscrita']).gte('data', hojeISO()).order('data').limit(20)
+        .then(({ data }) => setProximas((data as unknown as Competicao[]) ?? []))
+    })
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')
       .then(({ data }) => setFitnessSemana((data as SessaoFitness[]) ?? []))
     supabase.from('treinos_grids').select('*').gte('data', inicioSemana).lte('data', fimSemana).order('data').order('criado_em')

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
 import { epocaAtual } from '../lib/evolucao'
 import { useRegras } from '../lib/regras'
@@ -27,8 +28,10 @@ export function AvisoGrau({ caes }: { caes: Cao[] }) {
   const [mudados, setMudados] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    supabase.from('competicoes').select(SELECAO_COMPETICAO).eq('estado', 'realizada').order('data').limit(3000).then(({ data }) => setProvas((data as Competicao[]) ?? []))
-    supabase.from('epocas').select('*').then(({ data }) => setEpocas((data as Epoca[]) ?? []))
+    pacote().then((db) => {
+      db.from('competicoes').select(SELECAO_COMPETICAO).eq('estado', 'realizada').order('data').limit(3000).then(({ data }) => setProvas((data as unknown as Competicao[]) ?? []))
+      db.from('epocas').select('*').then(({ data }) => setEpocas((data as unknown as Epoca[]) ?? []))
+    })
   }, [])
 
   if (!provas) return null

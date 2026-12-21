@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import { dataCurta, hojeISO, segundaDe, somarDias } from '../lib/datas'
 import type { Cao, Competicao } from '../lib/tipos'
 import { SELECAO_COMPETICAO, tituloProva } from './Competicoes'
@@ -23,7 +24,8 @@ export function AvisoDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () =
   useEffect(() => {
     let ativo = true
     ;(async () => {
-      const { data, error } = await supabase.from('competicoes').select(SELECAO_COMPETICAO)
+      const db = await pacote()
+      const { data, error } = await db.from('competicoes').select(SELECAO_COMPETICAO)
         .in('estado', ['inscrita', 'realizada']).eq('descanso_decidido', false)
         .gte('data', somarDias(hoje, -7)).lte('data', somarDias(hoje, 7)).order('data')
       if (error || !data) return
@@ -43,10 +45,10 @@ export function AvisoDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () =
       // Dias que já estão marcados como descanso, para não repetir; e se a semana passada também teve prova
       for (const g of lista) {
         const seg = segundaDe(g.provas[0].data)
-        const { data: antes } = await supabase.from('competicoes').select('id').eq('cao_id', g.cao.id)
+        const { data: antes } = await db.from('competicoes').select('id').eq('cao_id', g.cao.id)
           .in('estado', ['inscrita', 'realizada']).gte('data', somarDias(seg, -7)).lt('data', seg).limit(1)
         g.seguido = !!antes && antes.length > 0
-        const { data: d } = await supabase.from('treinos_agility').select('data').eq('cao_id', g.cao.id).eq('categoria', 'descanso')
+        const { data: d } = await db.from('treinos_agility').select('data').eq('cao_id', g.cao.id).eq('categoria', 'descanso')
           .gte('data', hoje).lte('data', somarDias(hoje, MAX_DIAS - 1))
         g.jaDescanso = ((d as { data: string }[] | null) ?? []).map((x) => x.data)
       }
