@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import { hojeISO, somarDias } from '../lib/datas'
 import { diasEntre } from '../lib/evolucao'
 import type { Cao, Competicao } from '../lib/tipos'
@@ -31,8 +32,8 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
 
   useEffect(() => {
     let ativo = true
-    supabase.from('competicoes').select('*').eq('estado', 'planeada')
-      .gte('data', somarDias(hoje, -90)).lte('data', somarDias(hoje, DIAS_AVISO_INSCRICAO + 7)).order('data')
+    pacote().then((db) => db.from('competicoes').select('*').eq('estado', 'planeada')
+      .gte('data', somarDias(hoje, -90)).lte('data', somarDias(hoje, DIAS_AVISO_INSCRICAO + 7)).order('data'))
       .then(({ data, error }) => {
         if (!ativo || error || !data) return
         const porGrupo = new Map<string, Grupo>()

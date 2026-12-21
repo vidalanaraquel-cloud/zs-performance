@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import { hojeISO, somarDias } from '../lib/datas'
 import { DIAS_SEGUIDOS_AVISO, diasDeEsforco, diasSeguidos } from '../lib/descanso'
 import type { Cao } from '../lib/tipos'
@@ -27,11 +28,12 @@ export function caesCansados(caes: Cao[], hoje: string): Promise<Falta[]> {
 
 async function calcularCansados(caes: Cao[], hoje: string): Promise<Falta[]> {
   const ids = caes.map((c) => c.id)
+  const db = await pacote()
   const [esforco, desc, provas] = await Promise.all([
     diasDeEsforco(ids, somarDias(hoje, -30), hoje),
-    supabase.from('treinos_agility').select('cao_id, data').in('cao_id', ids).eq('categoria', 'descanso').gte('data', hoje).lte('data', somarDias(hoje, 1)),
+    db.from('treinos_agility').select('cao_id, data').in('cao_id', ids).eq('categoria', 'descanso').gte('data', hoje).lte('data', somarDias(hoje, 1)),
     // Depois de uma prova já aparece o aviso próprio ("teve prova… quer dar-lhe descanso?")
-    supabase.from('competicoes').select('cao_id').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).eq('descanso_decidido', false).gte('data', somarDias(hoje, -1)).lte('data', hoje),
+    db.from('competicoes').select('cao_id').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).eq('descanso_decidido', false).gte('data', somarDias(hoje, -1)).lte('data', hoje),
   ])
   const descansos = (desc.data as { cao_id: string; data: string }[] | null) ?? []
   const comProva = new Set(((provas.data as { cao_id: string }[] | null) ?? []).map((p) => p.cao_id))

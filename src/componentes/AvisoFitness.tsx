@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { pacote } from '../lib/pacote'
 import { hojeISO, somarDias } from '../lib/datas'
 import { diasEntre } from '../lib/evolucao'
 import { caesCansados } from './AvisoPrecisaDescanso'
@@ -61,16 +62,16 @@ export function useFaltasFitness(caes: Cao[], comX = false) {
     let ativo = true
     // Um cão que precisa de descansar não recebe o aviso de Fitness (seria contraditório)
     const ids = caes.map((c) => c.id)
-    Promise.all([
+    pacote().then((db) => Promise.all([
       caesCansados(caes, hoje),
       // Em dia de prova, no dia a seguir, ou em dia marcado como descanso, não faz sentido pedir Fitness
-      supabase.from('competicoes').select('cao_id').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).gte('data', somarDias(hoje, -1)).lte('data', hoje),
-      supabase.from('treinos_agility').select('cao_id').in('cao_id', ids).eq('categoria', 'descanso').eq('data', hoje),
+      db.from('competicoes').select('cao_id').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).gte('data', somarDias(hoje, -1)).lte('data', hoje),
+      db.from('treinos_agility').select('cao_id').in('cao_id', ids).eq('categoria', 'descanso').eq('data', hoje),
     ]).then(([cansados, provas, desc]) => {
       const fora = new Set([...cansados.map((x) => x.cao.id), ...[...((provas.data as { cao_id: string }[] | null) ?? []), ...((desc.data as { cao_id: string }[] | null) ?? [])].map((x) => x.cao_id)])
       return caes.filter((c) => !fora.has(c.id))
     }).then((lista) => Promise.all(lista.map(async (cao) => {
-      const { data, error } = await supabase.from('sessoes_fitness').select('data')
+      const { data, error } = await db.from('sessoes_fitness').select('data')
         .eq('cao_id', cao.id).eq('estado', 'realizado').neq('categoria', 'descanso').lte('data', hoje)
         .order('data', { ascending: false }).limit(1)
       if (error) return null
@@ -78,7 +79,7 @@ export function useFaltasFitness(caes: Cao[], comX = false) {
       const dias = ultima ? diasEntre(ultima, hoje) : null
       if (comX && cao.aviso_fitness_visto && cao.aviso_fitness_visto === (ultima ?? 'nunca')) return null
       return dias === null || dias >= DIAS_SEM_FITNESS ? { cao, dias, ultima: ultima ?? null } : null
-    }))).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
+    })))).then((r) => { if (ativo) setFaltas(r.filter((f): f is Falta => f !== null)) })
     return () => { ativo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, hoje])
