@@ -77,13 +77,14 @@ export function prazoGrupo(nome: string, grau: number, jovem = false): number {
 }
 
 /**
- * Altura dos saltos de um cão jovem (regra da Ana, 16/12, para o Otto): 15 cm aos 12 meses,
- * sobe 5 cm a cada 3 meses até 30 cm. null para cães adultos (já saltam à altura da categoria).
+ * Altura dos saltos de um cão jovem (regra da Ana, 21/12, para o Otto): até 20 cm dos 12 aos 14 meses,
+ * 25 cm aos 14 meses, 30 cm a partir dos 16 meses (antes dos 12 meses: 15 cm).
+ * null para cães adultos (já saltam à altura da categoria).
  */
 export function alturaSaltoJovem(nascimento: string | null | undefined, dia = hojeISO()): number | null {
   const meses = mesesDeIdade(nascimento, dia)
   if (meses === null || meses >= MESES_JOVEM + 3) return null
-  return Math.min(30, 15 + 5 * Math.max(0, Math.floor((meses - 12) / 3)))
+  return meses < 12 ? 15 : meses < 14 ? 20 : meses < 16 ? 25 : 30
 }
 
 /** Meses de idade (null se não há data de nascimento). */
