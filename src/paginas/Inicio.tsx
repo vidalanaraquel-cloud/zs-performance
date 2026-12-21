@@ -108,7 +108,7 @@ export default function Inicio() {
                 </Link>
                 <div className="cao-equipa-hoje">
                   <h3>Hoje</h3>
-                  {nada ? <p className="detalhe">Nada registado nem planeado.</p> : (
+                  {nada ? <p className="detalhe">Ainda não treinou.</p> : (
                     <div className="lista-treinos">
                       {treinosHoje.map((t) => t.estado === 'planeado' && t.categoria !== 'descanso'
                         ? <PlanoHoje key={t.id} t={t} competencias={competencias} aoCancelar={(motivo, texto) => cancelarTreino(t.id, motivo, texto)} />

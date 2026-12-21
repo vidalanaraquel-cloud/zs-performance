@@ -59,10 +59,10 @@ export default function Agility() {
     const deHoje = doCao.filter((t) => t.data === hoje)
     const feitos = doCao.filter((t) => t.estado === 'realizado' && t.categoria !== 'descanso').length
     const porFazer = doCao.filter((t) => t.estado === 'planeado' && t.categoria !== 'descanso').length
-    let linhaHoje = 'Hoje: ainda nada registado'
+    let linhaHoje = 'Hoje ainda não treinou'
     if (deHoje.some((t) => t.categoria === 'descanso')) linhaHoje = 'Hoje: descanso ✓'
-    else if (deHoje.some((t) => t.estado === 'realizado')) linhaHoje = 'Hoje: treino registado ✓'
-    else if (deHoje.some((t) => t.estado === 'planeado')) linhaHoje = 'Hoje: há treino planeado'
+    else if (deHoje.some((t) => t.estado === 'realizado')) linhaHoje = 'Hoje: treino feito ✓'
+    else if (deHoje.some((t) => t.estado === 'planeado')) linhaHoje = 'Hoje: planeado'
     // Treino planeado para hoje: mostra o plano (igual à A Team), com ✓ Foi isto / ✗ Mudou
     const planoHoje = deHoje.find((t) => t.estado === 'planeado' && t.categoria !== 'descanso')
     return { planoHoje, linhaHoje, semana: `Esta semana: ${feitos} ${feitos === 1 ? 'feito' : 'feitos'}, ${porFazer} por fazer`, feitoHoje: linhaHoje.endsWith('✓') }

@@ -21,7 +21,7 @@ export function LinkNaoTreinar({ cao, aoMudar }: { cao: Cao; aoMudar: (c: Cao) =
   return (
     <>
       <button type="button" className={`link-nao-treinar ${ativas.length ? 'ativo' : ''}`} onClick={() => setAberto(true)}>
-        {ativas.length ? `🚫 Sem ${ativas.map((z) => CURTO[z] ?? z).join(', ')} até ${ddmm(cao.restricao_ate!)}` : '🚫 Não treinar…'}
+        {ativas.length ? `🚫 Sem ${ativas.map((z) => CURTO[z] ?? z).join(', ')} até ${ddmm(cao.restricao_ate!)}` : '🚫 Não treinar'}
       </button>
       {aberto && <JanelaNaoTreinar cao={cao} aoFechar={() => setAberto(false)} aoGuardar={(c) => { aoMudar(c); setAberto(false) }} />}
     </>

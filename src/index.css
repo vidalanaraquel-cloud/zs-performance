@@ -1049,7 +1049,7 @@ a.chip { text-decoration: none; }
 .fisio-linha { display: inline-flex; align-items: center; gap: 6px; }
 .tabela-fisio .fisio-min { font-size: 14px; font-weight: 400; color: var(--suave); }
 .tabela-fisio .fisio-zero { color: var(--suave); }
-.tabela-fisio td.fisio-zonas { font-size: 14px; line-height: 1.35; }
+.tabela-fisio td.fisio-zonas { font-size: 15px; line-height: 1.4; padding-top: 10px; padding-bottom: 10px; }
 .pc-jovem { border-left: 4px solid; padding: 6px 0 6px 10px; margin: 10px 0 0; }
 
 /* Página Fitness: "há X dias sem Fitness" dentro do cartão do cão (em vez de um aviso à parte) */
@@ -1197,7 +1197,8 @@ a.chip { text-decoration: none; }
 /* Vistoria 17/12: Evolução mais arrumada no telemóvel */
 .filtro-evolucao { gap: 5px; }
 .filtro-evolucao .chip-sub { white-space: nowrap; padding: 6px 9px; font-size: 12.5px; }
-.tabela-fisio .fisio-zona { white-space: nowrap; }
+.tabela-fisio .fisio-zona { display: block; white-space: nowrap; padding: 2px 0; }
+.tabela-caes td.valor-resumo { white-space: nowrap; }
 .lista-evolucao li > .detalhe { white-space: nowrap; }
 .lista-evolucao li { flex-wrap: nowrap; align-items: baseline; }
 /* Calendário: treino de Fitness feito só para consultar (tocar abre/fecha os exercícios) */

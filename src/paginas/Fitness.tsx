@@ -68,7 +68,9 @@ export default function Fitness() {
                   <h2 style={{ color: c.cor_calendario }}>{c.nome}</h2>
                   {falta && !hojeCao.some((f) => f.estado === 'realizado')
                     ? <p className="falta-fitness">⚠️ {falta.dias === null ? 'Ainda não fez Fitness' : `Há ${falta.dias} dias sem Fitness`}</p>
-                    : !planeadoHoje && <p className="detalhe">{hojeCao.some((f) => f.estado === 'realizado') ? '✓ Hoje já treinou' : 'Hoje ainda sem fitness'}</p>}
+                    : !planeadoHoje && (hojeCao.some((f) => f.estado === 'realizado')
+                      ? <p className="feito-hoje"><strong>Hoje: treino feito ✓</strong></p>
+                      : <p><strong>Hoje ainda não treinou</strong></p>)}
                   {/* Plano de hoje à vista, com ✓ Foi isto / ✗ Mudou, igual ao Agility (pedido da Ana, 17/12) */}
                   {planeadoHoje && <PlanoHojeFitness s={planeadoHoje} aoCancelar={async (m, texto) => {
                     if (await cancelarPlano('sessoes_fitness', planeadoHoje.id, m, texto)) setDeHoje((lista) => (lista ?? []).map((f) => (f.id === planeadoHoje.id ? { ...f, estado: 'cancelado' } : f)))
