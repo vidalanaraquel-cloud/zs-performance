@@ -242,7 +242,7 @@ export function montarTreino(a: AtrasoCao, exercicios: ExercicioFitness[], hoje:
 const MATERIAL: Record<string, string> = {
   'Fixa': 'Plataforma fixa', 'Instável': 'Instável (4 bolas)', 'Almofada': 'Almofada', 'Redonda': 'Redonda (40 cm)',
   'Inclinada': 'Plataforma inclinada', 'Cubo': 'Cubo', 'Alta': 'Cubo', 'Com varas': 'Varas',
-  'Ponte': 'Ponte (tábua estreita no alto, 2 apoios)',
+  'Ponte': 'Ponte (tábua estreita + 2 apoios)',
 }
 
 /**
@@ -266,7 +266,8 @@ export function paraPreparar(linhas: { e: ExercicioFitness | undefined; superfic
       if (x.multipla || x.chave === ESCOLHA_ALTURA) continue
       const v = superficies?.[x.chave]
       if (!v || SEM_PREPARAR.includes(v)) continue
-      if (x.chave === 'prancha' && v === 'Ponte') { juntar(MATERIAL.Ponte); continue }
+      // Ponte: é sempre uma só, mesmo com frente e trás em cima dela
+      if (v === 'Ponte') { aqui.set(MATERIAL.Ponte, 1); continue }
       if (x.chave === 'prancha') { juntar('Prancha'); if (v === 'Inclinada') juntar('Cubo'); if (v === 'Instável') juntar('Almofada'); continue }
       // "Patas de trás para": passam de uma plataforma para outra, são 2
       juntar(MATERIAL[v] ?? v, / para$/.test(x.rotulo) ? 2 : 1)
