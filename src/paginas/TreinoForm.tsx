@@ -553,8 +553,8 @@ export default function TreinoForm() {
           </section>
         )}
 
-        {t.categoria === 'treino' && t.estado !== 'cancelado' && (t.estado !== 'planeado' || fotos.length > 0) && <details className="cartao formulario fotos-opcional" open={fotos.length + fotosNovas.length > 0}>
-          <summary>📷 Fotografias (opcional)</summary>
+        {t.categoria === 'treino' && t.estado !== 'cancelado' && <details className="cartao formulario fotos-opcional" open={fotos.length + fotosNovas.length > 0}>
+          <summary>📷 Fotografia</summary>
           <div className="galeria">
             {fotos.map((a) => <Miniatura key={a.id} caminho={a.caminho} aoRemover={() => { setAnexos(anexos.filter((x) => x.id !== a.id)); setRemovidos([...removidos, a]) }} />)}
             {fotosNovas.map((f) => (

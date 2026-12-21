@@ -1288,3 +1288,7 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 /* Botão "💡 Sugestão para este dia" (21/12): a sugestão só abre quando se pede */
 .botao-sugestao { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; margin-bottom: 12px; border-radius: 999px; border: 1px dashed var(--agility); background: #f0fdfa; color: var(--agility-escuro); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .botao-sugestao.fitness { border-color: var(--fitness); background: #fdf2f8; color: var(--fitness-escuro); }
+/* Fotografias recolhidas num botão pequeno (21/12): ex. o desenho da pista, no Planear ou no Registar */
+.fotos-opcional:not([open]) { display: block; width: fit-content; background: none; box-shadow: none; border: 0; padding: 0; }
+.fotos-opcional:not([open]) summary { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid var(--linha); border-radius: 999px; background: var(--superficie); font-size: 14px; list-style: none; }
+.fotos-opcional:not([open]) summary::-webkit-details-marker { display: none; }
