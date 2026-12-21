@@ -48,7 +48,7 @@ export default function Entrar() {
     <div className="ecra-entrada">
       <div className="entrada-cartao">
         <div className="entrada-marca">
-          <span className="marca-logo grande">Z</span>
+          <img className="marca-logo grande" src="./favicon.svg" alt="" />
           <h1>Z's Performance</h1>
           <p>Agility, Fitness &amp; Evolution</p>
         </div>

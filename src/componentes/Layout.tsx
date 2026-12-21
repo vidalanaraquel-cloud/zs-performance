@@ -58,7 +58,7 @@ export default function Layout() {
     <div className="app">
       <aside className="barra-lateral">
         <Link to="/" className="marca">
-          <span className="marca-logo">Z</span>
+          <img className="marca-logo" src="./favicon.svg" alt="" />
           <span className="marca-texto">Z's Performance<small>Agility · Fitness · Evolution</small></span>
         </Link>
         <nav className="nav-lateral">
@@ -72,7 +72,7 @@ export default function Layout() {
 
       <header className="topo">
         <Link to="/" className="marca marca-movel">
-          <span className="marca-logo">Z</span>
+          <img className="marca-logo" src="./favicon.svg" alt="" />
           <span className="marca-texto">Z's Performance</span>
         </Link>
         <div className="topo-espaco" />

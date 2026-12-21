@@ -24,7 +24,7 @@ export default function NovaPalavraPasse() {
     <div className="ecra-entrada">
       <div className="entrada-cartao">
         <div className="entrada-marca">
-          <span className="marca-logo grande">Z</span>
+          <img className="marca-logo grande" src="./favicon.svg" alt="" />
           <h1>Nova palavra-passe</h1>
           <p>Escolha a palavra-passe que vai passar a usar.</p>
         </div>

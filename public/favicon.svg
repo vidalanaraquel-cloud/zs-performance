@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f766e"/><text x="32" y="43" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">Z</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#10261f"/>
+<path d="M 92 236 A 165 165 0 0 1 420 236" fill="none" stroke="#16a34a" stroke-width="12" stroke-linecap="round"/>
+<path d="M 420 276 A 165 165 0 0 1 92 276" fill="none" stroke="#ea580c" stroke-width="12" stroke-linecap="round"/>
+<polygon fill="#f3ead7" transform="translate(256 256) scale(1.12) translate(-256 -256)" points="176,150 344,150 344,168 216,340 322,340 330,300 344,300 340,362 168,362 168,344 296,172 196,172 188,200 174,200"/>
+</svg>
