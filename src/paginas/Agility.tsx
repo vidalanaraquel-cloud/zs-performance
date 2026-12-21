@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Treino } from '../lib/tipos'
 import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
-import { hojeISO, semanaAtual, somarDias } from '../lib/datas'
+import { hojeISO, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
 import { MontarTreinoAgility } from '../componentes/MontarTreinoAgility'
@@ -100,7 +100,7 @@ export default function Agility() {
                     <div className="acoes">
                       {!r.planoHoje && <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-agility pequeno">Registar hoje</Link>}
                       {/* Pedido da Ana (17/12): igual ao Fitness, Planear em vez de Semana (a semana fica no Calendário filtrado pelo cão) */}
-                      <Link to={`/agility/treino/novo?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
+                      <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                     </div>
                   </div>
                   <QuadroAtrasoAgility grupos={atrasos?.get(c.id)} cao={c} foco={focos.get(c.id)} competencias={competencias} />

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { SELECAO_FITNESS } from '../lib/fitness'
-import { hojeISO, somarDias } from '../lib/datas'
+import { hojeISO } from '../lib/datas'
 import type { Cao, SessaoFitness } from '../lib/tipos'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { PlanoHojeFitness, ResumoFitness } from '../componentes/Fitness'
@@ -77,7 +77,7 @@ export default function Fitness() {
                   }} />}
                   <div className="acoes">
                     {!planeadoHoje && <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>}
-                    <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${somarDias(hoje, 1)}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
+                    <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
                   <LinkNaoTreinar cao={c} aoMudar={(novo) => { setMudados({ ...mudados, [novo.id]: novo }); setVersao(versao + 1) }} />
                 </div>

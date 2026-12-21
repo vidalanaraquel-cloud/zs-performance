@@ -1,6 +1,7 @@
 import { somarDias } from '../lib/datas'
 import type { Cao } from '../lib/tipos'
 import { estiloCao, nomeBolinha } from './FiltroCaes'
+import { DiasRapidos } from './DiasRapidos'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 /** "Hoje, sex 18/12", "Amanhã, sáb 19/12", "Ontem, …" ou só "qua 16/12". */
@@ -17,7 +18,7 @@ export function textoDia(data: string, hoje: string): string {
  * Topo curto dos registos (pedido da Ana, 18/12: "pouco intuitivo"): em vez dos botões dos cães e da
  * caixa da data, uma linha "Zybú e Z'Otto · Hoje, Sexta 18/12 ✏️ mudar". Tocar em "mudar" abre tudo.
  */
-export function ResumoRegisto({ caes, data, hoje, extra, aoMudar, escolher }: {
+export function ResumoRegisto({ caes, data, hoje, extra, aoMudar, escolher, planear }: {
   caes: Cao[]
   data: string
   hoje: string
@@ -25,6 +26,8 @@ export function ResumoRegisto({ caes, data, hoje, extra, aoMudar, escolher }: {
   aoMudar?: () => void
   /** Registo novo: os cães como bolinhas, um toque põe/tira o cão (pedido da Ana, 18/12: "mais fast e clean") */
   escolher?: { todos: Cao[]; escolhidos: string[]; aoMudar: (ids: string[]) => void }
+  /** Planear (21/12): o dia escolhe-se aqui mesmo, Hoje · Amanhã · Outro dia */
+  planear?: { aoEscolher: (d: string) => void; fitness?: boolean }
 }) {
   return (
     <div className="resumo-registo">
@@ -42,8 +45,9 @@ export function ResumoRegisto({ caes, data, hoje, extra, aoMudar, escolher }: {
         }) : caes.map((c, i) => (
           <span key={c.id}>{i > 0 && (i === caes.length - 1 ? ' e ' : ', ')}<strong style={{ color: c.cor_calendario }}>{c.nome}</strong></span>
         ))}
-        {(escolher || caes.length > 0) && <span className="resumo-dia">{escolher ? '' : ' · '}{textoDia(data, hoje)}{extra ? ` · ${extra}` : ''}</span>}
+        {!planear && (escolher || caes.length > 0) && <span className="resumo-dia">{escolher ? '' : ' · '}{textoDia(data, hoje)}{extra ? ` · ${extra}` : ''}</span>}
       </span>
+      {planear && <DiasRapidos atual={data} hoje={hoje} aoEscolher={planear.aoEscolher} fitness={planear.fitness} outro />}
       {aoMudar && <button type="button" className="link resumo-mudar" onClick={aoMudar}>✏️ mudar</button>}
     </div>
   )

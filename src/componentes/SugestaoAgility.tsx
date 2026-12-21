@@ -61,3 +61,8 @@ export function SugestaoAgility({ caes, competencias, dia, aoUsar, titulo = true
     </div>
   )
 }
+
+/** Botão pequeno "💡 Sugestão para este dia": a sugestão só aparece quando se pede (pedido da Ana, 21/12). */
+export function BotaoSugestao({ aoTocar, fitness = false }: { aoTocar: () => void; fitness?: boolean }) {
+  return <button type="button" className={`botao-sugestao ${fitness ? 'fitness' : ''}`} onClick={aoTocar}>💡 Sugestão para este dia</button>
+}

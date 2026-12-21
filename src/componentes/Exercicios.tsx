@@ -39,7 +39,10 @@ type Props = {
 
 /** "Exercício N": escolhe-se um passo de cada vez (Técnica → Salto → Direcionais). */
 export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mudarNota, estrelas, estrelasCaes, extra, temExtra }: Props) {
-  const nomes = ex.caminho.map((id) => competencias.find((c) => c.id === id)?.nome ?? '?')
+  // "Técnica" não aparece (21/12): os obstáculos estão logo à vista; nos dados continua Técnica › Salto › …
+  const tecnica = competencias.find((c) => !c.pai_id && c.nome === 'Técnica' && c.ativa)
+  const visiveis = ex.caminho.map((id, i) => ({ id, i })).filter((x) => !(tecnica && x.id === tecnica.id && ex.caminho.length > 1))
+  const nomes = visiveis.map((x) => competencias.find((c) => c.id === x.id)?.nome ?? '?')
   const atual = ex.caminho.length ? ex.caminho[ex.caminho.length - 1] : null
   const compAtual = competencias.find((c) => c.id === atual)
 
@@ -59,8 +62,8 @@ export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mu
   }
 
   const opcoes = filhosAtivos(competencias, atual, ex.caminho)
-  function escolher(c: Competencia) {
-    const caminhoNovo = [...ex.caminho, c.id]
+  function escolher(c: Competencia, antes: string[] = []) {
+    const caminhoNovo = [...ex.caminho, ...antes, c.id]
     const temMais = filhosAtivos(competencias, c.id).length > 0 || c.com_texto || Boolean(temExtra?.(c.id))
     aoMudar({ ...ex, caminho: caminhoNovo, aberto: temMais })
   }
@@ -73,13 +76,25 @@ export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mu
       </div>
       {ex.caminho.length > 0 && (
         <div className="migalhas" aria-label="Escolhido até agora">
-          {nomes.map((nome, i) => (
-            <button type="button" key={ex.caminho[i]} className="migalha" title="Voltar a este passo"
-              onClick={() => aoMudar({ ...ex, caminho: ex.caminho.slice(0, i), aberto: true })}>{nome} <span aria-hidden="true">✕</span></button>
+          {visiveis.map((x, k) => (
+            <button type="button" key={x.id} className="migalha" title="Voltar a este passo"
+              onClick={() => aoMudar({ ...ex, caminho: ex.caminho.slice(0, tecnica && ex.caminho[x.i - 1] === tecnica.id && x.i === 1 ? 0 : x.i), aberto: true })}>{nomes[k]} <span aria-hidden="true">✕</span></button>
           ))}
         </div>
       )}
-      {opcoes.length > 0 && (
+      {!atual && tecnica && (
+        <>
+          <span className="sub-titulo">Obstáculos</span>
+          <div className="chips">
+            {filhosAtivos(competencias, tecnica.id).map((c) => <button type="button" key={c.id} className="chip" onClick={() => escolher(c, [tecnica.id])}>{c.nome}</button>)}
+          </div>
+          <span className="sub-titulo">Sequências</span>
+          <div className="chips">
+            {opcoes.filter((c) => c.id !== tecnica.id).map((c) => <button type="button" key={c.id} className="chip" onClick={() => escolher(c)}>{c.nome}</button>)}
+          </div>
+        </>
+      )}
+      {opcoes.length > 0 && !(!atual && tecnica) && (
         <>
           <span className="sub-titulo">{atual ? `${compAtual?.nome}: qual?` : 'O que foi?'}</span>
           <div className="chips">

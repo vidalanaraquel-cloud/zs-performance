@@ -116,7 +116,7 @@ export default function GridsTreinoForm() {
       {params.has('ajustar') && id && <AvisoAjustar nome={cao?.nome} />}
       <div className="formulario">
         <section className="cartao formulario">
-          <fieldset><legend>{!id && caes.length > 1 ? 'Cão (pode escolher os dois)' : 'Cão'}</legend>
+          <fieldset><legend>{caes.length > 1 && !id ? 'Cães' : 'Cão'}</legend>
             <div className="chips">
               {caes.map((c) => (
                 <button key={c.id} type="button" aria-pressed={caoIds.includes(c.id)} className={`chip chip-grande chip-cao ${caoIds.includes(c.id) ? 'ativo' : ''}`} style={estiloCao(c, caoIds.includes(c.id))} onClick={() => alternarCao(c.id)}>{nomeBolinha(c, caoIds.includes(c.id))}</button>
@@ -182,9 +182,12 @@ export default function GridsTreinoForm() {
         </section>
 
         <Erro mensagem={erro} />
-        <div className="acoes">
-          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={aoGuardar}>{futuro ? 'Guardar plano' : 'Guardar'}</button>
+        {/* Igual ao Agility e Fitness (21/12): Guardar grande preso em baixo, o resto no fim */}
+        <div className="acoes barra-acoes">
+          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={aoGuardar}>Guardar</button>
           {planoDeHoje && <button type="button" className="botao botao-secundario" onClick={() => setJaFiz(true)}>✓ Já fiz este treino</button>}
+        </div>
+        <div className="acoes acoes-fim">
           {original?.estado === 'planeado' && data <= hoje && <button type="button" className="botao botao-secundario" disabled={aGuardar} onClick={() => guardar('cancelado')}>Não fiz</button>}
           {id && <button type="button" className="botao botao-perigo" onClick={apagar}><IcLixo tamanho={16} /> Apagar</button>}
         </div>
