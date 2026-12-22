@@ -99,7 +99,7 @@ export default function GridsTreinoForm() {
     if (error) return setErro(traduzirErro(error))
     const ajustar = resposta?.ajustar && (novos as { id: string; cao_id: string }[] | null)?.find((n) => n.cao_id === resposta.ajustar)
     if (ajustar) return navegar(`/agility/grids/treino/${ajustar.id}?ajustar=1`, { replace: true })
-    navegar('/agility/grids', { replace: true })
+    navegar(params.get('de') === 'ateam' ? '/' : '/agility/grids', { replace: true })
   }
 
   async function apagar() {

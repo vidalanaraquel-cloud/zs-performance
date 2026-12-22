@@ -14,7 +14,7 @@ type Grupo = { chave: string; cao: Cao; provas: Competicao[]; ultima: string; ja
 /**
  * No dia a seguir a uma prova (ou ao último dia de um fim de semana de provas), pergunta se o cão descansa hoje.
  * Pode escolher mais dias (hoje + amanhã…). "Sim" cria os dias de Descanso no Agility; "Não" esconde o aviso.
- * Em ambos fica guardado na prova. Só aparece nesse dia: depois disso, a pergunta "Ontem foi descanso?" trata do resto.
+ * Em ambos fica guardado na prova. Só aparece nesse dia: depois disso, a pergunta "O que fizeram os Zs?" trata do resto.
  */
 export function AvisoDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => void }) {
   const hoje = hojeISO()

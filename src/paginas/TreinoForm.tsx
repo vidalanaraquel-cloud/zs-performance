@@ -335,7 +335,7 @@ export default function TreinoForm() {
         await apagarFotoSeLivre(a.caminho)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/agility/treino/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : paraCaes.length > 1 ? `/calendario?d=${t.data}` : `/calendario?cao=${paraCaes[0]}&d=${t.data}`)
+      navegar(params.get('de') === 'ateam' || rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : paraCaes.length > 1 ? `/calendario?d=${t.data}` : `/calendario?cao=${paraCaes[0]}&d=${t.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
