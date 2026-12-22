@@ -34,6 +34,8 @@ export default function Evolucao() {
   const [ano, setAno] = useState(() => Number(hojeISO().slice(0, 4)))
   // "Escolher mês": por defeito o mês passado
   const [mesEscolhido, setMesEscolhido] = useState(() => somarDias(`${hojeISO().slice(0, 7)}-01`, -1).slice(0, 7))
+  // Resumo: "…" abre as linhas menos usadas
+  const [verMais, setVerMais] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const hoje = hojeISO()
 
@@ -63,23 +65,22 @@ export default function Evolucao() {
   const primeiroAno = Math.min(anoHoje, ...[...treinos, ...sessoes, ...grids].map((x) => Number(x.data.slice(0, 4))))
   const anos = Array.from({ length: anoHoje - primeiroAno + 1 }, (_, i) => primeiroAno + i)
 
-  // Dias de treino (esforço) de cada cão: só Agility e provas (Fitness e Grids não carregam o cão). Os outros dias são descanso.
+  // Dias de treino (esforço) de cada cão: só Agility e provas (Fitness e Grids não carregam o cão).
   const esforco: DiaEsforco[] = [
     ...treinos.filter((t) => t.estado === 'realizado' && t.categoria === 'treino'),
     ...provas.filter((p) => (p.estado === 'inscrita' || p.estado === 'realizada') && p.data <= hoje),
   ].map((x) => ({ cao_id: x.cao_id, data: x.data }))
+  // Fitness e Grids feitos: não são esforço, mas também não são dia de descanso
+  const preparacao: DiaEsforco[] = [...sessoes.filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso'), ...grids.filter((g) => g.estado === 'realizado')]
   const primeiroRegisto = (caoId: string) => [...treinos, ...sessoes, ...grids].filter((x) => x.cao_id === caoId).map((x) => x.data).sort()[0]
   const noIntervalo = <T extends { data: string }>(l: T[]) => l.filter((x) => x.data >= intervalo.inicio && x.data <= intervalo.fim)
 
   // Porque não se treinou: treinos cancelados e descansos forçados com motivo de um toque
-  const diasEsforco = new Set(esforco.map((x) => `${x.cao_id}|${x.data}`))
   const comMotivo = [
     ...treinos.filter((t) => t.motivo_tipo && (t.estado === 'cancelado' || t.categoria === 'descanso')),
     ...sessoes.filter((x) => x.motivo_tipo && x.estado === 'cancelado'),
     ...grids.filter((g) => g.motivo_tipo && g.estado === 'cancelado'),
   ].map((x) => ({ cao_id: x.cao_id, data: x.data, motivo: x.motivo_tipo as string }))
-  /** Dias de descanso forçado: dias sem treino em que algo foi cancelado ou o descanso foi marcado como forçado. */
-  const forcadosDe = (caoId: string, inicio: string) => new Set(noIntervalo(comMotivo.filter((x) => x.cao_id === caoId && x.data >= inicio && !diasEsforco.has(`${x.cao_id}|${x.data}`))).map((x) => x.data)).size
 
   // ---------- 2. Resumo (por cão) ----------
   const resumoDe = (cao: Cao) => {
@@ -88,25 +89,31 @@ export default function Evolucao() {
     const trilhos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'trilho')
     const km = trilhos.reduce((s, t) => s + Number(t.km ?? 0), 0)
     const comEstrelas = feitos.filter((t) => t.estrelas)
-    const desc = resumoDescanso(esforco, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
+    const desc = resumoDescanso(esforco, preparacao, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
     return {
       agility: feitos.length,
       grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
       fitness: noIntervalo(sessoes.filter((x) => x.cao_id === cao.id)).filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso').length,
-      descansos: desc ? `${desc.poucos ? '⚠️ ' : ''}${desc.descanso}` : '–',
-      forcados: primeiroRegisto(cao.id) ? forcadosDe(cao.id, primeiroRegisto(cao.id)) : '–',
+      descansos: desc ? String(desc.descanso) : '–',
+      semAgility: desc ? String(desc.semAgility) : '–',
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
       media: comEstrelas.length ? virgula(comEstrelas.reduce((x, t) => x + (t.estrelas ?? 0), 0) / comEstrelas.length) : '–',
     }
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
-  const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
+  const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, preparacao, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
   const refDescanso = descansos.find((x) => x.d)?.d
   // Percentagem de cada motivo (um motivo no mesmo dia para os dois cães conta uma vez)
   const idsCaes = new Set(caes.map((c) => c.id))
   const ocorrencias = [...new Set(noIntervalo(comMotivo.filter((x) => idsCaes.has(x.cao_id))).map((x) => `${x.data}|${x.motivo}`))].map((k) => k.split('|')[1])
   const motivosPct = MOTIVOS.map((m) => ({ m, n: ocorrencias.filter((x) => x === m.id).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)
-  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['forcados', '…dos quais forçados'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média']]
+  // À vista só as 4 linhas que a Ana escolheu (22/12); as outras abrem no "…"
+  type LinhaResumo = [keyof ReturnType<typeof resumoDe>, string]
+  const LINHAS_VISTA: LinhaResumo[] = [['agility', 'Treinos de Agility'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['trilhos', 'Trilhos']]
+  const LINHAS_MAIS: LinhaResumo[] = [['media', 'Estrelas em média'], ['semAgility', 'Dias sem Agility'], ['grids', 'Treinos de Grids']]
+  const comValor = ([k]: LinhaResumo) => k === 'agility' || resumos.some(({ r }) => r[k] !== 0 && r[k] !== '–')
+  const linhasMais = LINHAS_MAIS.filter(comValor)
+  const linhasResumo = [...LINHAS_VISTA.filter(comValor), ...(verMais ? linhasMais : [])]
 
   // ---------- 4. Melhor e pior (estrelas por técnica, na época, por cão) ----------
   const melhorPiorDe = (cao: Cao) => {
@@ -156,13 +163,13 @@ export default function Evolucao() {
         <p className="detalhe">{periodo === 'outro-mes' || periodo === 'mes' ? `${intervalo.nome[0].toUpperCase()}${intervalo.nome.slice(1)} · ` : ''}De {formatarData(intervalo.inicio)} a {formatarData(intervalo.fim)}</p>
         {caes.length === 1 ? (
           <div className="numeros">
-            {LINHAS_RESUMO.filter(([k]) => k === 'agility' || (resumos[0].r[k] !== 0 && resumos[0].r[k] !== '–')).map(([k, t]) => <Numero key={k} valor={resumos[0].r[k]} texto={t} />)}
+            {linhasResumo.map(([k, t]) => <Numero key={k} valor={resumos[0].r[k]} texto={t} />)}
           </div>
         ) : (
           <table className="tabela-caes">
             <thead><tr><th />{resumos.map(({ c }) => <th key={c.id} style={{ color: c.cor_calendario }}>{c.nome}</th>)}</tr></thead>
             <tbody>
-              {LINHAS_RESUMO.filter(([k]) => k === 'agility' || resumos.some(({ r }) => r[k] !== 0 && r[k] !== '–')).map(([k, t]) => (
+              {linhasResumo.map(([k, t]) => (
                 <tr key={k}><td>{t}</td>{resumos.map(({ c, r }) => <td key={c.id} className="valor-resumo">{k === 'trilhos' && String(r[k]).includes(' · ')
                   ? <><strong>{String(r[k]).split(' · ')[0]}</strong><span className="fisio-min"> · {String(r[k]).split(' · ')[1]}</span></>
                   : <strong>{r[k]}</strong>}</td>)}</tr>
@@ -170,11 +177,14 @@ export default function Evolucao() {
             </tbody>
           </table>
         )}
-        {refDescanso && (
+        {verMais && refDescanso && <p className="detalhe resumo-recomendado">😴 Recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')} sem Agility</strong> em {refDescanso.total}.</p>}
+        {linhasMais.length > 0 && (
+          <button type="button" className="resumo-mais" aria-expanded={verMais} aria-label={verMais ? 'Ver menos' : 'Ver mais'} onClick={() => setVerMais(!verMais)}>{verMais ? 'Ver menos' : '…'}</button>
+        )}
+        {descansos.some((x) => x.d?.poucos) && (
           <div className="descanso-resumo">
-            <p className="detalhe">😴 Descanso recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')}</strong> em {refDescanso.total}.</p>
             {descansos.filter((x) => x.d?.poucos).map(({ c, d }) => (
-              <p key={c.id} className="aviso-pouco-descanso">⚠️ <strong>{c.nome}</strong> descansou só {d!.descanso} {plural(d!.descanso, 'dia', 'dias')} em {d!.total} (recomendado {d!.recomendado}). Precisa de mais descanso.</p>
+              <p key={c.id} className="aviso-pouco-descanso">⚠️ <strong>{c.nome}</strong> teve só {d!.semAgility} {plural(d!.semAgility, 'dia', 'dias')} sem Agility em {d!.total} (recomendado {d!.recomendado}). Precisa de mais descanso.</p>
             ))}
           </div>
         )}

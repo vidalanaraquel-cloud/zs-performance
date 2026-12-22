@@ -263,13 +263,14 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
   // ---- Evolução: números de cada cão lado a lado
   function desenharResumo() {
     titulo('resumo', 'Evolução')
+    const preparacao = [...d.sessoes.filter((x) => x.categoria !== 'descanso'), ...d.grids].filter((x) => x.estado === 'realizado')
     const col = d.caes.map((c) => {
       const t = d.treinos.filter((x) => x.cao_id === c.id && x.estado === 'realizado')
       const feitos = t.filter((x) => x.categoria === 'treino')
       const trilhos = t.filter((x) => x.categoria === 'trilho')
       const km = trilhos.reduce((s, x) => s + Number(x.km ?? 0), 0)
       const comE = feitos.filter((x) => x.estrelas)
-      const desc = resumoDescanso(d.esforco, c.id, d.periodo.inicio, d.periodo.fim, d.hoje, d.primeiro[c.id])
+      const desc = resumoDescanso(d.esforco, preparacao, c.id, d.periodo.inicio, d.periodo.fim, d.hoje, d.primeiro[c.id])
       const ps = d.provas.filter((p) => p.cao_id === c.id && p.estado === 'realizada')
       const contas = contarProvas(ps)
       const pts = contarPontos(ps, d.regras)
@@ -279,14 +280,15 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
         valores: [
           feitos.length, d.grids.filter((x) => x.cao_id === c.id && x.estado === 'realizado').length,
           d.sessoes.filter((x) => x.cao_id === c.id && x.estado === 'realizado' && x.categoria !== 'descanso').length,
-          desc ? `${desc.descanso} de ${desc.total} (rec. ${desc.recomendado})` : '-',
+          desc ? `${desc.descanso} de ${desc.total}` : '-',
+          desc ? `${desc.semAgility} de ${desc.total} (rec. ${desc.recomendado})` : '-',
           `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
           comE.length ? virgula(comE.reduce((s, x) => s + (x.estrelas ?? 0), 0) / comE.length) : '-',
           ps.length, contas.mangas, contas.zerados, contas.excelentes, contas.eliminados, pontosTxt,
         ],
       }
     })
-    const nomes = ['Treinos de Agility', 'Treinos de Grids', 'Treinos de Fitness', 'Dias de descanso', 'Trilhos', 'Estrelas em média (Agility)', 'Provas', 'Mangas', 'Excelentes Zerados', 'Excelentes', 'Eliminados', 'Pontos (PA / PE / PV)']
+    const nomes = ['Treinos de Agility', 'Treinos de Grids', 'Treinos de Fitness', 'Dias de descanso', 'Dias sem Agility', 'Trilhos', 'Estrelas em média (Agility)', 'Provas', 'Mangas', 'Excelentes Zerados', 'Excelentes', 'Eliminados', 'Pontos (PA / PE / PV)']
     autoTable(doc, {
       startY: y + 1,
       head: [['', ...col.map((x) => limpo(x.c.nome))]],
