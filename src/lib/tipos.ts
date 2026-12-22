@@ -242,7 +242,9 @@ export type ExercicioFitness = {
 }
 
 /** Uma escolha de um exercício: chave "frente", "tras" ou "todas". */
-export type EscolhaFitness = { chave: string; rotulo: string; opcoes: string[]; /** Pode escolher várias (guardadas como "A + B"). */ multipla?: boolean }
+export type EscolhaFitness = { chave: string; rotulo: string; opcoes: string[]; /** Pode escolher várias (guardadas como "A + B"). */ multipla?: boolean
+  /** Opções que dependem de outra escolha, ex.: { "Subir 4 in": { chave: "prancha", so: ["Ponte"] } }. */
+  condicoes?: Record<string, { chave: string; /** Só aparece com estes valores. */ so?: string[]; /** Não aparece com estes valores. */ exceto?: string[] }> }
 /** O que foi escolhido em cada escolha: { frente: "Inclinada" }. */
 export type Superficies = Record<string, string>
 

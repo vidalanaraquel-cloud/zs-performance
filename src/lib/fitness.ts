@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useCache } from './cache'
-import type { ExercicioFitness, ModeloFitness, Plataforma, ProgramaFitness, SessaoFitness, Superficies } from './tipos'
+import type { EscolhaFitness, ExercicioFitness, ModeloFitness, Plataforma, ProgramaFitness, SessaoFitness, Superficies } from './tipos'
 
 /** Colunas de uma sessão de fitness com os seus exercícios. */
 export const SELECAO_FITNESS = '*, sessao_fitness_linhas(id, exercicio_id, nome, aquecimento, ordem, repeticoes, plataforma_ids, superficies)'
@@ -118,6 +118,40 @@ export function partesNome(nome: string): { antes: string | null; acao: string }
  */
 export const PREFIXO_REPS = 'reps:'
 export const chaveReps = (escolha: string, opcao: string) => `${PREFIXO_REPS}${escolha}:${opcao}`
+
+/** As opções de uma escolha que fazem sentido com o resto do que está escolhido (ex.: na Ponte não há Senta). */
+export function opcoesVisiveis(x: EscolhaFitness, sup?: Superficies | null): string[] {
+  return x.opcoes.filter((o) => {
+    const c = x.condicoes?.[o]
+    if (!c) return true
+    const v = sup?.[c.chave] ?? ''
+    return (!c.so || c.so.includes(v)) && !c.exceto?.includes(v)
+  })
+}
+
+/** Tira das escolhas as opções que deixaram de fazer sentido (e as repetições por opção que já não contam). */
+export function limparEscolhas(e: ExercicioFitness | undefined, sup: Superficies): { superficies: Superficies; mudou: boolean } {
+  const nova = { ...sup }
+  let mudou = false
+  for (const x of e?.escolhas ?? []) {
+    if (!x.condicoes || !nova[x.chave]) continue
+    const antes = nova[x.chave].split(' + ')
+    const visiveis = opcoesVisiveis(x, nova)
+    // Só saem as opções com condição; o que já não existe na ficha fica como estava
+    const ficam = antes.filter((o) => !x.condicoes![o] || visiveis.includes(o))
+    if (ficam.length === antes.length) continue
+    mudou = true
+    if (ficam.length) nova[x.chave] = ficam.join(' + '); else delete nova[x.chave]
+    for (const o of antes) if (ficam.length < 2 || !ficam.includes(o)) delete nova[chaveReps(x.chave, o)]
+  }
+  return { superficies: nova, mudou }
+}
+
+/** Escolhas com uma só opção já vêm preenchidas (ex.: Flexões, patas de trás sempre na inclinada). */
+export function escolhasFixas(e: ExercicioFitness): Superficies | null {
+  const r = Object.fromEntries((e.escolhas ?? []).filter((x) => x.opcoes.length === 1).map((x) => [x.chave, x.opcoes[0]]))
+  return Object.keys(r).length ? r : null
+}
 
 /** As opções escolhidas numa escolha de várias, quando são 2 ou mais (cada uma leva as suas repetições). */
 export function opcoesComReps(e: ExercicioFitness | undefined, sup?: Superficies | null): { chave: string; opcoes: string[] } | null {

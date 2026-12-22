@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { hojeISO, somarDias } from './datas'
 import { diasEntre, ZONAS, zonasDe } from './evolucao'
 import type { ExercicioFitness, ModeloFitness, Superficies } from './tipos'
-import { grupoDe, nomeExercicioCurto } from './fitness'
+import { grupoDe, nomeExercicioCurto, opcoesVisiveis } from './fitness'
 
 /**
  * "Há mais tempo sem treinar" no Fitness: para cada cão, há quantos dias trabalhou
@@ -210,8 +210,9 @@ export function sugerirSuperficies(e: ExercicioFitness, historico: Superficies[]
     }
     // Empate (ex.: nunca usadas): "Chão" fica para o fim, para o exercício ter mesmo plataforma
     const chao = (o: string) => (SEM_PREPARAR.includes(o) ? 1 : 0)
-    const ordem = [...x.opcoes].sort((a, b) => ultima(b) - ultima(a) || chao(a) - chao(b))
-    r[x.chave] = x.multipla ? x.opcoes.filter((o) => ordem.slice(0, 2).includes(o)).join(' + ') : ordem[0]
+    const opcoes = opcoesVisiveis(x, r)
+    const ordem = [...opcoes].sort((a, b) => ultima(b) - ultima(a) || chao(a) - chao(b))
+    r[x.chave] = x.multipla ? opcoes.filter((o) => ordem.slice(0, 2).includes(o)).join(' + ') : ordem[0]
   }
   return Object.keys(r).length ? r : null
 }
@@ -240,7 +241,7 @@ export function montarTreino(a: AtrasoCao, exercicios: ExercicioFitness[], hoje:
 
 /** Nomes do material para a lista "Para preparar". */
 const MATERIAL: Record<string, string> = {
-  'Fixa': 'Plataforma fixa', 'Instável': 'Instável (4 bolas)', 'Almofada': 'Almofada', 'Redonda': 'Redonda (40 cm)',
+  'Fixa': 'Plataforma fixa', 'Instável': 'Instável (4 bolas)', 'Almofada': 'Almofada', 'Redonda instável': 'Redonda instável (40 cm)',
   'Inclinada': 'Plataforma inclinada', 'Cubo': 'Cubo', 'Alta': 'Cubo', 'Com varas': 'Varas',
   'Ponte': 'Ponte (tábua estreita + 2 apoios)',
 }
