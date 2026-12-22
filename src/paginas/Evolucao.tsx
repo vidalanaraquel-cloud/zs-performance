@@ -63,11 +63,13 @@ export default function Evolucao() {
   const primeiroAno = Math.min(anoHoje, ...[...treinos, ...sessoes, ...grids].map((x) => Number(x.data.slice(0, 4))))
   const anos = Array.from({ length: anoHoje - primeiroAno + 1 }, (_, i) => primeiroAno + i)
 
-  // Dias de treino (esforço) de cada cão: só Agility e provas (Fitness e Grids não carregam o cão). Os outros dias são descanso.
+  // Dias de treino (esforço) de cada cão: só Agility e provas (Fitness e Grids não carregam o cão).
   const esforco: DiaEsforco[] = [
     ...treinos.filter((t) => t.estado === 'realizado' && t.categoria === 'treino'),
     ...provas.filter((p) => (p.estado === 'inscrita' || p.estado === 'realizada') && p.data <= hoje),
   ].map((x) => ({ cao_id: x.cao_id, data: x.data }))
+  // Fitness e Grids feitos: não são esforço, mas também não são dia de descanso
+  const preparacao: DiaEsforco[] = [...sessoes.filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso'), ...grids.filter((g) => g.estado === 'realizado')]
   const primeiroRegisto = (caoId: string) => [...treinos, ...sessoes, ...grids].filter((x) => x.cao_id === caoId).map((x) => x.data).sort()[0]
   const noIntervalo = <T extends { data: string }>(l: T[]) => l.filter((x) => x.data >= intervalo.inicio && x.data <= intervalo.fim)
 
@@ -85,18 +87,18 @@ export default function Evolucao() {
     const trilhos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'trilho')
     const km = trilhos.reduce((s, t) => s + Number(t.km ?? 0), 0)
     const comEstrelas = feitos.filter((t) => t.estrelas)
-    const desc = resumoDescanso(esforco, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
+    const desc = resumoDescanso(esforco, preparacao, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
     return {
       agility: feitos.length,
       grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
       fitness: noIntervalo(sessoes.filter((x) => x.cao_id === cao.id)).filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso').length,
-      descansos: desc ? `${desc.poucos ? '⚠️ ' : ''}${desc.descanso}` : '–',
+      descansos: desc ? String(desc.descanso) : '–',
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
       media: comEstrelas.length ? virgula(comEstrelas.reduce((x, t) => x + (t.estrelas ?? 0), 0) / comEstrelas.length) : '–',
     }
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
-  const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
+  const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, preparacao, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
   const refDescanso = descansos.find((x) => x.d)?.d
   // Percentagem de cada motivo (um motivo no mesmo dia para os dois cães conta uma vez)
   const idsCaes = new Set(caes.map((c) => c.id))
@@ -168,9 +170,9 @@ export default function Evolucao() {
         )}
         {refDescanso && (
           <div className="descanso-resumo">
-            <p className="detalhe">😴 Descanso recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')}</strong> em {refDescanso.total}.</p>
+            <p className="detalhe">😴 Recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')} sem Agility</strong> em {refDescanso.total}.</p>
             {descansos.filter((x) => x.d?.poucos).map(({ c, d }) => (
-              <p key={c.id} className="aviso-pouco-descanso">⚠️ <strong>{c.nome}</strong> descansou só {d!.descanso} {plural(d!.descanso, 'dia', 'dias')} em {d!.total} (recomendado {d!.recomendado}). Precisa de mais descanso.</p>
+              <p key={c.id} className="aviso-pouco-descanso">⚠️ <strong>{c.nome}</strong> teve só {d!.semAgility} {plural(d!.semAgility, 'dia', 'dias')} sem Agility em {d!.total} (recomendado {d!.recomendado}). Precisa de mais descanso.</p>
             ))}
           </div>
         )}

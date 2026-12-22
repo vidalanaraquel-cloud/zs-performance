@@ -6,7 +6,7 @@ import { diasEntre } from './evolucao'
 // Regras do descanso. Os números estão TODOS aqui, para ser fácil mudar.
 // ---------------------------------------------------------------------------
 
-/** Dias de descanso recomendados em cada 30 dias (cerca de 2 por semana). */
+/** Dias sem Agility recomendados em cada 30 dias (cerca de 2 por semana). */
 export const DESCANSO_POR_30_DIAS = 8
 /** Ao fim de quantos dias seguidos de treino aparece o aviso "precisa de descansar". */
 export const DIAS_SEGUIDOS_AVISO = 3
@@ -16,12 +16,15 @@ export const DIAS_SEGUIDOS_AVISO = 3
  *  - treino de Agility feito (os Trilhos não contam: são passeio)
  *  - dia de prova (inscrita ou feita)
  * Fitness e Grids NÃO contam: são preparação física, não carregam o cão.
- * Todos os outros dias são dias de descanso, mesmo que não se tenha registado "Descanso".
+ * Todos os outros são "dias sem Agility": é com eles que se compara o recomendado (8 em cada 30).
+ *
+ * "Dia de descanso" (pedido da Ana, 22/12) é mais estreito: um dia sem Agility, sem provas, sem Fitness
+ * e sem Grids. Só trilho conta como descanso, mesmo que não se tenha registado "Descanso".
  */
 
 export type DiaEsforco = { cao_id: string; data: string }
 
-/** Descansos recomendados para um período com este número de dias. */
+/** Dias sem Agility recomendados para um período com este número de dias. */
 export const descansoRecomendado = (dias: number) => Math.round((dias * DESCANSO_POR_30_DIAS) / 30)
 
 /** Os dias de treino (esforço) de cada cão entre duas datas, sem repetir. */
@@ -60,15 +63,17 @@ export function diasSeguidos(dias: Set<string>, hoje: string): { n: number; incl
 /**
  * Resumo do descanso de um cão num período (só conta até hoje, e só a partir do
  * primeiro registo do cão na app, para não contar como descanso os dias antes de usar a app).
+ * `preparacao`: dias com Fitness ou Grids feitos. Contam como dias sem Agility, mas não como descanso.
  */
-export function resumoDescanso(esforco: DiaEsforco[], caoId: string, de: string, fim: string, hoje: string, primeiroRegisto?: string) {
+export function resumoDescanso(esforco: DiaEsforco[], preparacao: DiaEsforco[], caoId: string, de: string, fim: string, hoje: string, primeiroRegisto?: string) {
   if (!primeiroRegisto) return null
   const inicio = primeiroRegisto > de ? primeiroRegisto : de
   const ate = fim < hoje ? fim : hoje
   if (ate < inicio) return null
   const total = diasEntre(inicio, ate) + 1
-  const treinou = new Set(esforco.filter((x) => x.cao_id === caoId && x.data >= inicio && x.data <= ate).map((x) => x.data)).size
-  const descanso = total - treinou
+  const diasCom = (l: DiaEsforco[]) => new Set(l.filter((x) => x.cao_id === caoId && x.data >= inicio && x.data <= ate).map((x) => x.data)).size
+  const semAgility = total - diasCom(esforco)
+  const descanso = total - diasCom([...esforco, ...preparacao])
   const recomendado = descansoRecomendado(total)
-  return { total, descanso, recomendado, poucos: descanso < recomendado }
+  return { total, descanso, semAgility, recomendado, poucos: semAgility < recomendado }
 }
