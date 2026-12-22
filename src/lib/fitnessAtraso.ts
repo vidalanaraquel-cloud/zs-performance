@@ -33,6 +33,9 @@ export const emAtraso = (z: ZonaAtraso) => z.dias === null || z.dias > (LIMITE_Z
 /** Quantos dias passou do limite (para ordenar: a mais atrasada primeiro). */
 const excesso = (z: ZonaAtraso) => (z.dias === null ? Infinity : z.dias - (LIMITE_ZONA[z.nome] ?? 7))
 
+/** Quantas linhas de "Precisa de treinar" ficam à vista, no Fitness e no Agility; as outras abrem em "Ver mais" (pedido da Ana, 22/12). */
+export const ATRASOS_A_VISTA = 2
+
 export type ZonaAtraso = { nome: string; dias: number | null }
 export type AtrasoCao = {
   /** Partes do corpo, da que está há mais tempo sem treinar para a mais recente (nunca = primeiro). */

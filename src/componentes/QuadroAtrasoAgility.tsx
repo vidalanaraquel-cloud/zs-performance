@@ -1,12 +1,9 @@
 import { useState } from 'react'
 import type { GrupoAtraso } from '../lib/agilityAtraso'
-import { textoDias } from '../lib/fitnessAtraso'
+import { ATRASOS_A_VISTA as VISIVEIS, textoDias } from '../lib/fitnessAtraso'
 import { nomeFoco, textoOrigem, type FocoTreino } from '../lib/foco'
 import { dataCurta } from '../lib/datas'
 import type { Competencia } from '../lib/tipos'
-
-/** Quantos grupos em atraso se veem antes de "Ver mais" (o Agility tem 13 grupos, o Fitness só 5). */
-const VISIVEIS = 4
 
 /**
  * Grupos do Agility de um cão, igual ao quadro do Fitness (pedido da Ana, 22/12): em cima o aviso

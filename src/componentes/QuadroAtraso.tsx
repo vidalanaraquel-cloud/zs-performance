@@ -1,4 +1,5 @@
-import { emAtraso, exerciciosDaZona, LIMITE_ZONA, textoDias, type AtrasoCao } from '../lib/fitnessAtraso'
+import { useState } from 'react'
+import { ATRASOS_A_VISTA, emAtraso, exerciciosDaZona, LIMITE_ZONA, textoDias, type AtrasoCao } from '../lib/fitnessAtraso'
 import { hojeISO } from '../lib/datas'
 import { partesNome } from '../lib/fitness'
 import type { ExercicioFitness } from '../lib/tipos'
@@ -9,6 +10,7 @@ import type { ExercicioFitness } from '../lib/tipos'
  * Por baixo, sempre à vista, há quantos dias treinou as que estão em dia (pedido da Ana, 22/12).
  */
 export function QuadroAtraso({ atraso, exercicios }: { atraso: AtrasoCao | undefined; exercicios: ExercicioFitness[] | null }) {
+  const [tudo, setTudo] = useState(false)
   if (!atraso) return null
   if (!atraso.temFitness) return <aside className="quadro-atraso"><p className="detalhe">Ainda sem Fitness feito: qualquer exercício é bom para começar.</p></aside>
   const atrasadas = atraso.zonas.filter(emAtraso)
@@ -21,7 +23,7 @@ export function QuadroAtraso({ atraso, exercicios }: { atraso: AtrasoCao | undef
         <aside className="quadro-atraso" aria-label="Precisa de treinar">
           <span className="quadro-atraso-titulo">⚠️ Precisa de treinar</span>
           <ul>
-            {atrasadas.map((z) => {
+            {(tudo ? atrasadas : atrasadas.slice(0, ATRASOS_A_VISTA)).map((z) => {
               const sugeridos = exerciciosDaZona(atraso, exercicios ?? [], z.nome, hoje).slice(0, 2)
               return (
                 <li key={z.nome} className="atrasada">
@@ -34,6 +36,7 @@ export function QuadroAtraso({ atraso, exercicios }: { atraso: AtrasoCao | undef
               )
             })}
           </ul>
+          {atrasadas.length > ATRASOS_A_VISTA && <button type="button" className="link quadro-atraso-mais" onClick={() => setTudo(!tudo)}>{tudo ? 'Ver menos' : `Ver mais ${atrasadas.length - ATRASOS_A_VISTA}`}</button>}
         </aside>
       )}
       {emDia.length > 0 && (
