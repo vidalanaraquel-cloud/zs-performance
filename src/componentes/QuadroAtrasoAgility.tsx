@@ -4,10 +4,11 @@ import { ATRASOS_A_VISTA as VISIVEIS, textoDias } from '../lib/fitnessAtraso'
 import { nomeFoco, textoOrigem, type FocoTreino } from '../lib/foco'
 import { dataCurta } from '../lib/datas'
 import type { Competencia } from '../lib/tipos'
+import { LinhaAbre } from './LinhaAbre'
 
 /**
- * Grupos do Agility de um cão, igual ao quadro do Fitness (pedido da Ana, 22/12): em cima o aviso
- * "Precisa de treinar" com 2 sugestões por grupo, por baixo há quantos dias treinou os que estão em dia.
+ * Grupos do Agility de um cão, igual ao quadro do Fitness (pedido da Ana, 22/12): linhas que abrem ao
+ * tocar, "Precisa de treinar" com 2 sugestões por grupo e "Em dia" com há quantos dias treinou os outros.
  */
 export function QuadroAtrasoAgility({ grupos, foco, competencias = [] }: { grupos: GrupoAtraso[] | undefined; foco?: FocoTreino; competencias?: Competencia[] }) {
   const [tudo, setTudo] = useState(false)
@@ -19,23 +20,21 @@ export function QuadroAtrasoAgility({ grupos, foco, competencias = [] }: { grupo
   const semRegisto = grupos.filter((g) => !g.atrasado && !g.bloqueado && g.dias === null)
   const bloqueados = grupos.filter((g) => g.bloqueado)
   return (
-    <>
+    <aside className="quadro-atraso quadro-atraso-agility" aria-label="Há quanto tempo treinou cada grupo">
       {foco && (
         // Escolhido pela Ana depois da prova ou de um treino com treinador: vem antes de tudo
-        <aside className="quadro-atraso quadro-atraso-agility" aria-label="Para treinar mais">
+        <LinhaAbre tipo="foco" titulo="🎯 Para treinar mais">
           <div className="proximo-treino proximo-treino-foco">
-            <strong>🎯 Para treinar mais</strong>
             <ul>
               {foco.competencia_ids.map((id) => <li key={id}><b>{nomeFoco(competencias, id)}</b> <small className="detalhe">({textoOrigem(foco.origens?.[id] ?? foco.origem)})</small></li>)}
               {foco.nota?.trim() && <li>{foco.nota}</li>}
             </ul>
             <span className="detalhe">Até {dataCurta(foco.fim).toLowerCase()}</span>
           </div>
-        </aside>
+        </LinhaAbre>
       )}
       {atrasados.length > 0 && (
-        <aside className="quadro-atraso quadro-atraso-agility" aria-label="Precisa de treinar">
-          <span className="quadro-atraso-titulo">⚠️ Precisa de treinar</span>
+        <LinhaAbre tipo="aviso" titulo={`⚠️ Precisa de treinar: ${atrasados.length}`}>
           <ul>
             {visiveis.map((g) => (
               <li key={g.nome} className="atrasada">
@@ -48,27 +47,24 @@ export function QuadroAtrasoAgility({ grupos, foco, competencias = [] }: { grupo
             ))}
           </ul>
           {atrasados.length > VISIVEIS && <button type="button" className="link quadro-atraso-mais" onClick={() => setTudo(!tudo)}>{tudo ? 'Ver menos' : `Ver mais ${atrasados.length - VISIVEIS}`}</button>}
-        </aside>
+        </LinhaAbre>
       )}
       {emDia.length + semRegisto.length + bloqueados.length > 0 && (
-        <aside className="quadro-atraso quadro-atraso-agility quadro-em-dia" aria-label="Grupos em dia">
+        <LinhaAbre tipo="em-dia" titulo={emDia.length === 0 ? 'Ainda sem registo' : atrasados.length > 0 || semRegisto.length > 0 ? `✓ Em dia: ${emDia.length}` : '✓ Tudo em dia'}>
           {emDia.length > 0 && (
-            <>
-              <span className="quadro-atraso-titulo">{atrasados.length > 0 ? '✓ Em dia' : '✓ Tudo em dia'}</span>
-              <ul>
-                {emDia.map((g) => (
-                  <li key={g.nome}>
-                    <div className="quadro-atraso-linha"><span>{g.nome}</span><span className="quadro-atraso-dias">{textoDias(g.dias)}</span></div>
-                    {g.etapa && <span className="quadro-atraso-etapa">{g.etapa}</span>}
-                  </li>
-                ))}
-              </ul>
-            </>
+            <ul>
+              {emDia.map((g) => (
+                <li key={g.nome}>
+                  <div className="quadro-atraso-linha"><span>{g.nome}</span><span className="quadro-atraso-dias">{textoDias(g.dias)}</span></div>
+                  {g.etapa && <span className="quadro-atraso-etapa">{g.etapa}</span>}
+                </li>
+              ))}
+            </ul>
           )}
           {semRegisto.length > 0 && <span className="quadro-atraso-nota">Ainda sem registo: {semRegisto.map((g) => g.nome).join(', ')}</span>}
           {bloqueados.map((g) => <span key={g.nome} className="quadro-atraso-nota">🔒 {g.nome}: {g.bloqueado}</span>)}
-        </aside>
+        </LinhaAbre>
       )}
-    </>
+    </aside>
   )
 }

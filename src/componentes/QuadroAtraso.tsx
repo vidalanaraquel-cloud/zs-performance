@@ -3,11 +3,12 @@ import { ATRASOS_A_VISTA, emAtraso, exerciciosDaZona, LIMITE_ZONA, textoDias, ty
 import { hojeISO } from '../lib/datas'
 import { partesNome } from '../lib/fitness'
 import type { ExercicioFitness } from '../lib/tipos'
+import { LinhaAbre } from './LinhaAbre'
 
 /**
- * Partes do corpo de um cão no Fitness. Em cima, o aviso "Precisa de treinar" com as que passaram
- * o seu limite de dias e 2 exercícios sugeridos (os feitos há mais tempo que trabalham essa parte).
- * Por baixo, sempre à vista, há quantos dias treinou as que estão em dia (pedido da Ana, 22/12).
+ * Partes do corpo de um cão no Fitness, em duas linhas que abrem ao tocar (pedido da Ana, 22/12):
+ * "Precisa de treinar", com as que passaram o seu limite de dias e 2 exercícios sugeridos (os feitos
+ * há mais tempo que trabalham essa parte), e "Em dia", com há quantos dias treinou cada uma das outras.
  */
 export function QuadroAtraso({ atraso, exercicios }: { atraso: AtrasoCao | undefined; exercicios: ExercicioFitness[] | null }) {
   const [tudo, setTudo] = useState(false)
@@ -18,10 +19,9 @@ export function QuadroAtraso({ atraso, exercicios }: { atraso: AtrasoCao | undef
   const emDia = atraso.zonas.filter((z) => !emAtraso(z)).sort((a, b) => (b.dias ?? 0) - (a.dias ?? 0))
   const hoje = hojeISO()
   return (
-    <>
+    <aside className="quadro-atraso" aria-label="Há quanto tempo treinou cada parte">
       {atrasadas.length > 0 && (
-        <aside className="quadro-atraso" aria-label="Precisa de treinar">
-          <span className="quadro-atraso-titulo">⚠️ Precisa de treinar</span>
+        <LinhaAbre tipo="aviso" titulo={`⚠️ Precisa de treinar: ${atrasadas.length}`}>
           <ul>
             {(tudo ? atrasadas : atrasadas.slice(0, ATRASOS_A_VISTA)).map((z) => {
               const sugeridos = exerciciosDaZona(atraso, exercicios ?? [], z.nome, hoje).slice(0, 2)
@@ -37,11 +37,10 @@ export function QuadroAtraso({ atraso, exercicios }: { atraso: AtrasoCao | undef
             })}
           </ul>
           {atrasadas.length > ATRASOS_A_VISTA && <button type="button" className="link quadro-atraso-mais" onClick={() => setTudo(!tudo)}>{tudo ? 'Ver menos' : `Ver mais ${atrasadas.length - ATRASOS_A_VISTA}`}</button>}
-        </aside>
+        </LinhaAbre>
       )}
       {emDia.length > 0 && (
-        <aside className="quadro-atraso quadro-em-dia" aria-label="Partes em dia">
-          <span className="quadro-atraso-titulo">{atrasadas.length > 0 ? '✓ Em dia' : '✓ Tudo em dia'}</span>
+        <LinhaAbre tipo="em-dia" titulo={atrasadas.length > 0 ? `✓ Em dia: ${emDia.length}` : '✓ Tudo em dia'}>
           <ul>
             {emDia.map((z) => (
               <li key={z.nome}>
@@ -49,8 +48,8 @@ export function QuadroAtraso({ atraso, exercicios }: { atraso: AtrasoCao | undef
               </li>
             ))}
           </ul>
-        </aside>
+        </LinhaAbre>
       )}
-    </>
+    </aside>
   )
 }
