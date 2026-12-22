@@ -891,10 +891,22 @@ a.chip { text-decoration: none; }
 .quadro-atraso li { flex-direction: column; gap: 2px; }
 .quadro-atraso-linha { display: flex; justify-content: space-between; gap: 10px; }
 .quadro-atraso-sugeridos { font-size: 13px; font-weight: 400; color: #92400e; }
-/* Partes em dia: lista compacta, sempre à vista no Fitness */
-.quadro-em-dia ul { gap: 0; padding: 3px 12px; border-radius: 10px; background: #f1f5f9; }
-.quadro-em-dia li { padding: 5px 0; border-radius: 0; background: none; }
-.quadro-em-dia li + li { border-top: 1px solid #e2e8f0; }
+/* Linhas do cartão que só abrem ao tocar: "Precisa de treinar" e "Em dia" (Agility e Fitness) */
+.linha-abre { border-radius: 12px; background: #f1f5f9; }
+.linha-abre summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 14px; font-size: 15px; font-weight: 700; color: var(--texto); cursor: pointer; list-style: none; }
+.linha-abre summary::-webkit-details-marker { display: none; }
+.linha-abre summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); opacity: .6; }
+.linha-abre[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.linha-abre-dentro { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 10px; }
+.linha-abre-aviso, .linha-abre-foco { background: #fff1e6; }
+.linha-abre-aviso summary, .linha-abre-foco summary { color: #b45309; }
+.linha-abre-em-dia summary { color: var(--agility-escuro); }
+.linha-abre ul { gap: 0; }
+.linha-abre li, .quadro-atraso .linha-abre li.atrasada { padding: 7px 0; border-radius: 0; background: none; }
+.linha-abre li + li { border-top: 1px solid #e2e8f0; }
+.linha-abre-aviso li + li { border-top-color: #fbd9bd; }
+.linha-abre-foco .proximo-treino-foco { padding: 0; border: 0; background: none; }
+.linha-abre-foco li + li { border-top: 0; }
 
 /* Pergunta do dia seguinte e motivos de um toque (10/12) */
 .ontem-bloco { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
