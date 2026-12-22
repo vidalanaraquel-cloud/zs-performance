@@ -72,14 +72,11 @@ export default function Evolucao() {
   const noIntervalo = <T extends { data: string }>(l: T[]) => l.filter((x) => x.data >= intervalo.inicio && x.data <= intervalo.fim)
 
   // Porque não se treinou: treinos cancelados e descansos forçados com motivo de um toque
-  const diasEsforco = new Set(esforco.map((x) => `${x.cao_id}|${x.data}`))
   const comMotivo = [
     ...treinos.filter((t) => t.motivo_tipo && (t.estado === 'cancelado' || t.categoria === 'descanso')),
     ...sessoes.filter((x) => x.motivo_tipo && x.estado === 'cancelado'),
     ...grids.filter((g) => g.motivo_tipo && g.estado === 'cancelado'),
   ].map((x) => ({ cao_id: x.cao_id, data: x.data, motivo: x.motivo_tipo as string }))
-  /** Dias de descanso forçado: dias sem treino em que algo foi cancelado ou o descanso foi marcado como forçado. */
-  const forcadosDe = (caoId: string, inicio: string) => new Set(noIntervalo(comMotivo.filter((x) => x.cao_id === caoId && x.data >= inicio && !diasEsforco.has(`${x.cao_id}|${x.data}`))).map((x) => x.data)).size
 
   // ---------- 2. Resumo (por cão) ----------
   const resumoDe = (cao: Cao) => {
@@ -94,7 +91,6 @@ export default function Evolucao() {
       grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
       fitness: noIntervalo(sessoes.filter((x) => x.cao_id === cao.id)).filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso').length,
       descansos: desc ? `${desc.poucos ? '⚠️ ' : ''}${desc.descanso}` : '–',
-      forcados: primeiroRegisto(cao.id) ? forcadosDe(cao.id, primeiroRegisto(cao.id)) : '–',
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
       media: comEstrelas.length ? virgula(comEstrelas.reduce((x, t) => x + (t.estrelas ?? 0), 0) / comEstrelas.length) : '–',
     }
@@ -106,7 +102,7 @@ export default function Evolucao() {
   const idsCaes = new Set(caes.map((c) => c.id))
   const ocorrencias = [...new Set(noIntervalo(comMotivo.filter((x) => idsCaes.has(x.cao_id))).map((x) => `${x.data}|${x.motivo}`))].map((k) => k.split('|')[1])
   const motivosPct = MOTIVOS.map((m) => ({ m, n: ocorrencias.filter((x) => x === m.id).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)
-  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['forcados', '…dos quais forçados'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média']]
+  const LINHAS_RESUMO: [keyof ReturnType<typeof resumoDe>, string][] = [['agility', 'Treinos de Agility'], ['grids', 'Treinos de Grids'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['trilhos', 'Trilhos'], ['media', 'Estrelas em média']]
 
   // ---------- 4. Melhor e pior (estrelas por técnica, na época, por cão) ----------
   const melhorPiorDe = (cao: Cao) => {
