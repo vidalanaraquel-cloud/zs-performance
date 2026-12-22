@@ -103,7 +103,7 @@ export default function Agility() {
                       <Link to={`/agility/treino/novo?cao=${c.id}&data=${hoje}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                     </div>
                   </div>
-                  <QuadroAtrasoAgility grupos={atrasos?.get(c.id)} cao={c} foco={focos.get(c.id)} competencias={competencias} />
+                  <QuadroAtrasoAgility grupos={atrasos?.get(c.id)} foco={focos.get(c.id)} competencias={competencias} />
                 </section>
               )
             })}
