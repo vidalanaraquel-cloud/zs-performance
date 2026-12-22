@@ -610,8 +610,7 @@ export default function FitnessForm() {
 
         {s.categoria !== 'descanso' && cancelado && (
           <section className="cartao formulario">
-            <EscolherMotivo pergunta="Porque não fez?" valor={s.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
-            <input value={s.motivo ?? ''} onChange={(e) => mudar('motivo', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />
+            <EscolherMotivo pergunta="Porque não fez?" valor={s.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} texto={s.motivo} aoMudarTexto={(x) => mudar('motivo', x)} />
           </section>
         )}
 
