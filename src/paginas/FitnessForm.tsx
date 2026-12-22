@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { SELECAO_FITNESS, PREFIXO_REPS, chaveReps, opcoesComReps, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
+import { SELECAO_FITNESS, PREFIXO_REPS, chaveReps, escolhasFixas, limparEscolhas, opcoesComReps, opcoesVisiveis, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { hojeISO } from '../lib/datas'
 import { DiasRapidos } from '../componentes/DiasRapidos'
 import { alturaSaltoJovem } from '../lib/agilityAtraso'
@@ -171,7 +171,7 @@ export default function FitnessForm() {
       setLinhas((atual) => atual.filter((l) => !(l.exercicio_id === id && !l.aquecimento)))
       return
     }
-    setLinhas((atual) => [...atual, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: atual.length + 1, repeticoes: null, plataforma_ids: [], superficies: null }])
+    setLinhas((atual) => [...atual, { chave: chave(), exercicio_id: e.id, nome: e.nome, aquecimento: false, ordem: atual.length + 1, repeticoes: null, plataforma_ids: [], superficies: escolhasFixas(e) }])
   }
   const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
 
@@ -293,6 +293,14 @@ export default function FitnessForm() {
             const valores = porOpcao!.opcoes.map((x) => nova[chaveReps(porOpcao!.chave, x)]).filter(Boolean).map(Number)
             mudarLinha(l.chave, { superficies: nova, repeticoes: valores.length ? valores.reduce((a, b) => a + b, 0) : null })
           }
+          // Trocar a prancha pode tirar opções (ex.: na Ponte não há Senta): as repetições por opção voltam a somar-se
+          const aoTrocar = (nova: Superficies): Partial<Linha> => {
+            const { superficies, mudou } = limparEscolhas(ficha, nova)
+            if (!mudou || !opcoesComReps(ficha, l.superficies)) return { superficies }
+            const r = opcoesComReps(ficha, superficies)
+            const valores = (r?.opcoes ?? []).map((o) => superficies[chaveReps(r!.chave, o)]).filter(Boolean).map(Number)
+            return { superficies, repeticoes: valores.length ? valores.reduce((a, b) => a + b, 0) : null }
+          }
           return (
             <div key={l.chave} className={`linha-fitness ${temaGrupo(grupoDe(ficha?.codigo))}`}>
               <div className="linha-fitness-topo">
@@ -325,7 +333,7 @@ export default function FitnessForm() {
               )}
               {!modoCurto && (ficha?.escolhas ?? []).map((x) => {
                 // Botões de uma escolha; "chaveSup" é onde fica guardada (a altura da vara de cada cão: "vara@id")
-                const botoes = (chaveSup: string, cor?: string) => x.opcoes.map((o) => {
+                const botoes = (chaveSup: string, cor?: string) => opcoesVisiveis(x, l.superficies).map((o) => {
                   const atuais = (l.superficies?.[chaveSup] ?? '').split(' + ').filter(Boolean)
                   const ativa = atuais.includes(o)
                   return (
@@ -344,7 +352,7 @@ export default function FitnessForm() {
                         }
                         const somar = lista.length >= 2 && x.multipla
                         const valores = somar ? lista.map((y) => nova[chaveReps(chaveSup, y)]).filter(Boolean).map(Number) : []
-                        mudarLinha(l.chave, somar ? { superficies: nova, repeticoes: valores.length ? valores.reduce((a, b) => a + b, 0) : null } : daQueFica ? { superficies: nova, repeticoes: Number(daQueFica) } : { superficies: nova })
+                        mudarLinha(l.chave, somar ? { superficies: nova, repeticoes: valores.length ? valores.reduce((a, b) => a + b, 0) : null } : daQueFica ? { superficies: nova, repeticoes: Number(daQueFica) } : aoTrocar(nova))
                       }}>{o}</button>
                   )
                 })
