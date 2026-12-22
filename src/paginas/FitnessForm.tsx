@@ -258,7 +258,7 @@ export default function FitnessForm() {
       }
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/fitness/sessao/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(paraCaes.length > 1 ? (s.data === hoje ? '/' : `/calendario?d=${s.data}`) : `/calendario?cao=${paraCaes[0]}&d=${s.data}`)
+      navegar(params.get('de') === 'ateam' ? '/' : paraCaes.length > 1 ? (s.data === hoje ? '/' : `/calendario?d=${s.data}`) : `/calendario?cao=${paraCaes[0]}&d=${s.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)

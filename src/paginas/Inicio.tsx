@@ -21,7 +21,7 @@ import { PlanoHojeGrids, ResumoGrid, cancelarPlano } from '../componentes/GridsT
 import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoGrau } from '../componentes/AvisoGrau'
-import { AvisoOntem } from '../componentes/AvisoOntem'
+import { AvisoPorApontar } from '../componentes/AvisoPorApontar'
 import type { MotivoTipo } from '../lib/motivos'
 
 function saudacao() {
@@ -84,7 +84,7 @@ export default function Inicio() {
       <p className="subtitulo">{saudacao()}, Ana!</p>
       {caes && caes.length > 0 && <AvisoGrau caes={caes} />}
       {caes && caes.length > 0 && <AvisoSaude caes={caes} />}
-      {caes && caes.length > 0 && <AvisoOntem caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
+      {caes && caes.length > 0 && <AvisoPorApontar caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFoco caes={caes} />}
       {caes && caes.length > 0 && <AvisoPrecisaDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
