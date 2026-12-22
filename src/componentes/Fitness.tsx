@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { textoMotivo } from '../lib/motivos'
 import { Link } from 'react-router-dom'
-import type { Cao, ExercicioFitness, SessaoFitness, Superficies } from '../lib/tipos'
+import type { Cao, EscolhaFitness, ExercicioFitness, SessaoFitness, Superficies } from '../lib/tipos'
 import { dataCurta } from '../lib/datas'
 import { CartaoPlanoHoje, Estrelas, EtiquetaEstado } from './Treinos'
 import type { MotivoTipo } from '../lib/motivos'
@@ -55,6 +55,13 @@ export const CAMPOS_FICHA: [keyof ExercicioFitness, string][] = [
   ['o_que_trabalha', 'O que trabalha'],
 ]
 
+/** " (só Ponte)" ou " (menos na Ponte)", nas opções que dependem de outra escolha. */
+function textoCondicao(x: EscolhaFitness, o: string): string {
+  const c = x.condicoes?.[o]
+  if (c?.so) return ` (só ${c.so.join(', ')})`
+  return c?.exceto ? ` (menos ${c.exceto.join(', ')})` : ''
+}
+
 /** Os dados de uma ficha (só leitura). */
 export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
   const niveis = textoNiveis(useNiveisExercicios()?.get(e.id))
@@ -64,7 +71,7 @@ export function DetalhesFicha({ e }: { e: ExercicioFitness }) {
     <dl className="ficha">
       {niveis && <div><dt>Nível</dt><dd>{niveis}</dd></div>}
       {campos.map(([k, nome]) => (<div key={k}><dt>{nome}</dt><dd>{String(e[k])}</dd></div>))}
-      {(e.escolhas ?? []).map((x) => (<div key={x.chave}><dt>{x.rotulo} (escolhes no treino{x.multipla ? ", vários" : ""})</dt><dd>{x.opcoes.join(' · ')}</dd></div>))}
+      {(e.escolhas ?? []).map((x) => (<div key={x.chave}><dt>{x.rotulo} (escolhes no treino{x.multipla ? ", vários" : ""})</dt><dd>{x.opcoes.map((o) => o + textoCondicao(x, o)).join(' · ')}</dd></div>))}
     </dl>
   )
 }

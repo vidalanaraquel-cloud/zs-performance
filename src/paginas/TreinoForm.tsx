@@ -359,9 +359,8 @@ export default function TreinoForm() {
                   <button type="button" role="radio" aria-checked={forcado} className={forcado ? 'ativo' : ''} onClick={() => setForcado(true)}>Forçado</button>
                 </div>
                 {forcado
-                  ? <EscolherMotivo pergunta="Porque não treinou?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
+                  ? <EscolherMotivo pergunta="Porque não treinou?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} texto={t.observacoes} aoMudarTexto={(x) => mudar('observacoes', x)} />
                   : <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
-                {forcado && <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />}
               </div>
   )
 
@@ -389,7 +388,7 @@ export default function TreinoForm() {
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
       <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
         {rapido && t.id && (
-          <p className="rapido-topo">{cao?.nome} · {t.data === hoje ? 'hoje' : t.data} · <button type="button" className="link" onClick={() => mudar('estado', 'cancelado')}>Foi cancelado</button></p>
+          <p className="rapido-topo">{cao?.nome} · {t.data === hoje ? 'hoje' : t.data}{t.estado !== 'cancelado' && <> · <button type="button" className="link" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>Foi cancelado</button></>}</p>
         )}
         {!(rapido && t.id) && !editarTopo && t.cao_id && (
           <section className="cartao resumo-com-tipo">
@@ -406,7 +405,7 @@ export default function TreinoForm() {
             {t.categoria === 'descanso' && blocoDescanso}
           </section>
         )}
-        <section className="cartao formulario" hidden={(rapido && Boolean(t.id) && t.estado !== 'cancelado') || (!(rapido && t.id) && !editarTopo && Boolean(t.cao_id))}>
+        <section className="cartao formulario" hidden={(rapido && Boolean(t.id)) || (!(rapido && t.id) && !editarTopo && Boolean(t.cao_id))}>
           <div className="duas-colunas">
             {t.id ? (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === t.cao_id)} atual={t.cao_id} aoMudar={(id) => mudar('cao_id', id)} />
@@ -548,8 +547,7 @@ export default function TreinoForm() {
 
         {t.categoria !== 'descanso' && t.estado === 'cancelado' && (
           <section className="cartao formulario">
-            <EscolherMotivo pergunta="Porque foi cancelado?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} />
-            <input value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} placeholder="Mais detalhes (opcional)" aria-label="Mais detalhes" />
+            <EscolherMotivo pergunta="Porque foi cancelado?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} texto={t.observacoes} aoMudarTexto={(x) => mudar('observacoes', x)} />
           </section>
         )}
 
