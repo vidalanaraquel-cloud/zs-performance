@@ -836,6 +836,9 @@ a.chip { text-decoration: none; }
 /* Descanso: aviso "precisa de descansar" e resumo da Evolução */
 .aviso-cansado { background: #eef2ff; border-color: #c7d2fe; border-left-color: #6366f1; }
 .aviso-cansado h2 { color: #3730a3; }
+.resumo-recomendado { margin-top: 12px; }
+.resumo-mais { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 12px; background: transparent; color: var(--suave); font: inherit; font-weight: 700; cursor: pointer; }
+.resumo-mais[aria-expanded="false"] { font-size: 26px; line-height: 1; padding-bottom: 12px; }
 .descanso-resumo { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .aviso-pouco-descanso { background: #fff7ed; border: 1px solid #fdba74; border-radius: 12px; padding: 10px 12px; font-size: 15px; }
 .escolher-periodo { margin-top: 8px; }
