@@ -7,7 +7,7 @@ import type { Competencia } from './tipos'
 import type { ExercicioGrid } from './grids'
 
 /**
- * "Há mais tempo sem treinar" no Agility (igual ao do Fitness): para cada cão, há quantos dias
+ * "Precisa de treinar" / "Em dia" no Agility (igual ao do Fitness): para cada cão, há quantos dias
  * treinou cada grupo (Salto, Passarela, Slalom… e Grids), o mais esquecido primeiro,
  * com sugestões das partes do grupo feitas há mais tempo.
  */
@@ -134,20 +134,6 @@ function quandoFaz15(nascimento: string | null | undefined): string | null {
   return d.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-/** Frase curta com a prioridade do cão (idade e grau). */
-export function dicaCao(c: { grau_competicao: string | null; data_nascimento?: string | null }): string {
-  const meses = mesesDeIdade(c.data_nascimento)
-  if (meses !== null && meses < MESES_JOVEM) return `Cão jovem (${meses} meses): fundamentos, sessões curtas e saltos baixos. Contactos, slalom passo a passo e muita motivação.`
-  return dicaGrau(grauNumero(c.grau_competicao))
-}
-
-/** Frase curta com a prioridade de cada grau. */
-export function dicaGrau(grau: number): string {
-  if (grau >= 3) return 'Grau 3: manter contactos e slalom em dia e afinar handling, discriminações e pistas.'
-  if (grau === 2) return 'Grau 2: consolidar contactos e slalom e começar a trabalhar mais sequências.'
-  return 'Grau 1: fundamentos primeiro: contactos, slalom, grids e muita motivação.'
-}
-
 /** dias = null: ainda sem registo deste grupo. Só fica em atraso se a app já é usada há mais tempo do que o prazo. */
 export type GrupoAtraso = {
   nome: string; dias: number | null; prazo: number; atrasado: boolean; sugestoes: string[]; etapa?: string; bloqueado?: string
@@ -258,7 +244,7 @@ function calcular(caoId: string, grau: number, meses: number | null, data15: str
     if (alvos.length === 0) alvos.push({ id: g.grupo.id, texto: g.grupo.nome, ideia: ideias[0] })
     if (antesDos15 && SO_DEPOIS_15.includes(normal(g.grupo.nome))) {
       // Ainda é cedo: nem aviso nem sugestões
-      return { ...grupo(g.grupo.nome, dias(ultimaDe(g.ids)), [], etapa), atrasado: false, bloqueado: `Só ${aPartir} (15 meses)`, grupoId: g.grupo.id }
+      return { ...grupo(g.grupo.nome, dias(ultimaDe(g.ids)), [], etapa), atrasado: false, bloqueado: `só ${aPartir}`, grupoId: g.grupo.id }
     }
     return { ...grupo(g.grupo.nome, dias(ultimaDe(g.ids)), sugestoes, etapa), grupoId: g.grupo.id, alvos }
   })
@@ -284,20 +270,4 @@ function caminhoDentro(lista: Competencia[], id: string, grupoId: string): strin
   let c = lista.find((x) => x.id === id)
   for (let n = 0; c && c.id !== grupoId && n < 10; n++) { nomes.unshift(c.nome); c = lista.find((x) => x.id === c!.pai_id) }
   return nomes.join(' › ')
-}
-
-/**
- * 2 sugestões para o próximo treino, sempre visíveis no topo do quadro:
- * primeiro o que está em atraso; depois o que ainda não tem registo e é mais importante
- * para o nível do cão (o que tem o prazo mais curto); por fim o que foi treinado há mais tempo.
- */
-export function proximoTreino(grupos: GrupoAtraso[], quantos = 2): { grupo: string; ideia: string | null }[] {
-  const livres = grupos.filter((g) => !g.bloqueado)
-  const peso = (g: GrupoAtraso) => (g.dias ?? 0) / g.prazo
-  const ordem = [
-    ...livres.filter((g) => g.atrasado),
-    ...livres.filter((g) => !g.atrasado && g.dias === null).sort((a, b) => a.prazo - b.prazo),
-    ...livres.filter((g) => !g.atrasado && g.dias !== null).sort((a, b) => peso(b) - peso(a)),
-  ]
-  return ordem.slice(0, quantos).map((g) => ({ grupo: g.nome, ideia: g.sugestoes[0] ?? null }))
 }
