@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CatGrid, Desenho, ElementoLinha, ExercicioGrid, Medida3, PassoGrid } from '../lib/grids'
+import type { CatGrid, Desenho, ElementoLinha, ExercicioGrid, Medida3, Montagem, PassoGrid } from '../lib/grids'
 
 const COR_CAMINHO = '#7c3aed'
 const COR_ALVO = '#16a34a'
@@ -91,6 +91,15 @@ function EsquemaDesenho({ d }: { d: Desenho }) {
             </g>
           )
           case 'c': return <circle key={i} cx={x} cy={y} r="2.6" fill={COR_CAMINHO} />
+          case 'm': { // medida entre dois pontos: x1, y1, x2, y2, texto, x e y do texto
+            const [, x1, y1, x2, y2, texto, tx, ty] = el
+            return (
+              <g key={i}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#64748b" strokeWidth="0.8" strokeDasharray="1.6 1.4" />
+                <text x={tx} y={ty} textAnchor="middle" className="esq-texto">{texto}</text>
+              </g>
+            )
+          }
           case 't': return <text key={i} x={x} y={y} textAnchor="middle" className="esq-texto">{String(a ?? '')}</text>
           default: return null
         }
@@ -100,7 +109,7 @@ function EsquemaDesenho({ d }: { d: Desenho }) {
 }
 
 /** O esquema do exercício: grid em linha, desenho, ou a fotografia que a pessoa juntou. */
-type ConteudoGrid = { nome: string; sequencia?: ElementoLinha[] | null; desenho?: Desenho | null; imagem?: string | null; medidas?: ({ rotulo: string } & Medida3)[] | null; notas?: string | null }
+type ConteudoGrid = { nome: string; sequencia?: ElementoLinha[] | null; desenho?: Desenho | null; imagem?: string | null; medidas?: ({ rotulo: string } & Medida3)[] | null; notas?: string | null; montagem?: Montagem }
 
 export function EsquemaGrid({ e, cat }: { e: ConteudoGrid; cat: CatGrid | null }) {
   if (e.sequencia?.length) return <EsquemaLinha seq={e.sequencia} cat={cat} />
@@ -119,10 +128,55 @@ export function MedidasGrid({ e, cat }: { e: ConteudoGrid; cat: CatGrid | null }
   )
 }
 
+const CORES_SALTOS = ['#f0a5ad', '#4a9fd0', '#4a9fd0', '#c62828']
+
+/** Os 4 saltos da viragem vistos de cima. raio = do centro da curva aos postes: mais pequeno = as pontas cruzam-se. */
+function SaltosDeCima({ cruzados }: { cruzados: boolean }) {
+  const raio = cruzados ? 36 : 52
+  const postes = [180, 240, 300, 360].map((g) => {
+    const a = (g * Math.PI) / 180
+    return `${(raio * Math.cos(a)).toFixed(1)},${(raio * Math.sin(a)).toFixed(1)}`
+  })
+  return (
+    <svg viewBox="-84 -76 168 106" role="img" aria-label={cruzados ? 'Saltos com as pontas cruzadas' : 'Saltos com as pontas encostadas, sem cruzar'}>
+      {/* os dois do meio por cima, para se ver bem o cruzamento */}
+      {[0, 3, 1, 2].map((i) => ({ i, cor: CORES_SALTOS[i] })).map(({ i, cor }) => (
+        <g key={i} transform={`rotate(${180 + i * 60}) translate(${raio} 0)`} strokeLinecap="round">
+          <line x1="0" y1="0" x2="34" y2="0" stroke="#cbd5e1" strokeWidth="4" />
+          <line x1="0" y1="-26" x2="0" y2="26" stroke="#94a3b8" strokeWidth="4" />
+          <line x1="0" y1="-26" x2="0" y2="-24" stroke={cor} strokeWidth="6" />
+          <line x1="0" y1="24" x2="0" y2="26" stroke={cor} strokeWidth="6" />
+          <line x1="-45" y1="0" x2="12" y2="0" stroke="#fff" strokeWidth="10" />
+          <line x1="-45" y1="0" x2="12" y2="0" stroke={cor} strokeWidth="7" />
+        </g>
+      ))}
+      <polyline points={postes.join(' ')} fill="none" stroke={COR_TRACO} strokeWidth="1.6" strokeDasharray="4 3" />
+      {postes.map((p) => <circle key={p} cx={p.split(',')[0]} cy={p.split(',')[1]} r="3" fill={COR_TRACO} />)}
+    </svg>
+  )
+}
+
+/** "Como montar": a disposição dos saltos para a categoria do cão (as duas, se não houver uma só). */
+function ComoMontar({ cat }: { cat: CatGrid | null }) {
+  const opcoes = [{ c: 'L', cruzados: false, texto: 'Pontas encostadas, sem cruzar' }, { c: 'S', cruzados: true, texto: 'Pontas cruzadas' }]
+  const uma = opcoes.filter((o) => o.c === cat)
+  return (
+    <div className="como-montar">
+      {(uma.length ? uma : opcoes).map((o) => (
+        <figure key={o.c}>
+          <SaltosDeCima cruzados={o.cruzados} />
+          <figcaption><strong>Como montar{uma.length ? '' : ` (${o.c})`}</strong>{o.texto}</figcaption>
+        </figure>
+      ))}
+    </div>
+  )
+}
+
 function Conteudo({ e, cat }: { e: ConteudoGrid; cat: CatGrid | null }) {
   return (
     <>
       <EsquemaGrid e={e} cat={cat} />
+      {e.montagem === 'viragem' && <ComoMontar cat={cat} />}
       <MedidasGrid e={e} cat={cat} />
       {e.notas && <p className="notas-grid">{e.notas}</p>}
     </>
