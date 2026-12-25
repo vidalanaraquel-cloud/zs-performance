@@ -111,10 +111,10 @@ export default function GridsTreinoForm() {
     const estado = estadoForcado ?? (futuro ? 'planeado' : 'realizado')
     const linha = { data, estado, exercicio_id: exId, passo, estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
     const paraCaes = resposta?.caes ?? caoIds
-    // Plano confirmado: cada cão escolhido fica feito (o plano dele, ou um registo novo se não tinha plano)
-    if (quem && !estadoForcado) {
+    // Plano confirmado ou cancelado: grava em cada cão escolhido (o plano dele, ou um registo novo se não tinha plano)
+    if (quem) {
       for (const c of quem) {
-        const doCao = { ...linha, cao_id: c, estrelas: estrelasCaes[c] ?? null }
+        const doCao = { ...linha, cao_id: c, estrelas: estado === 'realizado' ? estrelasCaes[c] ?? null : null }
         const idPlano = c === original?.cao_id ? id : outros?.find((o) => o.cao.id === c)?.plano?.id
         const { error } = idPlano ? await supabase.from('treinos_grids').update(doCao).eq('id', idPlano) : await supabase.from('treinos_grids').insert(doCao)
         if (error) { setAGuardar(false); return setErro(traduzirErro(error)) }

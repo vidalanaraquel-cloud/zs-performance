@@ -39,7 +39,7 @@ function Miniatura({ caminho, aoRemover }: { caminho: string; aoRemover: () => v
 }
 
 // Para saber se dois planos do mesmo dia são iguais
-type PlanoAgility = Pick<Treino, 'km' | 'treinador'> & { treino_competencias?: { competencia_id: string; nota: string | null }[]; treino_grids?: { exercicio_id: string }[] }
+type PlanoAgility = Pick<Treino, 'id' | 'km' | 'treinador'> & { treino_competencias?: { competencia_id: string; nota: string | null }[]; treino_grids?: { exercicio_id: string }[] }
 const SELECAO_PLANO = 'id, cao_id, estado, categoria, km, treinador, treino_competencias(competencia_id, nota), treino_grids(exercicio_id)'
 const assinaturaPlano = (p: PlanoAgility) => JSON.stringify([
   p.km ?? null, p.treinador ?? null,
@@ -168,8 +168,8 @@ export default function TreinoForm() {
     setT((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
   }
 
-  // Confirmar um plano ("✓ Foi isto"): grava para os dois ou só para um (pedido da Ana, 25/12)
-  const aConfirmar = eraPlano && t?.id && t.estado === 'realizado' && t.categoria !== 'descanso' ? { id: t.id, cao_id: t.cao_id, data: t.data, categoria: t.categoria } : null
+  // Confirmar (ou cancelar) um plano: grava para os dois ou só para um (pedido da Ana, 25/12)
+  const aConfirmar = eraPlano && t?.id && t.estado !== 'planeado' && t.data <= hojeISO() && t.categoria !== 'descanso' ? { id: t.id, cao_id: t.cao_id, data: t.data, categoria: t.categoria } : null
   const outros = usePlanoOutros<PlanoAgility>('treinos_agility', SELECAO_PLANO, aConfirmar, caes, assinaturaPlano)
 
   // Liberta as pré-visualizações das fotografias quando se sai da página
@@ -280,7 +280,7 @@ export default function TreinoForm() {
       // Estrelas: as do cão (registo para vários cães) ou as únicas que há
       const estrelaFinal = (chave: string, unica: number | null | undefined) => (porCao ? estrelaDe(caoDoRegisto, chave) : unica ?? null)
       const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas: realizado ? estrelaFinal('global', t.estrelas) : null }
-      let id = caoDoRegisto === t.cao_id ? t.id : undefined
+      let id = caoDoRegisto === t.cao_id ? t.id : quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined
       if (id) {
         const { error } = await supabase.from('treinos_agility').update(dadosCao).eq('id', id)
         if (error) throw error
@@ -408,8 +408,8 @@ export default function TreinoForm() {
 
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
       <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
-        {rapido && t.id && (
-          <p className="rapido-topo">{cao?.nome}{!quem && <> · {t.data === hoje ? 'hoje' : t.data}</>}{t.estado !== 'cancelado' && <> · <button type="button" className="link" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>Foi cancelado</button></>}</p>
+        {rapido && t.id && !quem && (
+          <p className="rapido-topo">{cao?.nome} · {t.data === hoje ? 'hoje' : t.data}{t.estado !== 'cancelado' && <> · <button type="button" className="link" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>Foi cancelado</button></>}</p>
         )}
         {rapido && quem && outros && (
           <section className="cartao">

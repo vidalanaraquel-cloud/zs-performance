@@ -101,10 +101,10 @@ export default function FitnessForm() {
   // Vários cães no mesmo registo: estrelas de cada cão
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
   // Sugestões "para não treinar sempre o mesmo": registo novo (cães escolhidos) ou o cão do registo aberto
-  // Confirmar um plano ("✓ Foi isto"): grava para os dois ou só para um (pedido da Ana, 25/12)
+  // Confirmar (ou cancelar) um plano: grava para os dois ou só para um (pedido da Ana, 25/12)
   const [eraPlano, setEraPlano] = useState(false)
   const [paraQuem, setParaQuem] = useState<string[] | null>(null)
-  const aConfirmar = eraPlano && s?.id && s.categoria !== 'descanso' && s.data <= hoje && s.estado !== 'cancelado' && (s.estado === 'realizado' || s.data < hoje)
+  const aConfirmar = eraPlano && s?.id && s.categoria !== 'descanso' && s.data <= hoje && (s.estado !== 'planeado' || s.data < hoje)
     ? { id: s.id, cao_id: s.cao_id, data: s.data, categoria: s.categoria } : null
   const outros = usePlanoOutros<SessaoFitness>('sessoes_fitness', SELECAO_FITNESS, aConfirmar, caes, assinaturaPlano)
   const quem = aConfirmar && outros?.length ? paraQuem ?? quemPorDefeito(aConfirmar.cao_id, outros) : null
@@ -258,7 +258,7 @@ export default function FitnessForm() {
       for (const caoDoRegisto of paraCaes) {
       const estrelas = cat !== 'descanso' && feito ? (caesDoRegisto ? estrelasCaes[caoDoRegisto] ?? null : s.estrelas ?? null) : null
       const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas }
-      let id = caoDoRegisto === s.cao_id ? s.id : undefined
+      let id = caoDoRegisto === s.cao_id ? s.id : quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined
       if (id) {
         const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
         if (error) throw error
