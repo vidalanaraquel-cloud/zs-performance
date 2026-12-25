@@ -151,7 +151,7 @@ const MONTAGENS: Record<'separadas' | 'cruzadas', SaltoDeCima[]> = {
 function SaltosDeCima({ tipo }: { tipo: keyof typeof MONTAGENS }) {
   const linha = ([x1, y1]: number[], [x2, y2]: number[]) => ({ x1, y1, x2, y2 })
   return (
-    <svg viewBox="-14 14 124 164" role="img" aria-label={tipo === 'cruzadas' ? 'Saltos do meio com as asas cruzadas' : 'Saltos com as asas sem se tocarem'} strokeLinecap="round">
+    <svg viewBox="-14 14 124 164" role="img" aria-label={tipo === 'cruzadas' ? 'Saltos do meio com as laterais cruzadas' : 'Saltos com os pés quase a tocar, em estrela'} strokeLinecap="round">
       {MONTAGENS[tipo].map((s, i) => <line key={i} {...linha(s.poste, s.vara)} stroke="#d5dbe3" strokeWidth="4" />)}
       {MONTAGENS[tipo].map((s, i) => (
         <g key={i} stroke={s.cor} strokeWidth="5" fill={s.cor}>
@@ -167,7 +167,7 @@ function SaltosDeCima({ tipo }: { tipo: keyof typeof MONTAGENS }) {
 
 /** "Como montar": a disposição dos saltos para a categoria do cão (as duas, se não houver uma só). */
 function ComoMontar({ cat }: { cat: CatGrid | null }) {
-  const opcoes = [{ c: 'L', tipo: 'separadas', texto: 'As asas não se tocam' }, { c: 'S', tipo: 'cruzadas', texto: 'As asas dos 2 saltos do meio cruzam-se' }] as const
+  const opcoes = [{ c: 'L', tipo: 'separadas', texto: 'Os pés quase se tocam, em estrela' }, { c: 'S', tipo: 'cruzadas', texto: 'As laterais do meio cruzam-se e entram entre os outros dois saltos' }] as const
   const uma = opcoes.filter((o) => o.c === cat)
   return (
     <div className="como-montar">
