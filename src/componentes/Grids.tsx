@@ -128,43 +128,52 @@ export function MedidasGrid({ e, cat }: { e: ConteudoGrid; cat: CatGrid | null }
   )
 }
 
-const CORES_SALTOS = ['#f0a5ad', '#4a9fd0', '#4a9fd0', '#c62828']
+const AMARELO = '#f2b705'
+const ROSA = '#ec3b95'
+/** Um salto visto de cima: pé [x1, y1, x2, y2], poste [x, y], ponta da asa [x, y] e fim da vara [x, y]. */
+type SaltoDeCima = { cor: string; pe: number[]; poste: number[]; asa: number[]; vara: number[] }
+/** Tirado das fotografias da montagem real (mesma orientação): amarelo = 1.º e 4.º saltos, rosa = os 2 do meio. */
+const MONTAGENS: Record<'separadas' | 'cruzadas', SaltoDeCima[]> = {
+  separadas: [
+    { cor: AMARELO, pe: [-9, 50, 45, 50], poste: [18, 50], asa: [20, 93], vara: [15, 16] },
+    { cor: AMARELO, pe: [-9, 142, 45, 140], poste: [20, 141], asa: [20, 104], vara: [19, 176] },
+    { cor: ROSA, pe: [52, 45, 79, 91], poste: [66, 69], asa: [34, 92], vara: [108, 40] },
+    { cor: ROSA, pe: [84, 102, 53, 145], poste: [69, 122], asa: [38, 102], vara: [108, 149] },
+  ],
+  cruzadas: [
+    { cor: AMARELO, pe: [5, 50, 55, 50], poste: [31, 50], asa: [33, 89], vara: [30, 16] },
+    { cor: AMARELO, pe: [8, 156, 57, 149], poste: [33, 152], asa: [29, 122], vara: [37, 176] },
+    { cor: ROSA, pe: [42, 57, 71, 98], poste: [57, 79], asa: [14, 116], vara: [108, 38] },
+    { cor: ROSA, pe: [65, 93, 43, 142], poste: [54, 120], asa: [14, 104], vara: [108, 146] },
+  ],
+}
 
-/** Os 4 saltos da viragem vistos de cima. raio = do centro da curva aos postes: mais pequeno = as pontas cruzam-se. */
-function SaltosDeCima({ cruzados }: { cruzados: boolean }) {
-  const raio = cruzados ? 36 : 52
-  const postes = [180, 240, 300, 360].map((g) => {
-    const a = (g * Math.PI) / 180
-    return `${(raio * Math.cos(a)).toFixed(1)},${(raio * Math.sin(a)).toFixed(1)}`
-  })
+function SaltosDeCima({ tipo }: { tipo: keyof typeof MONTAGENS }) {
+  const linha = ([x1, y1]: number[], [x2, y2]: number[]) => ({ x1, y1, x2, y2 })
   return (
-    <svg viewBox="-84 -76 168 106" role="img" aria-label={cruzados ? 'Saltos com as pontas cruzadas' : 'Saltos com as pontas encostadas, sem cruzar'}>
-      {/* os dois do meio por cima, para se ver bem o cruzamento */}
-      {[0, 3, 1, 2].map((i) => ({ i, cor: CORES_SALTOS[i] })).map(({ i, cor }) => (
-        <g key={i} transform={`rotate(${180 + i * 60}) translate(${raio} 0)`} strokeLinecap="round">
-          <line x1="0" y1="0" x2="34" y2="0" stroke="#cbd5e1" strokeWidth="4" />
-          <line x1="0" y1="-26" x2="0" y2="26" stroke="#94a3b8" strokeWidth="4" />
-          <line x1="0" y1="-26" x2="0" y2="-24" stroke={cor} strokeWidth="6" />
-          <line x1="0" y1="24" x2="0" y2="26" stroke={cor} strokeWidth="6" />
-          <line x1="-45" y1="0" x2="12" y2="0" stroke="#fff" strokeWidth="10" />
-          <line x1="-45" y1="0" x2="12" y2="0" stroke={cor} strokeWidth="7" />
+    <svg viewBox="-14 14 124 164" role="img" aria-label={tipo === 'cruzadas' ? 'Saltos do meio com as asas cruzadas' : 'Saltos com as asas sem se tocarem'} strokeLinecap="round">
+      {MONTAGENS[tipo].map((s, i) => <line key={i} {...linha(s.poste, s.vara)} stroke="#d5dbe3" strokeWidth="4" />)}
+      {MONTAGENS[tipo].map((s, i) => (
+        <g key={i} stroke={s.cor} strokeWidth="5" fill={s.cor}>
+          <line {...linha(s.pe, s.pe.slice(2))} />
+          <line {...linha(s.poste, s.asa)} />
+          <circle cx={s.pe[0]} cy={s.pe[1]} r="2" />
+          <circle cx={s.pe[2]} cy={s.pe[3]} r="2" />
         </g>
       ))}
-      <polyline points={postes.join(' ')} fill="none" stroke={COR_TRACO} strokeWidth="1.6" strokeDasharray="4 3" />
-      {postes.map((p) => <circle key={p} cx={p.split(',')[0]} cy={p.split(',')[1]} r="3" fill={COR_TRACO} />)}
     </svg>
   )
 }
 
 /** "Como montar": a disposição dos saltos para a categoria do cão (as duas, se não houver uma só). */
 function ComoMontar({ cat }: { cat: CatGrid | null }) {
-  const opcoes = [{ c: 'L', cruzados: false, texto: 'Pontas encostadas, sem cruzar' }, { c: 'S', cruzados: true, texto: 'Pontas cruzadas' }]
+  const opcoes = [{ c: 'L', tipo: 'separadas', texto: 'As asas não se tocam' }, { c: 'S', tipo: 'cruzadas', texto: 'As asas dos 2 saltos do meio cruzam-se' }] as const
   const uma = opcoes.filter((o) => o.c === cat)
   return (
     <div className="como-montar">
       {(uma.length ? uma : opcoes).map((o) => (
         <figure key={o.c}>
-          <SaltosDeCima cruzados={o.cruzados} />
+          <SaltosDeCima tipo={o.tipo} />
           <figcaption><strong>Como montar{uma.length ? '' : ` (${o.c})`}</strong>{o.texto}</figcaption>
         </figure>
       ))}

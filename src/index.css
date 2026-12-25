@@ -501,7 +501,7 @@ a.chip { text-decoration: none; }
 .esq-texto { font-size: 5px; fill: #475569; font-weight: 600; }
 .como-montar { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .como-montar figure { margin: 0; display: flex; align-items: center; gap: 12px; background: #f8fafc; border: 1px solid var(--linha); border-radius: 10px; padding: 8px 12px; }
-.como-montar svg { width: 140px; height: auto; flex: none; }
+.como-montar svg { width: 116px; height: auto; flex: none; }
 .como-montar figcaption { font-size: 14px; color: #334155; display: flex; flex-direction: column; gap: 2px; }
 .medidas-grid { display: grid; gap: 4px; margin: 0; width: 100%; }
 .medidas-grid div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--linha); padding: 3px 0; }
