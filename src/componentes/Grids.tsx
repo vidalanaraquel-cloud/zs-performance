@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CatGrid, Desenho, ElementoLinha, ExercicioGrid, Medida3, PassoGrid } from '../lib/grids'
+import type { CatGrid, Desenho, ElementoLinha, ExercicioGrid, Medida3, Montagem, PassoGrid } from '../lib/grids'
 
 const COR_CAMINHO = '#7c3aed'
 const COR_ALVO = '#16a34a'
@@ -91,6 +91,15 @@ function EsquemaDesenho({ d }: { d: Desenho }) {
             </g>
           )
           case 'c': return <circle key={i} cx={x} cy={y} r="2.6" fill={COR_CAMINHO} />
+          case 'm': { // medida entre dois pontos: x1, y1, x2, y2, texto, x e y do texto
+            const [, x1, y1, x2, y2, texto, tx, ty] = el
+            return (
+              <g key={i}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#64748b" strokeWidth="0.8" strokeDasharray="1.6 1.4" />
+                <text x={tx} y={ty} textAnchor="middle" className="esq-texto">{texto}</text>
+              </g>
+            )
+          }
           case 't': return <text key={i} x={x} y={y} textAnchor="middle" className="esq-texto">{String(a ?? '')}</text>
           default: return null
         }
@@ -100,7 +109,7 @@ function EsquemaDesenho({ d }: { d: Desenho }) {
 }
 
 /** O esquema do exercício: grid em linha, desenho, ou a fotografia que a pessoa juntou. */
-type ConteudoGrid = { nome: string; sequencia?: ElementoLinha[] | null; desenho?: Desenho | null; imagem?: string | null; medidas?: ({ rotulo: string } & Medida3)[] | null; notas?: string | null }
+type ConteudoGrid = { nome: string; sequencia?: ElementoLinha[] | null; desenho?: Desenho | null; imagem?: string | null; medidas?: ({ rotulo: string } & Medida3)[] | null; notas?: string | null; montagem?: Montagem }
 
 export function EsquemaGrid({ e, cat }: { e: ConteudoGrid; cat: CatGrid | null }) {
   if (e.sequencia?.length) return <EsquemaLinha seq={e.sequencia} cat={cat} />
@@ -119,10 +128,64 @@ export function MedidasGrid({ e, cat }: { e: ConteudoGrid; cat: CatGrid | null }
   )
 }
 
+const AMARELO = '#f2b705'
+const ROSA = '#ec3b95'
+/** Um salto visto de cima: pé [x1, y1, x2, y2], poste [x, y], ponta da asa [x, y] e fim da vara [x, y]. */
+type SaltoDeCima = { cor: string; pe: number[]; poste: number[]; asa: number[]; vara: number[] }
+/** Tirado das fotografias da montagem real (mesma orientação): amarelo = 1.º e 4.º saltos, rosa = os 2 do meio. */
+const MONTAGENS: Record<'separadas' | 'cruzadas', SaltoDeCima[]> = {
+  separadas: [
+    { cor: AMARELO, pe: [-9, 50, 45, 50], poste: [18, 50], asa: [20, 93], vara: [15, 16] },
+    { cor: AMARELO, pe: [-9, 142, 45, 140], poste: [20, 141], asa: [20, 104], vara: [19, 176] },
+    { cor: ROSA, pe: [52, 45, 79, 91], poste: [66, 69], asa: [34, 92], vara: [108, 40] },
+    { cor: ROSA, pe: [84, 102, 53, 145], poste: [69, 122], asa: [38, 102], vara: [108, 149] },
+  ],
+  cruzadas: [
+    { cor: AMARELO, pe: [5, 50, 55, 50], poste: [31, 50], asa: [33, 89], vara: [30, 16] },
+    { cor: AMARELO, pe: [8, 156, 57, 149], poste: [33, 152], asa: [29, 122], vara: [37, 176] },
+    { cor: ROSA, pe: [42, 57, 71, 98], poste: [57, 79], asa: [14, 116], vara: [108, 38] },
+    { cor: ROSA, pe: [65, 93, 43, 142], poste: [54, 120], asa: [14, 104], vara: [108, 146] },
+  ],
+}
+
+function SaltosDeCima({ tipo }: { tipo: keyof typeof MONTAGENS }) {
+  const linha = ([x1, y1]: number[], [x2, y2]: number[]) => ({ x1, y1, x2, y2 })
+  return (
+    <svg viewBox="-14 28 124 140" role="img" aria-label={tipo === 'cruzadas' ? 'Saltos do meio com as laterais cruzadas' : 'Saltos com os pés quase a tocar, em estrela'} strokeLinecap="round">
+      {MONTAGENS[tipo].map((s, i) => <line key={i} {...linha(s.poste, s.vara)} stroke="#d5dbe3" strokeWidth="4" />)}
+      {MONTAGENS[tipo].map((s, i) => (
+        <g key={i} stroke={s.cor} strokeWidth="5" fill={s.cor}>
+          <line {...linha(s.pe, s.pe.slice(2))} />
+          <line {...linha(s.poste, s.asa)} />
+          <circle cx={s.pe[0]} cy={s.pe[1]} r="2" />
+          <circle cx={s.pe[2]} cy={s.pe[3]} r="2" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+/** "Como montar": a disposição dos saltos para a categoria do cão (as duas, se não houver uma só). */
+function ComoMontar({ cat }: { cat: CatGrid | null }) {
+  const opcoes = [{ c: 'L', tipo: 'separadas' }, { c: 'S', tipo: 'cruzadas' }] as const
+  const uma = opcoes.filter((o) => o.c === cat)
+  return (
+    <div className="como-montar">
+      {(uma.length ? uma : opcoes).map((o) => (
+        <figure key={o.c}>
+          <SaltosDeCima tipo={o.tipo} />
+          <figcaption>Como montar{uma.length ? '' : ` (${o.c})`}</figcaption>
+        </figure>
+      ))}
+    </div>
+  )
+}
+
 function Conteudo({ e, cat }: { e: ConteudoGrid; cat: CatGrid | null }) {
   return (
     <>
       <EsquemaGrid e={e} cat={cat} />
+      {e.montagem === 'viragem' && <ComoMontar cat={cat} />}
       <MedidasGrid e={e} cat={cat} />
       {e.notas && <p className="notas-grid">{e.notas}</p>}
     </>

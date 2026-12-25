@@ -10,8 +10,11 @@ export type ElementoLinha = { t: 'cao' | 'reg' | 'salto' | 'alvo'; d?: Medida3; 
 /** Um desenho livre: elementos com posição e ângulo, e o caminho do cão. */
 export type Desenho = { w: number; h: number; el: (string | number)[][]; p?: string[] }
 
+/** Como se dispõem os saltos no chão. 'viragem' = 4 saltos em meia-lua. */
+export type Montagem = 'viragem'
+
 /** Um passo dentro de um exercício (os "Steps" de cada PDF). */
-export type PassoGrid = { nome: string; sequencia?: ElementoLinha[]; desenho?: Desenho; medidas?: ({ rotulo: string } & Medida3)[]; notas?: string }
+export type PassoGrid = { nome: string; sequencia?: ElementoLinha[]; desenho?: Desenho; medidas?: ({ rotulo: string } & Medida3)[]; notas?: string; montagem?: Montagem }
 
 export type ExercicioGrid = {
   id: string
