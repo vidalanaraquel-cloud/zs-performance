@@ -10,7 +10,12 @@ import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { FichaGrid } from '../componentes/Grids'
 import { caesIniciais, estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
+import { AvisoPlanoOutro } from '../componentes/AvisoPlanoOutro'
+import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
+
+/** Para saber se dois planos do mesmo dia são iguais. */
+const assinaturaPlano = (g: TreinoGrid) => JSON.stringify([g.exercicio_id, g.passo ?? null, g.nota ?? null])
 
 /** Registar ou planear um treino de Grids: cão, dia, exercício, passo e estrelas. Tudo com toques. */
 export default function GridsTreinoForm() {
@@ -50,6 +55,12 @@ export default function GridsTreinoForm() {
     })
   }, [id, hoje])
 
+  // Confirmar um plano ("✓ Foi isto"): grava para os dois ou só para um (pedido da Ana, 25/12)
+  const [paraQuem, setParaQuem] = useState<string[] | null>(null)
+  const aConfirmar = id && original?.estado === 'planeado' && (data < hoje || (data === hoje && jaFiz)) ? { id, cao_id: original.cao_id, data } : null
+  const outros = usePlanoOutros<TreinoGrid>('treinos_grids', '*', aConfirmar, caes, assinaturaPlano)
+  const quem = aConfirmar && outros?.length ? paraQuem ?? quemPorDefeito(aConfirmar.cao_id, outros) : null
+
   // Registo novo: os dois cães já escolhidos, como no Agility e no Fitness (pedido da Ana, 17/12)
   useEffect(() => {
     if (id || !caes || caoIds.length) return
@@ -68,7 +79,15 @@ export default function GridsTreinoForm() {
   const ex = exercicios.find((e) => e.id === exId)
   const passos = ex?.passos ?? []
   const cao = caes.find((c) => c.id === caoIds[0])
+  const caesEstrelas = quem ?? (!id && caoIds.length > 1 ? caoIds : null)
+  const caesPossiveis = quem ? caes.filter((c) => c.id === original?.cao_id || outros?.some((o) => o.cao.id === c.id)) : []
   const alternarCao = (c: string) => {
+    // Plano a confirmar: liga e desliga cada cão, mas fica sempre pelo menos um
+    if (quem) {
+      const novo = quem.includes(c) ? quem.filter((x) => x !== c) : caesPossiveis.map((x) => x.id).filter((x) => x === c || quem.includes(x))
+      if (novo.length) setParaQuem(novo)
+      return
+    }
     if (id) return setCaoIds([c])
     setCaoIds(caoIds.includes(c) ? caoIds.filter((x) => x !== c) : [...caoIds, c])
   }
@@ -92,6 +111,16 @@ export default function GridsTreinoForm() {
     const estado = estadoForcado ?? (futuro ? 'planeado' : 'realizado')
     const linha = { data, estado, exercicio_id: exId, passo, estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
     const paraCaes = resposta?.caes ?? caoIds
+    // Plano confirmado ou cancelado: grava em cada cão escolhido (o plano dele, ou um registo novo se não tinha plano)
+    if (quem) {
+      for (const c of quem) {
+        const doCao = { ...linha, cao_id: c, estrelas: estado === 'realizado' ? estrelasCaes[c] ?? null : null }
+        const idPlano = c === original?.cao_id ? id : outros?.find((o) => o.cao.id === c)?.plano?.id
+        const { error } = idPlano ? await supabase.from('treinos_grids').update(doCao).eq('id', idPlano) : await supabase.from('treinos_grids').insert(doCao)
+        if (error) { setAGuardar(false); return setErro(traduzirErro(error)) }
+      }
+      return navegar(params.get('de') === 'ateam' ? '/' : '/agility/grids', { replace: true })
+    }
     const { data: novos, error } = id
       ? await supabase.from('treinos_grids').update({ ...linha, cao_id: caoIds[0] }).eq('id', id).select('id, cao_id')
       : await supabase.from('treinos_grids').insert(paraCaes.map((c) => ({ ...linha, cao_id: c, estrelas: estado !== 'realizado' ? null : caoIds.length > 1 ? estrelasCaes[c] ?? null : estrelas }))).select('id, cao_id')
@@ -116,12 +145,14 @@ export default function GridsTreinoForm() {
       {params.has('ajustar') && id && <AvisoAjustar nome={cao?.nome} />}
       <div className="formulario">
         <section className="cartao formulario">
-          <fieldset><legend>{caes.length > 1 && !id ? 'Cães' : 'Cão'}</legend>
+          <fieldset><legend>{caesPossiveis.length > 1 || (caes.length > 1 && !id) ? 'Cães' : 'Cão'}</legend>
             <div className="chips">
-              {caes.map((c) => (
-                <button key={c.id} type="button" aria-pressed={caoIds.includes(c.id)} className={`chip chip-grande chip-cao ${caoIds.includes(c.id) ? 'ativo' : ''}`} style={estiloCao(c, caoIds.includes(c.id))} onClick={() => alternarCao(c.id)}>{nomeBolinha(c, caoIds.includes(c.id))}</button>
-              ))}
+              {(quem ? caesPossiveis : caes).map((c) => {
+                const sim = (quem ?? caoIds).includes(c.id)
+                return <button key={c.id} type="button" aria-pressed={sim} className={`chip chip-grande chip-cao ${sim ? 'ativo' : ''}`} style={estiloCao(c, sim)} onClick={() => alternarCao(c.id)}>{nomeBolinha(c, sim)}</button>
+              })}
             </div>
+            {quem && outros && <AvisoPlanoOutro outros={outros} escolhidos={quem} />}
           </fieldset>
 
           <fieldset><legend>Quando?</legend>
@@ -170,8 +201,8 @@ export default function GridsTreinoForm() {
 
           {!futuro && (
             <fieldset><legend>Como correu?</legend>
-              {!id && caoIds.length > 1
-                ? <EstrelasPorCao tamanho={30} rotulo="Como correu" linhas={caoIds.map((cid) => caes.find((c) => c.id === cid)).filter((c) => c !== undefined).map((c) => ({ cao: c, valor: estrelasCaes[c.id] ?? null, aoMudar: (v) => setEstrelasCaes({ ...estrelasCaes, [c.id]: v }) }))} />
+              {caesEstrelas
+                ? <EstrelasPorCao tamanho={30} rotulo="Como correu" linhas={caesEstrelas.map((cid) => caes.find((c) => c.id === cid)).filter((c) => c !== undefined).map((c) => ({ cao: c, valor: estrelasCaes[c.id] ?? null, aoMudar: (v) => setEstrelasCaes({ ...estrelasCaes, [c.id]: v }) }))} />
                 : <Estrelas valor={estrelas} aoMudar={setEstrelas} tamanho={34} rotulo="Como correu" />}
             </fieldset>
           )}
@@ -184,7 +215,7 @@ export default function GridsTreinoForm() {
         <Erro mensagem={erro} />
         {/* Igual ao Agility e Fitness (21/12): Guardar grande preso em baixo, o resto no fim */}
         <div className="acoes barra-acoes">
-          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={aoGuardar}>Guardar</button>
+          <button type="button" className="botao botao-agility" disabled={aGuardar || Boolean(aConfirmar && !outros)} onClick={aoGuardar}>Guardar</button>
           {planoDeHoje && <button type="button" className="botao botao-secundario" onClick={() => setJaFiz(true)}>✓ Já fiz este treino</button>}
         </div>
         <div className="acoes acoes-fim">
