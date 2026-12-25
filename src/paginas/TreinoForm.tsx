@@ -17,7 +17,7 @@ import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { ParaQuem } from '../componentes/ParaQuem'
+import { AvisoPlanoOutro } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
@@ -409,14 +409,20 @@ export default function TreinoForm() {
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
       <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
         {rapido && t.id && (
-          <p className="rapido-topo">{(caesDoRegisto ?? (cao ? [cao] : [])).map((c) => c.nome).join(' e ')} · {t.data === hoje ? 'hoje' : t.data}{t.estado !== 'cancelado' && <> · <button type="button" className="link" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>Foi cancelado</button></>}</p>
+          <p className="rapido-topo">{cao?.nome}{!quem && <> · {t.data === hoje ? 'hoje' : t.data}</>}{t.estado !== 'cancelado' && <> · <button type="button" className="link" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>Foi cancelado</button></>}</p>
         )}
-        {quem && outros && <ParaQuem caes={caesPossiveis} outros={outros} escolhidos={quem} aoMudar={setParaQuem} />}
+        {rapido && quem && outros && (
+          <section className="cartao">
+            <ResumoRegisto caes={[]} data={t.data} hoje={hoje} escolher={{ todos: caesPossiveis, escolhidos: quem, aoMudar: setParaQuem }} />
+            <AvisoPlanoOutro outros={outros} escolhidos={quem} />
+          </section>
+        )}
         {!(rapido && t.id) && !editarTopo && t.cao_id && (
           <section className="cartao resumo-com-tipo">
             <ResumoRegisto caes={(caesDoRegisto ?? (cao ? [cao] : []))} data={t.data} hoje={hoje} aoMudar={() => setEditarTopo(true)}
               planear={!t.id && t.estado === 'planeado' ? { aoEscolher: mudarData } : undefined}
-              escolher={!t.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
+              escolher={quem ? { todos: caesPossiveis, escolhidos: quem, aoMudar: setParaQuem } : !t.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
+            {quem && outros && <AvisoPlanoOutro outros={outros} escolhidos={quem} />}
             <div className="chips tipo-sessao" role="radiogroup" aria-label="O que é?">
               {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => (
                 <button type="button" key={c} role="radio" aria-checked={t.categoria === c} className={`chip cat-${c} ${t.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>

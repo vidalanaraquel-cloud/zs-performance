@@ -11,7 +11,7 @@ import { alturaSaltoJovem } from '../lib/agilityAtraso'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type Superficies, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
-import { ParaQuem } from '../componentes/ParaQuem'
+import { AvisoPlanoOutro } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
@@ -543,13 +543,13 @@ export default function FitnessForm() {
 
       {params.has('ajustar') && s.id && <AvisoAjustar nome={cao?.nome} />}
       <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
-        {quem && outros && <ParaQuem caes={caesPossiveis} outros={outros} escolhidos={quem} aoMudar={setParaQuem} />}
         {!editarTopo && s.cao_id && s.categoria === 'treino' && (
           <section className="cartao">
             <ResumoRegisto caes={caesNoRegisto} data={s.data} hoje={hoje} extra={modoCurto ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null}
               aoMudar={modoCurto ? undefined : () => setEditarTopo(true)}
               planear={!s.id && estadoEfetivo === 'planeado' ? { aoEscolher: mudarData, fitness: true } : undefined}
-              escolher={!s.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
+              escolher={quem ? { todos: caesPossiveis, escolhidos: quem, aoMudar: setParaQuem } : !s.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
+            {quem && outros && <AvisoPlanoOutro outros={outros} escolhidos={quem} />}
           </section>
         )}
         <section className="cartao formulario" hidden={!editarTopo && Boolean(s.cao_id) && s.categoria === 'treino'}>

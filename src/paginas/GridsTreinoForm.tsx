@@ -10,7 +10,7 @@ import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { FichaGrid } from '../componentes/Grids'
 import { caesIniciais, estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
-import { ParaQuem } from '../componentes/ParaQuem'
+import { AvisoPlanoOutro } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 
@@ -79,9 +79,15 @@ export default function GridsTreinoForm() {
   const ex = exercicios.find((e) => e.id === exId)
   const passos = ex?.passos ?? []
   const cao = caes.find((c) => c.id === caoIds[0])
-  const caesPossiveis = quem ? caes.filter((c) => c.id === original?.cao_id || outros?.some((o) => o.cao.id === c.id)) : []
   const caesEstrelas = quem ?? (!id && caoIds.length > 1 ? caoIds : null)
+  const caesPossiveis = quem ? caes.filter((c) => c.id === original?.cao_id || outros?.some((o) => o.cao.id === c.id)) : []
   const alternarCao = (c: string) => {
+    // Plano a confirmar: liga e desliga cada cão, mas fica sempre pelo menos um
+    if (quem) {
+      const novo = quem.includes(c) ? quem.filter((x) => x !== c) : caesPossiveis.map((x) => x.id).filter((x) => x === c || quem.includes(x))
+      if (novo.length) setParaQuem(novo)
+      return
+    }
     if (id) return setCaoIds([c])
     setCaoIds(caoIds.includes(c) ? caoIds.filter((x) => x !== c) : [...caoIds, c])
   }
@@ -138,14 +144,15 @@ export default function GridsTreinoForm() {
       <h1 className="titulo-pagina cor-texto-agility">{futuro ? 'Planear Grids' : 'Treino de Grids'}</h1>
       {params.has('ajustar') && id && <AvisoAjustar nome={cao?.nome} />}
       <div className="formulario">
-        {quem && outros && <ParaQuem caes={caesPossiveis} outros={outros} escolhidos={quem} aoMudar={setParaQuem} />}
         <section className="cartao formulario">
-          <fieldset hidden={Boolean(quem)}><legend>{caes.length > 1 && !id ? 'Cães' : 'Cão'}</legend>
+          <fieldset><legend>{caesPossiveis.length > 1 || (caes.length > 1 && !id) ? 'Cães' : 'Cão'}</legend>
             <div className="chips">
-              {caes.map((c) => (
-                <button key={c.id} type="button" aria-pressed={caoIds.includes(c.id)} className={`chip chip-grande chip-cao ${caoIds.includes(c.id) ? 'ativo' : ''}`} style={estiloCao(c, caoIds.includes(c.id))} onClick={() => alternarCao(c.id)}>{nomeBolinha(c, caoIds.includes(c.id))}</button>
-              ))}
+              {(quem ? caesPossiveis : caes).map((c) => {
+                const sim = (quem ?? caoIds).includes(c.id)
+                return <button key={c.id} type="button" aria-pressed={sim} className={`chip chip-grande chip-cao ${sim ? 'ativo' : ''}`} style={estiloCao(c, sim)} onClick={() => alternarCao(c.id)}>{nomeBolinha(c, sim)}</button>
+              })}
             </div>
+            {quem && outros && <AvisoPlanoOutro outros={outros} escolhidos={quem} />}
           </fieldset>
 
           <fieldset><legend>Quando?</legend>
