@@ -17,6 +17,8 @@ import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
+import { ParaQuem } from '../componentes/ParaQuem'
+import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { BotaoSugestao, SugestaoAgility } from '../componentes/SugestaoAgility'
@@ -35,6 +37,15 @@ function Miniatura({ caminho, aoRemover }: { caminho: string; aoRemover: () => v
     </div>
   )
 }
+
+// Para saber se dois planos do mesmo dia são iguais
+type PlanoAgility = Pick<Treino, 'km' | 'treinador'> & { treino_competencias?: { competencia_id: string; nota: string | null }[]; treino_grids?: { exercicio_id: string }[] }
+const SELECAO_PLANO = 'id, cao_id, estado, categoria, km, treinador, treino_competencias(competencia_id, nota), treino_grids(exercicio_id)'
+const assinaturaPlano = (p: PlanoAgility) => JSON.stringify([
+  p.km ?? null, p.treinador ?? null,
+  (p.treino_competencias ?? []).map((c) => `${c.competencia_id}:${c.nota ?? ''}`).sort(),
+  (p.treino_grids ?? []).map((g) => g.exercicio_id).sort(),
+])
 
 const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 
@@ -96,6 +107,9 @@ export default function TreinoForm() {
     setGuardarJa(false)
     formRef.current?.requestSubmit()
   }, [guardarJa])
+  // Abriu um plano: ao confirmar, para quem se grava (null = a escolha à partida)
+  const [eraPlano, setEraPlano] = useState(false)
+  const [paraQuem, setParaQuem] = useState<string[] | null>(null)
   // Treino com treinador: "o que preciso de treinar mais" (vai para as sugestões do Agility, como depois da prova)
   const [focoIds, setFocoIds] = useState<string[]>([])
   const [focoNota, setFocoNota] = useState('')
@@ -112,6 +126,7 @@ export default function TreinoForm() {
       if (error) { setErro(traduzirErro(error)); return }
       const { treino_competencias, ...resto } = data as Treino
       const feitoAgora = (vemFeito || vemMudou) && resto.estado === 'planeado' && resto.data <= hojeISO()
+      setEraPlano(resto.estado === 'planeado')
       setT(feitoAgora ? { ...resto, estado: 'realizado' } : resto)
       setForcado(resto.categoria === 'descanso' && Boolean(resto.motivo_tipo))
       setComps(vemMudou ? [] : treino_competencias ?? [])
@@ -153,6 +168,10 @@ export default function TreinoForm() {
     setT((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
   }
 
+  // Confirmar um plano ("✓ Foi isto"): grava para os dois ou só para um (pedido da Ana, 25/12)
+  const aConfirmar = eraPlano && t?.id && t.estado === 'realizado' && t.categoria !== 'descanso' ? { id: t.id, cao_id: t.cao_id, data: t.data, categoria: t.categoria } : null
+  const outros = usePlanoOutros<PlanoAgility>('treinos_agility', SELECAO_PLANO, aConfirmar, caes, assinaturaPlano)
+
   // Liberta as pré-visualizações das fotografias quando se sai da página
   const previas = useRef<string[]>([])
   useEffect(() => () => previas.current.forEach((u) => URL.revokeObjectURL(u)), [])
@@ -179,7 +198,9 @@ export default function TreinoForm() {
   const escolhida = (id: string) => ids.includes(id)
   const infoDe = (id: string) => comps.find((c) => c.competencia_id === id)
   // Vários cães no mesmo registo: cada um tem as suas estrelas
-  const caesDoRegisto = !t.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
+  const quem = aConfirmar && outros?.length ? paraQuem ?? quemPorDefeito(t.cao_id, outros) : null
+  const caesPossiveis = quem ? caes.filter((c) => c.id === t.cao_id || outros?.some((o) => o.cao.id === c.id)) : []
+  const caesDoRegisto = quem ? caesPossiveis.filter((c) => quem.includes(c.id)) : !t.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
   const estrelaDe = (caoId: string, chave: string) => estrelasCaes[caoId]?.[chave] ?? null
   const mudarEstrelaDe = (caoId: string, chave: string, v: number | null) => setEstrelasCaes({ ...estrelasCaes, [caoId]: { ...estrelasCaes[caoId], [chave]: v } })
   const linhasEstrelas = (chave: string) => (caesDoRegisto ?? []).map((c) => ({ cao: c, valor: estrelaDe(c.id, chave), aoMudar: (v: number | null) => mudarEstrelaDe(c.id, chave, v) }))
@@ -219,7 +240,7 @@ export default function TreinoForm() {
   async function guardar(resposta?: RespostaCaes) {
     setPerguntar(false)
     if (!utilizador || !t) return
-    const paraCaes = t.id ? [t.cao_id] : resposta?.caes ?? escolhidos ?? []
+    const paraCaes = quem ?? (t.id ? [t.cao_id] : resposta?.caes ?? escolhidos ?? [])
     if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
     const idsPorCao: Record<string, string> = {}
     setAGuardar(true); setErro(null)
@@ -259,7 +280,7 @@ export default function TreinoForm() {
       // Estrelas: as do cão (registo para vários cães) ou as únicas que há
       const estrelaFinal = (chave: string, unica: number | null | undefined) => (porCao ? estrelaDe(caoDoRegisto, chave) : unica ?? null)
       const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas: realizado ? estrelaFinal('global', t.estrelas) : null }
-      let id = t.id
+      let id = caoDoRegisto === t.cao_id ? t.id : undefined
       if (id) {
         const { error } = await supabase.from('treinos_agility').update(dadosCao).eq('id', id)
         if (error) throw error
@@ -388,8 +409,9 @@ export default function TreinoForm() {
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
       <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
         {rapido && t.id && (
-          <p className="rapido-topo">{cao?.nome} · {t.data === hoje ? 'hoje' : t.data}{t.estado !== 'cancelado' && <> · <button type="button" className="link" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>Foi cancelado</button></>}</p>
+          <p className="rapido-topo">{(caesDoRegisto ?? (cao ? [cao] : [])).map((c) => c.nome).join(' e ')} · {t.data === hoje ? 'hoje' : t.data}{t.estado !== 'cancelado' && <> · <button type="button" className="link" onClick={() => { setEstadoAntes(t.estado); mudar('estado', 'cancelado') }}>Foi cancelado</button></>}</p>
         )}
+        {quem && outros && <ParaQuem caes={caesPossiveis} outros={outros} escolhidos={quem} aoMudar={setParaQuem} />}
         {!(rapido && t.id) && !editarTopo && t.cao_id && (
           <section className="cartao resumo-com-tipo">
             <ResumoRegisto caes={(caesDoRegisto ?? (cao ? [cao] : []))} data={t.data} hoje={hoje} aoMudar={() => setEditarTopo(true)}
@@ -407,7 +429,7 @@ export default function TreinoForm() {
         )}
         <section className="cartao formulario" hidden={(rapido && Boolean(t.id)) || (!(rapido && t.id) && !editarTopo && Boolean(t.cao_id))}>
           <div className="duas-colunas">
-            {t.id ? (
+            {quem ? null : t.id ? (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === t.cao_id)} atual={t.cao_id} aoMudar={(id) => mudar('cao_id', id)} />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} />}
             <div>
@@ -571,7 +593,7 @@ export default function TreinoForm() {
 
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
-          <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
+          <button className="botao botao-agility" disabled={aGuardar || Boolean(aConfirmar && !outros)}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
           {/* Igual no Agility, Fitness e Grids (pedido da Ana, 17/12): um plano de hoje regista-se com um toque */}
           {t.id && t.estado === 'planeado' && t.data <= hoje && t.categoria !== 'descanso' && (
             <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>

@@ -11,6 +11,8 @@ import { alturaSaltoJovem } from '../lib/agilityAtraso'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type Superficies, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
+import { ParaQuem } from '../componentes/ParaQuem'
+import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
@@ -39,6 +41,14 @@ function superficiesDoCao(sup: Superficies | null | undefined, caoId: string): S
 /** Sem as repetições por opção (um treino planeado ainda não tem repetições). */
 const semReps = (sup: Superficies | null | undefined): Superficies | null =>
   sup ? Object.fromEntries(Object.entries(sup).filter(([k]) => !k.startsWith(PREFIXO_REPS))) : null
+// Para saber se dois planos do mesmo dia são iguais (a altura da vara é de cada cão, por isso não conta)
+const assinaturaPlano = (p: SessaoFitness) => JSON.stringify([
+  p.modelo_id ?? null, p.nota ?? null,
+  [...(p.sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => [
+    l.exercicio_id ?? l.nome, [...(l.plataforma_ids ?? [])].sort(),
+    Object.entries(semReps(l.superficies) ?? {}).filter(([k, v]) => k !== ESCOLHA_ALTURA && v).sort(([a], [b]) => a.localeCompare(b)),
+  ]),
+])
 const chave = () => crypto.randomUUID()
 
 function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
@@ -91,7 +101,29 @@ export default function FitnessForm() {
   // Vários cães no mesmo registo: estrelas de cada cão
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
   // Sugestões "para não treinar sempre o mesmo": registo novo (cães escolhidos) ou o cão do registo aberto
-  const caesSugestao = sid ? (s?.cao_id ? [s.cao_id] : []) : (escolhidos ?? [])
+  // Confirmar um plano ("✓ Foi isto"): grava para os dois ou só para um (pedido da Ana, 25/12)
+  const [eraPlano, setEraPlano] = useState(false)
+  const [paraQuem, setParaQuem] = useState<string[] | null>(null)
+  const aConfirmar = eraPlano && s?.id && s.categoria !== 'descanso' && s.data <= hoje && s.estado !== 'cancelado' && (s.estado === 'realizado' || s.data < hoje)
+    ? { id: s.id, cao_id: s.cao_id, data: s.data, categoria: s.categoria } : null
+  const outros = usePlanoOutros<SessaoFitness>('sessoes_fitness', SELECAO_FITNESS, aConfirmar, caes, assinaturaPlano)
+  const quem = aConfirmar && outros?.length ? paraQuem ?? quemPorDefeito(aConfirmar.cao_id, outros) : null
+  // Jump Box: cada cão fica com a altura da vara do seu próprio plano ("vara@id"), nunca com a do outro
+  const alturasPostas = useRef(false)
+  useEffect(() => {
+    if (alturasPostas.current || !outros?.length || !s) return
+    alturasPostas.current = true
+    setLinhas((atual) => atual.map((l) => {
+      const { [ESCOLHA_ALTURA]: minha, ...sup } = l.superficies ?? {}
+      if (minha) sup[chaveAlturaCao(s.cao_id)] = minha
+      for (const o of outros) {
+        const dele = o.plano?.sessao_fitness_linhas?.find((x) => x.exercicio_id && x.exercicio_id === l.exercicio_id)?.superficies?.[ESCOLHA_ALTURA]
+        if (dele) sup[chaveAlturaCao(o.cao.id)] = dele
+      }
+      return { ...l, superficies: sup }
+    }))
+  }, [outros, s])
+  const caesSugestao = quem ?? (sid ? (s?.cao_id ? [s.cao_id] : []) : (escolhidos ?? []))
   const atrasos = useAtrasoFitness(caesSugestao, exercicios, s?.data)
 
   useEffect(() => {
@@ -101,6 +133,7 @@ export default function FitnessForm() {
       const { sessao_fitness_linhas, ...resto } = data as SessaoFitness
       // "Registar hoje" de um treino planeado para hoje (?feito=1): passa a feito
       setS(params.has('feito') && resto.estado === 'planeado' && resto.data <= hoje ? { ...resto, estado: 'realizado' } : resto)
+      setEraPlano(resto.estado === 'planeado')
       setModo(resto.modelo_id ? 'programa' : 'livre')
       setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, plataforma_ids: l.plataforma_ids ?? [], chave: chave() })))
     })
@@ -181,7 +214,8 @@ export default function FitnessForm() {
   const modelo = modelos.find((m) => m.id === s.modelo_id)
   // "✓ Foi isto" curto: o plano fica só para ler; faltam as repetições e as estrelas
   const modoCurto = curto && realizado && Boolean(s.id) && s.categoria === 'treino' && linhas.length > 0
-  const caesDoRegisto = !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
+  const caesPossiveis = quem ? caes.filter((c) => c.id === s.cao_id || outros?.some((o) => o.cao.id === c.id)) : []
+  const caesDoRegisto = quem ? caesPossiveis.filter((c) => quem.includes(c.id)) : !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
   // Jump Box: até que altura pode saltar o cão jovem neste dia (ex.: "Z'Otto: até 15 cm")
   const caesNoRegisto = caesDoRegisto ?? caes.filter((c) => c.id === s.cao_id)
   const alturasJovens = caesNoRegisto.flatMap((c) => { const a = alturaSaltoJovem(c.data_nascimento, s.data); return a ? [`${c.nome}: até ${a} cm`] : [] })
@@ -197,7 +231,7 @@ export default function FitnessForm() {
   async function guardar(resposta?: RespostaCaes) {
     setPerguntar(false)
     if (!s) return
-    const paraCaes = s.id ? [s.cao_id] : resposta?.caes ?? escolhidos ?? []
+    const paraCaes = quem ?? (s.id ? [s.cao_id] : resposta?.caes ?? escolhidos ?? [])
     if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
     const idsPorCao: Record<string, string> = {}
     setAGuardar(true); setErro(null)
@@ -224,7 +258,7 @@ export default function FitnessForm() {
       for (const caoDoRegisto of paraCaes) {
       const estrelas = cat !== 'descanso' && feito ? (caesDoRegisto ? estrelasCaes[caoDoRegisto] ?? null : s.estrelas ?? null) : null
       const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas }
-      let id = s.id
+      let id = caoDoRegisto === s.cao_id ? s.id : undefined
       if (id) {
         const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
         if (error) throw error
@@ -319,7 +353,12 @@ export default function FitnessForm() {
               </div>
               {modoCurto && (() => {
                 // Só para ler: o que estava escolhido no plano (ex.: "30 cm · Recorte + Out em extensão")
-                const ditas = (ficha?.escolhas ?? []).map((x) => l.superficies?.[x.chave]).filter(Boolean)
+                const ditas = (ficha?.escolhas ?? []).map((x) => {
+                  if (x.chave !== ESCOLHA_ALTURA || !quem) return l.superficies?.[x.chave]
+                  // Alturas de cada cão: "Zybú 40 cm · Z'Otto 20 cm" (uma só se for para um cão)
+                  return (caesDoRegisto ?? []).filter((c) => l.superficies?.[chaveAlturaCao(c.id)])
+                    .map((c) => `${quem.length > 1 ? `${c.nome} ` : ''}${l.superficies?.[chaveAlturaCao(c.id)]}`).join(' · ')
+                }).filter(Boolean)
                 return ditas.length > 0 ? <p className="linha-plano">{ditas.join(' · ')}</p> : null
               })()}
               {modoCurto && porOpcao && (
@@ -358,7 +397,7 @@ export default function FitnessForm() {
                 })
                 // Jump Box para os dois cães: uma só linha de alturas, cada cão na sua cor (pedido da Ana, 17/12).
                 // Um toque num botão vazio dá-o ao cão que ainda não tem altura; mais toques: outro cão → os dois → nenhum.
-                if (x.chave === ESCOLHA_ALTURA && caesDoRegisto) {
+                if (x.chave === ESCOLHA_ALTURA && caesDoRegisto && caesDoRegisto.length > 1) {
                   const osCaes = caes.filter((c) => caesDoRegisto.some((y) => y.id === c.id))
                   const de = (o: string) => osCaes.filter((c) => l.superficies?.[chaveAlturaCao(c.id)] === o)
                   const tocar = (o: string) => {
@@ -401,7 +440,7 @@ export default function FitnessForm() {
                 return (
                   <div key={x.chave} className="escolha-superficie">
                     <span className="escolha-rotulo">{x.rotulo}{x.multipla ? <small> (podes escolher vários)</small> : null}</span>
-                    <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>{botoes(x.chave)}</div>
+                    <div className="chips" role="group" aria-label={`${x.rotulo} (${partesNome(l.nome).acao})`}>{botoes(x.chave === ESCOLHA_ALTURA && quem ? chaveAlturaCao(quem[0]) : x.chave)}</div>
                     {porOpcao?.chave === x.chave && (
                       <div className="reps-por-opcao">
                         {porOpcao.opcoes.map((o) => (
@@ -504,6 +543,7 @@ export default function FitnessForm() {
 
       {params.has('ajustar') && s.id && <AvisoAjustar nome={cao?.nome} />}
       <form ref={formRef} className="formulario" onSubmit={aoSubmeter}>
+        {quem && outros && <ParaQuem caes={caesPossiveis} outros={outros} escolhidos={quem} aoMudar={setParaQuem} />}
         {!editarTopo && s.cao_id && s.categoria === 'treino' && (
           <section className="cartao">
             <ResumoRegisto caes={caesNoRegisto} data={s.data} hoje={hoje} extra={modoCurto ? (modelo ? tituloModelo(modelo) : 'Treino livre') : null}
@@ -514,7 +554,7 @@ export default function FitnessForm() {
         )}
         <section className="cartao formulario" hidden={!editarTopo && Boolean(s.cao_id) && s.categoria === 'treino'}>
           <div className="duas-colunas">
-            {s.id ? (
+            {quem ? null : s.id ? (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === s.cao_id)} atual={s.cao_id} aoMudar={(id) => mudar('cao_id', id)} cor="fitness" />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} cor="fitness" />}
             <div>
@@ -616,7 +656,7 @@ export default function FitnessForm() {
 
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
-          <button className="botao botao-fitness" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
+          <button className="botao botao-fitness" disabled={aGuardar || Boolean(aConfirmar && !outros)}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
           {s.id && s.categoria !== 'descanso' && estadoEfetivo === 'planeado' && s.data === hoje && (
             <button type="button" className="botao botao-secundario" onClick={() => mudar('estado', 'realizado')}>✓ Já fiz este treino</button>
           )}
