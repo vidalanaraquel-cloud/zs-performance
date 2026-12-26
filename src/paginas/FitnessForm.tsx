@@ -11,8 +11,9 @@ import { alturaSaltoJovem } from '../lib/agilityAtraso'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type Superficies, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
-import { AvisoPlanoOutro } from '../componentes/AvisoPlanoOutro'
+import { AvisoPlanoOutro, AvisoTreinoGuardado } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
+import { soMudancas, useGemeos } from '../lib/gemeos'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
@@ -50,6 +51,31 @@ const assinaturaPlano = (p: SessaoFitness) => JSON.stringify([
   ]),
 ])
 const chave = () => crypto.randomUUID()
+
+/** As linhas do treino do outro cão com as mudanças feitas neste (o que era diferente nele fica como estava). */
+function linhasComMudancas(antes: LinhaSessao[], agora: Linha[], dele: LinhaSessao[], caoId: string): Omit<LinhaSessao, 'id'>[] {
+  const nome = (l: LinhaSessao) => `${l.aquecimento}|${l.exercicio_id ?? l.nome}`
+  const de = <L extends LinhaSessao>(lista: L[], l: LinhaSessao) => lista.find((x) => nome(x) === nome(l))
+  const comuns = (sup: Superficies | null | undefined) => Object.fromEntries(Object.entries(sup ?? {}).filter(([k, v]) => k !== ESCOLHA_ALTURA && !k.includes('@') && v))
+  const ficam = dele.flatMap((d) => {
+    const a = de(antes, d), n = de(agora, d)
+    if (a && !n) return []
+    if (!n) return [d]
+    const sup = { ...(d.superficies ?? {}) }
+    const velhas = comuns(a?.superficies), novas = comuns(n.superficies)
+    for (const k of new Set([...Object.keys(velhas), ...Object.keys(novas)])) {
+      if (velhas[k] === novas[k]) continue
+      if (novas[k]) sup[k] = novas[k]; else delete sup[k]
+    }
+    // A altura da vara é de cada cão
+    const altura = n.superficies?.[chaveAlturaCao(caoId)]
+    if (altura) sup[ESCOLHA_ALTURA] = altura; else delete sup[ESCOLHA_ALTURA]
+    const mudouReps = !a || String(a.repeticoes ?? '') !== String(n.repeticoes ?? '')
+    return [{ ...d, superficies: Object.keys(sup).length ? sup : null, repeticoes: mudouReps ? n.repeticoes : d.repeticoes }]
+  })
+  const novas = agora.filter((n) => !de(antes, n) && !de(dele, n)).map((n) => ({ ...n, superficies: superficiesDoCao(n.superficies, caoId) }))
+  return [...ficam, ...novas]
+}
 
 function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
   return (m?.fitness_modelo_linhas ?? []).map((l) => ({ chave: chave(), exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: l.ordem, repeticoes: null, plataforma_ids: [], superficies: l.superficies ?? null }))
@@ -106,8 +132,12 @@ export default function FitnessForm() {
   const [paraQuem, setParaQuem] = useState<string[] | null>(null)
   const aConfirmar = eraPlano && s?.id && s.categoria !== 'descanso' && s.data <= hoje && (s.estado !== 'planeado' || s.data < hoje)
     ? { id: s.id, cao_id: s.cao_id, data: s.data, categoria: s.categoria } : null
-  const outros = usePlanoOutros<SessaoFitness>('sessoes_fitness', SELECAO_FITNESS, aConfirmar, caes, assinaturaPlano)
-  const quem = aConfirmar && outros?.length ? paraQuem ?? quemPorDefeito(aConfirmar.cao_id, outros) : null
+  const planosOutros = usePlanoOutros<SessaoFitness>('sessoes_fitness', SELECAO_FITNESS, aConfirmar, caes, assinaturaPlano)
+  // Alterar um treino já guardado: nos dois cães ou só num (pedido da Ana, 26/12)
+  const [guardado, setGuardado] = useState<SessaoFitness | null>(null)
+  const gemeos = useGemeos<SessaoFitness>('sessoes_fitness', SELECAO_FITNESS, aConfirmar ? null : guardado, caes, assinaturaPlano, true)
+  const outros = aConfirmar ? planosOutros : gemeos
+  const quem = !outros?.length || !s ? null : paraQuem ?? (aConfirmar ? quemPorDefeito(aConfirmar.cao_id, outros) : [s.cao_id])
   // Jump Box: cada cão fica com a altura da vara do seu próprio plano ("vara@id"), nunca com a do outro
   const alturasPostas = useRef(false)
   useEffect(() => {
@@ -134,6 +164,7 @@ export default function FitnessForm() {
       // "Registar hoje" de um treino planeado para hoje (?feito=1): passa a feito
       setS(params.has('feito') && resto.estado === 'planeado' && resto.data <= hoje ? { ...resto, estado: 'realizado' } : resto)
       setEraPlano(resto.estado === 'planeado')
+      setGuardado(data as SessaoFitness)
       setModo(resto.modelo_id ? 'programa' : 'livre')
       setLinhas([...(sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem).map((l) => ({ ...l, plataforma_ids: l.plataforma_ids ?? [], chave: chave() })))
     })
@@ -215,9 +246,14 @@ export default function FitnessForm() {
   // "✓ Foi isto" curto: o plano fica só para ler; faltam as repetições e as estrelas
   const modoCurto = curto && realizado && Boolean(s.id) && s.categoria === 'treino' && linhas.length > 0
   const caesPossiveis = quem ? caes.filter((c) => c.id === s.cao_id || outros?.some((o) => o.cao.id === c.id)) : []
-  const caesDoRegisto = quem ? caesPossiveis.filter((c) => quem.includes(c.id)) : !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
+  const soDono = !aConfirmar && quem?.length === 1 && quem[0] === s.cao_id
+  const caesDoRegisto = quem && soDono ? null : quem ? caesPossiveis.filter((c) => quem.includes(c.id)) : !s.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
   // Jump Box: até que altura pode saltar o cão jovem neste dia (ex.: "Z'Otto: até 15 cm")
   const caesNoRegisto = caesDoRegisto ?? caes.filter((c) => c.id === s.cao_id)
+  // Estrelas de cada cão: num treino guardado, partem das que cada um já tinha
+  const estrelaDe = (id: string) => estrelasCaes[id] !== undefined ? estrelasCaes[id]
+    : aConfirmar || !gemeos ? null : id === s.cao_id ? s.estrelas ?? null : gemeos.find((g) => g.cao.id === id)?.plano?.estrelas ?? null
+  const mudarEstrelaDe = (id: string, v: number | null) => !aConfirmar && s.id && id === s.cao_id ? mudar('estrelas', v) : setEstrelasCaes({ ...estrelasCaes, [id]: v })
   const alturasJovens = caesNoRegisto.flatMap((c) => { const a = alturaSaltoJovem(c.data_nascimento, s.data); return a ? [`${c.nome}: até ${a} cm`] : [] })
 
   // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
@@ -226,6 +262,19 @@ export default function FitnessForm() {
     if (!s) return
     if (!s.id && (escolhidos?.length ?? 0) > 1) return setPerguntar(true)
     guardar()
+  }
+
+  /** Exercícios: substitui os antigos pelos novos. */
+  async function gravarLinhas(sessaoId: string, novas: Omit<LinhaSessao, 'id'>[], feito: boolean) {
+    const { error: e1 } = await supabase.from('sessao_fitness_linhas').delete().eq('sessao_id', sessaoId)
+    if (e1) throw e1
+    if (!novas.length) return
+    const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(novas.map((l, i) => ({
+      sessao_id: sessaoId, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
+      plataforma_ids: l.plataforma_ids, superficies: feito ? l.superficies : semReps(l.superficies),
+      repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
+    })))
+    if (e2) throw e2
   }
 
   async function guardar(resposta?: RespostaCaes) {
@@ -256,9 +305,22 @@ export default function FitnessForm() {
       }
       // Um registo igual para cada cão escolhido (depois cada um pode ser editado à parte)
       for (const caoDoRegisto of paraCaes) {
-      const estrelas = cat !== 'descanso' && feito ? (caesDoRegisto ? estrelasCaes[caoDoRegisto] ?? null : s.estrelas ?? null) : null
+      const estrelas = cat !== 'descanso' && feito ? (caesDoRegisto ? estrelaDe(caoDoRegisto) : s.estrelas ?? null) : null
       const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas }
-      let id = caoDoRegisto === s.cao_id ? s.id : quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined
+      const gemeo = aConfirmar || caoDoRegisto === s.cao_id ? undefined : gemeos?.find((g) => g.cao.id === caoDoRegisto)
+      // Treino guardado, no do outro cão: só as mudanças feitas agora (e as estrelas dele)
+      if (gemeo?.plano && guardado) {
+        const { titulo, ...mudancas } = soMudancas(dados, { ...guardado, estrelas: null })
+        const { error } = await supabase.from('sessoes_fitness').update({ ...mudancas, ...('modelo_id' in mudancas ? { titulo } : {}), estrelas }).eq('id', gemeo.plano.id)
+        if (error) throw error
+        const dele = [...(gemeo.plano.sessao_fitness_linhas ?? [])].sort((a, b) => a.ordem - b.ordem)
+        await gravarLinhas(gemeo.plano.id, ehTreino ? linhasComMudancas(guardado.sessao_fitness_linhas ?? [], linhas, dele, caoDoRegisto) : [], feito)
+        idsPorCao[caoDoRegisto] = gemeo.plano.id
+        continue
+      }
+      // Trocou o cão deste treino (o outro não o tinha): o treino passa a ser dele
+      const passaPara = gemeo && !gemeo.refazer && !paraCaes.includes(s.cao_id) && paraCaes.length === 1
+      let id = caoDoRegisto === s.cao_id || passaPara ? s.id : gemeo?.refazer ?? (quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined)
       if (id) {
         const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
         if (error) throw error
@@ -279,17 +341,7 @@ export default function FitnessForm() {
         }
       }
       idsPorCao[caoDoRegisto] = id
-      // Exercícios: substitui os antigos pelos que estão no ecrã
-      const { error: e1 } = await supabase.from('sessao_fitness_linhas').delete().eq('sessao_id', id)
-      if (e1) throw e1
-      if (ehTreino && linhas.length) {
-        const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(linhas.map((l, i) => ({
-          sessao_id: id, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
-          plataforma_ids: l.plataforma_ids, superficies: superficiesDoCao(feito ? l.superficies : semReps(l.superficies), caoDoRegisto),
-          repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
-        })))
-        if (e2) throw e2
-      }
+      await gravarLinhas(id, ehTreino ? linhas.map((l) => ({ ...l, superficies: superficiesDoCao(l.superficies, caoDoRegisto) })) : [], feito)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/fitness/sessao/${idsPorCao[resposta.ajustar]}?ajustar=1`)
       navegar(params.get('de') === 'ateam' ? '/' : paraCaes.length > 1 ? (s.data === hoje ? '/' : `/calendario?d=${s.data}`) : `/calendario?cao=${paraCaes[0]}&d=${s.data}`)
@@ -549,12 +601,12 @@ export default function FitnessForm() {
               aoMudar={modoCurto ? undefined : () => setEditarTopo(true)}
               planear={!s.id && estadoEfetivo === 'planeado' ? { aoEscolher: mudarData, fitness: true } : undefined}
               escolher={quem ? { todos: caesPossiveis, escolhidos: quem, aoMudar: setParaQuem } : !s.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
-            {quem && outros && <AvisoPlanoOutro outros={outros} escolhidos={quem} />}
+            {quem && outros && (aConfirmar ? <AvisoPlanoOutro outros={outros} escolhidos={quem} /> : <AvisoTreinoGuardado outros={outros} escolhidos={quem} dono={s.cao_id} />)}
           </section>
         )}
         <section className="cartao formulario" hidden={!editarTopo && Boolean(s.cao_id) && s.categoria === 'treino'}>
           <div className="duas-colunas">
-            {quem ? null : s.id ? (
+            {quem ? !aConfirmar && <EscolherCaes caes={caesPossiveis} escolhidos={quem} aoMudar={(ids) => ids.length && setParaQuem(ids)} cor="fitness" /> : s.id ? !aConfirmar && caes.length > 1 ? null : (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === s.cao_id)} atual={s.cao_id} aoMudar={(id) => mudar('cao_id', id)} cor="fitness" />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} cor="fitness" />}
             <div>
@@ -638,7 +690,7 @@ export default function FitnessForm() {
           <section className="cartao formulario borda-realizado">
             <div className="campo">
               <span>Avaliação{caesDoRegisto ? ' de cada cão' : ''}</span>
-              {caesDoRegisto ? <EstrelasPorCao rotulo="Avaliação" linhas={caesDoRegisto.map((c) => ({ cao: c, valor: estrelasCaes[c.id] ?? null, aoMudar: (v) => setEstrelasCaes({ ...estrelasCaes, [c.id]: v }) }))} />
+              {caesDoRegisto ? <EstrelasPorCao rotulo="Avaliação" linhas={caesDoRegisto.map((c) => ({ cao: c, valor: estrelaDe(c.id), aoMudar: (v) => mudarEstrelaDe(c.id, v) }))} />
                 : <Estrelas valor={s.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação" />}
             </div>
             <label>Como correu

@@ -17,8 +17,9 @@ import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
-import { AvisoPlanoOutro } from '../componentes/AvisoPlanoOutro'
+import { AvisoPlanoOutro, AvisoTreinoGuardado } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
+import { juntarMudancas, soMudancas, useGemeos } from '../lib/gemeos'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { BotaoSugestao, SugestaoAgility } from '../componentes/SugestaoAgility'
@@ -46,6 +47,10 @@ const assinaturaPlano = (p: PlanoAgility) => JSON.stringify([
   (p.treino_competencias ?? []).map((c) => `${c.competencia_id}:${c.nota ?? ''}`).sort(),
   (p.treino_grids ?? []).map((g) => g.exercicio_id).sort(),
 ])
+
+// Alterar um treino guardado: o registo completo do outro cão
+type TreinoGuardado = Treino & { treino_grids?: { exercicio_id: string }[] }
+const SELECAO_GUARDADO = '*, treino_competencias(competencia_id, estrelas, nota), treino_grids(exercicio_id)'
 
 const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 
@@ -107,6 +112,10 @@ export default function TreinoForm() {
     setGuardarJa(false)
     formRef.current?.requestSubmit()
   }, [guardarJa])
+  // Registo guardado tal como estava ao abrir (para saber o que mudou)
+  const [guardado, setGuardado] = useState<Treino | null>(null)
+  const [gridsCarregados, setGridsCarregados] = useState<string[]>([])
+  const [focoCarregado, setFocoCarregado] = useState('[[],""]')
   // Abriu um plano: ao confirmar, para quem se grava (null = a escolha à partida)
   const [eraPlano, setEraPlano] = useState(false)
   const [paraQuem, setParaQuem] = useState<string[] | null>(null)
@@ -127,15 +136,19 @@ export default function TreinoForm() {
       const { treino_competencias, ...resto } = data as Treino
       const feitoAgora = (vemFeito || vemMudou) && resto.estado === 'planeado' && resto.data <= hojeISO()
       setEraPlano(resto.estado === 'planeado')
+      setGuardado(data as Treino)
       setT(feitoAgora ? { ...resto, estado: 'realizado' } : resto)
       setForcado(resto.categoria === 'descanso' && Boolean(resto.motivo_tipo))
       setComps(vemMudou ? [] : treino_competencias ?? [])
       setIdsCarregados(vemMudou ? [] : (treino_competencias ?? []).map((c) => c.competencia_id))
     })
-    supabase.from('treino_grids').select('exercicio_id, ordem').eq('treino_id', tid).order('ordem').then(({ data }) => setGridIds((data ?? []).map((g) => g.exercicio_id as string)))
+    supabase.from('treino_grids').select('exercicio_id, ordem').eq('treino_id', tid).order('ordem').then(({ data }) => {
+      const lista = (data ?? []).map((g) => g.exercicio_id as string)
+      setGridIds(lista); setGridsCarregados(lista)
+    })
     supabase.from('focos_treino').select('competencia_ids, nota').eq('prova_chave', tid).limit(1).then(({ data }) => {
       const f = data?.[0] as { competencia_ids: string[]; nota: string | null } | undefined
-      if (f) { setFocoExiste(true); setFocoIds(f.competencia_ids); setFocoNota(f.nota ?? '') }
+      if (f) { setFocoExiste(true); setFocoIds(f.competencia_ids); setFocoNota(f.nota ?? ''); setFocoCarregado(JSON.stringify([f.competencia_ids, f.nota ?? ''])) }
     })
     supabase.from('anexos').select('*').eq('treino_agility_id', tid).order('criado_em').then(({ data }) => setAnexos(data ?? []))
   }, [tid, vemFeito, vemMudou])
@@ -170,7 +183,11 @@ export default function TreinoForm() {
 
   // Confirmar (ou cancelar) um plano: grava para os dois ou só para um (pedido da Ana, 25/12)
   const aConfirmar = eraPlano && t?.id && t.estado !== 'planeado' && t.data <= hojeISO() && t.categoria !== 'descanso' ? { id: t.id, cao_id: t.cao_id, data: t.data, categoria: t.categoria } : null
-  const outros = usePlanoOutros<PlanoAgility>('treinos_agility', SELECAO_PLANO, aConfirmar, caes, assinaturaPlano)
+  const planosOutros = usePlanoOutros<PlanoAgility>('treinos_agility', SELECAO_PLANO, aConfirmar, caes, assinaturaPlano)
+
+  // Alterar um treino já guardado: nos dois cães ou só num (pedido da Ana, 26/12)
+  const gemeos = useGemeos<TreinoGuardado>('treinos_agility', SELECAO_GUARDADO, aConfirmar ? null : guardado, caes, assinaturaPlano, guardado?.categoria !== 'treino')
+  const outros = aConfirmar ? planosOutros : gemeos
 
   // Liberta as pré-visualizações das fotografias quando se sai da página
   const previas = useRef<string[]>([])
@@ -198,11 +215,22 @@ export default function TreinoForm() {
   const escolhida = (id: string) => ids.includes(id)
   const infoDe = (id: string) => comps.find((c) => c.competencia_id === id)
   // Vários cães no mesmo registo: cada um tem as suas estrelas
-  const quem = aConfirmar && outros?.length ? paraQuem ?? quemPorDefeito(t.cao_id, outros) : null
+  const quem = !outros?.length ? null : paraQuem ?? (aConfirmar && planosOutros ? quemPorDefeito(t.cao_id, planosOutros) : [t.cao_id])
+  const soDono = !aConfirmar && quem?.length === 1 && quem[0] === t.cao_id
   const caesPossiveis = quem ? caes.filter((c) => c.id === t.cao_id || outros?.some((o) => o.cao.id === c.id)) : []
-  const caesDoRegisto = quem ? caesPossiveis.filter((c) => quem.includes(c.id)) : !t.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
-  const estrelaDe = (caoId: string, chave: string) => estrelasCaes[caoId]?.[chave] ?? null
-  const mudarEstrelaDe = (caoId: string, chave: string, v: number | null) => setEstrelasCaes({ ...estrelasCaes, [caoId]: { ...estrelasCaes[caoId], [chave]: v } })
+  const caesDoRegisto = quem && soDono ? null : quem ? caesPossiveis.filter((c) => quem.includes(c.id)) : !t.id && (escolhidos?.length ?? 0) > 1 ? (escolhidos ?? []).map((id) => caes.find((c) => c.id === id)).filter((c) => c !== undefined) : null
+  // Num treino guardado, as estrelas de cada cão partem das que ele já tinha
+  const doDono = (caoId: string) => !aConfirmar && Boolean(t.id) && caoId === t.cao_id
+  const estrelaDe = (caoId: string, chave: string): number | null => {
+    if (doDono(caoId)) return (chave === 'global' ? t.estrelas : infoDe(chave)?.estrelas) ?? null
+    const posta = estrelasCaes[caoId]?.[chave]
+    if (posta !== undefined) return posta
+    const dele = aConfirmar ? null : gemeos?.find((g) => g.cao.id === caoId)?.plano
+    return (chave === 'global' ? dele?.estrelas : dele?.treino_competencias?.find((c) => c.competencia_id === chave)?.estrelas) ?? null
+  }
+  const mudarEstrelaDe = (caoId: string, chave: string, v: number | null) => doDono(caoId)
+    ? (chave === 'global' ? mudar('estrelas', v) : mudarComp(chave, { estrelas: v }))
+    : setEstrelasCaes({ ...estrelasCaes, [caoId]: { ...estrelasCaes[caoId], [chave]: v } })
   const linhasEstrelas = (chave: string) => (caesDoRegisto ?? []).map((c) => ({ cao: c, valor: estrelaDe(c.id, chave), aoMudar: (v: number | null) => mudarEstrelaDe(c.id, chave, v) }))
   // A opção "Grids" (primeiro nível) abre a lista de exercícios de grids
   const compGrids = competencias.find((c) => !c.pai_id && c.nome.trim().toLowerCase() === 'grids')
@@ -280,9 +308,29 @@ export default function TreinoForm() {
       // Estrelas: as do cão (registo para vários cães) ou as únicas que há
       const estrelaFinal = (chave: string, unica: number | null | undefined) => (porCao ? estrelaDe(caoDoRegisto, chave) : unica ?? null)
       const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas: realizado ? estrelaFinal('global', t.estrelas) : null }
-      let id = caoDoRegisto === t.cao_id ? t.id : quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined
+      const gemeo = aConfirmar || caoDoRegisto === t.cao_id ? undefined : gemeos?.find((g) => g.cao.id === caoDoRegisto)
+      // Trocou o cão deste treino (o outro não o tinha): o treino passa a ser dele
+      const passaPara = gemeo && !gemeo.plano && !gemeo.refazer && !paraCaes.includes(t.cao_id) && paraCaes.length === 1
+      let id = caoDoRegisto === t.cao_id || passaPara ? t.id : gemeo?.refazer ?? (quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined)
+      // Treino guardado, no do outro cão: só as mudanças feitas agora (o que era diferente nele fica como estava)
+      const dele = gemeo?.plano && guardado ? gemeo.plano : null
+      const idsDele = dele && cat === 'treino'
+        ? [...new Set([...juntarMudancas(idsCarregados ?? [], ids, (dele.treino_competencias ?? []).map((c) => c.competencia_id)), ...ids.filter((x) => estrelasCaes[caoDoRegisto]?.[x])].flatMap((x) => caminho(competencias, x).map((c) => c.id)))]
+        : null
+      const escolhasCao = !dele || !idsDele ? escolhas : idsDele.map((x) => {
+        const antes = guardado?.treino_competencias?.find((c) => c.competencia_id === x)?.nota ?? null
+        const agora = infoDe(x)?.nota ?? null
+        const nota = ids.includes(x) && texto(agora) !== texto(antes) ? agora : dele.treino_competencias?.find((c) => c.competencia_id === x)?.nota ?? null
+        return { competencia_id: x, estrelas: null as number | null, nota }
+      })
+      const gridsCao = dele ? juntarMudancas(gridsCarregados, gridIds, (dele.treino_grids ?? []).map((g) => g.exercicio_id)) : gridIds
+      const linha = dele && guardado ? {
+        ...soMudancas(dados, { ...guardado, estrelas: null }),
+        tipo: cat === 'treino' ? competencias.filter((c) => !c.pai_id && escolhasCao.some((x) => x.competencia_id === c.id)).map((c) => c.nome).join(', ') || null : null,
+        estrelas: dadosCao.estrelas,
+      } : dadosCao
       if (id) {
-        const { error } = await supabase.from('treinos_agility').update(dadosCao).eq('id', id)
+        const { error } = await supabase.from('treinos_agility').update(linha).eq('id', id)
         if (error) throw error
       } else {
         // Registo feito num dia que já tinha treino planeado para este cão: o planeado passa a feito (não fica em duplicado)
@@ -303,22 +351,22 @@ export default function TreinoForm() {
       idsPorCao[caoDoRegisto] = id
 
       // Competências: apaga as que saíram e grava as escolhidas
-      const ids = escolhas.map((c) => c.competencia_id)
-      const avaliar = new Set(pontas(competencias, ids))
+      const idsCao = escolhasCao.map((c) => c.competencia_id)
+      const avaliar = new Set(pontas(competencias, idsCao))
       let apagar = supabase.from('treino_competencias').delete().eq('treino_id', id)
-      if (ids.length) apagar = apagar.not('competencia_id', 'in', `(${ids.join(',')})`)
+      if (idsCao.length) apagar = apagar.not('competencia_id', 'in', `(${idsCao.join(',')})`)
       const { error: e1 } = await apagar
       if (e1) throw e1
-      if (ids.length) {
+      if (idsCao.length) {
         const { error: e2 } = await supabase.from('treino_competencias').upsert(
-          escolhas.map((c) => ({ treino_id: id, competencia_id: c.competencia_id, estrelas: realizado && avaliar.has(c.competencia_id) ? estrelaFinal(c.competencia_id, c.estrelas) : null, nota: texto(c.nota) })),
+          escolhasCao.map((c) => ({ treino_id: id, competencia_id: c.competencia_id, estrelas: realizado && avaliar.has(c.competencia_id) ? estrelaFinal(c.competencia_id, c.estrelas) : null, nota: texto(c.nota) })),
           { onConflict: 'treino_id,competencia_id' },
         )
         if (e2) throw e2
       }
 
       // Exercícios de grids (só se "Grids" estiver escolhido)
-      const gridsFinal = cat === 'treino' && compGrids && ids.includes(compGrids.id) ? gridIds : []
+      const gridsFinal = cat === 'treino' && compGrids && idsCao.includes(compGrids.id) ? gridsCao : []
       let apagarG = supabase.from('treino_grids').delete().eq('treino_id', id)
       if (gridsFinal.length) apagarG = apagarG.not('exercicio_id', 'in', `(${gridsFinal.join(',')})`)
       const { error: e3 } = await apagarG
@@ -340,6 +388,8 @@ export default function TreinoForm() {
       const nomeTreinador = cat === 'treino' && estado === 'realizado' ? dados.treinador : null
       if (nomeTreinador && (focoExiste || focoIds.length > 0 || focoNota.trim())) {
         for (const caoF of paraCaes) {
+          // Sem mudanças aqui, o outro cão fica com o que já tinha
+          if (!aConfirmar && t.id && caoF !== t.cao_id && JSON.stringify([focoIds, focoNota]) === focoCarregado) continue
           const treinoId = idsPorCao[caoF]
           const foco = { inicio: t.data, fim: somarDias(t.data, DIAS_FOCO_TREINADOR), competencia_ids: focoIds, nota: focoNota.trim() || null, origem: nomeTreinador }
           const { data: ja } = await supabase.from('focos_treino').select('id').eq('cao_id', caoF).eq('prova_chave', treinoId).limit(1)
@@ -414,7 +464,7 @@ export default function TreinoForm() {
         {rapido && quem && outros && (
           <section className="cartao">
             <ResumoRegisto caes={[]} data={t.data} hoje={hoje} escolher={{ todos: caesPossiveis, escolhidos: quem, aoMudar: setParaQuem }} />
-            <AvisoPlanoOutro outros={outros} escolhidos={quem} />
+            {aConfirmar ? <AvisoPlanoOutro outros={outros} escolhidos={quem} /> : <AvisoTreinoGuardado outros={outros} escolhidos={quem} dono={t.cao_id} />}
           </section>
         )}
         {!(rapido && t.id) && !editarTopo && t.cao_id && (
@@ -422,7 +472,7 @@ export default function TreinoForm() {
             <ResumoRegisto caes={(caesDoRegisto ?? (cao ? [cao] : []))} data={t.data} hoje={hoje} aoMudar={() => setEditarTopo(true)}
               planear={!t.id && t.estado === 'planeado' ? { aoEscolher: mudarData } : undefined}
               escolher={quem ? { todos: caesPossiveis, escolhidos: quem, aoMudar: setParaQuem } : !t.id && caes.filter((c) => c.ativo).length > 1 ? { todos: caes.filter((c) => c.ativo), escolhidos: escolhidos ?? [], aoMudar: mudarEscolhidos } : undefined} />
-            {quem && outros && <AvisoPlanoOutro outros={outros} escolhidos={quem} />}
+            {quem && outros && (aConfirmar ? <AvisoPlanoOutro outros={outros} escolhidos={quem} /> : <AvisoTreinoGuardado outros={outros} escolhidos={quem} dono={t.cao_id} />)}
             <div className="chips tipo-sessao" role="radiogroup" aria-label="O que é?">
               {(Object.keys(NOMES_CATEGORIA) as CategoriaSessao[]).map((c) => (
                 <button type="button" key={c} role="radio" aria-checked={t.categoria === c} className={`chip cat-${c} ${t.categoria === c ? 'ativo' : ''}`} onClick={() => mudar('categoria', c)}>
@@ -435,7 +485,7 @@ export default function TreinoForm() {
         )}
         <section className="cartao formulario" hidden={(rapido && Boolean(t.id)) || (!(rapido && t.id) && !editarTopo && Boolean(t.cao_id))}>
           <div className="duas-colunas">
-            {quem ? null : t.id ? (
+            {quem ? !aConfirmar && <EscolherCaes caes={caesPossiveis} escolhidos={quem} aoMudar={(ids) => ids.length && setParaQuem(ids)} /> : t.id ? !aConfirmar && caes.length > 1 ? null : (
               <EscolherUmCao caes={caes.filter((c) => c.ativo || c.id === t.cao_id)} atual={t.cao_id} aoMudar={(id) => mudar('cao_id', id)} />
             ) : <EscolherCaes caes={caes} escolhidos={escolhidos ?? []} aoMudar={mudarEscolhidos} />}
             <div>
