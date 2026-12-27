@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
-import type { TreinoGrid } from '../lib/gridsTreinos'
+import { juntarPassos, passosDoTreino, type TreinoGrid } from '../lib/gridsTreinos'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
@@ -12,13 +12,13 @@ import { FichaGrid } from '../componentes/Grids'
 import { caesIniciais, estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 import { AvisoPlanoOutro, AvisoTreinoGuardado } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
-import { soMudancas, useGemeos } from '../lib/gemeos'
+import { juntarMudancas, soMudancas, useGemeos } from '../lib/gemeos'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 
 /** Para saber se dois planos do mesmo dia são iguais. */
 const assinaturaPlano = (g: TreinoGrid) => JSON.stringify([g.exercicio_id, g.passo ?? null, g.nota ?? null])
 
-/** Registar ou planear um treino de Grids: cão, dia, exercício, passo e estrelas. Tudo com toques. */
+/** Registar ou planear um treino de Grids: cão, dia, exercício, passos (um ou vários) e estrelas. Tudo com toques. */
 export default function GridsTreinoForm() {
   const { id } = useParams()
   const [params] = useSearchParams()
@@ -37,7 +37,7 @@ export default function GridsTreinoForm() {
     return !!d && (params.has('dia') || ![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(d))
   })
   const [exId, setExId] = useState<string | null>(null)
-  const [passo, setPasso] = useState<string | null>(null)
+  const [passosFeitos, setPassosFeitos] = useState<string[]>([])
   const [estrelas, setEstrelas] = useState<number | null>(null)
   // Os dois cães no mesmo registo: estrelas de cada um
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
@@ -51,7 +51,7 @@ export default function GridsTreinoForm() {
     supabase.from('treinos_grids').select('*').eq('id', id).single().then(({ data: t, error }) => {
       if (error) return setErro(traduzirErro(error))
       const g = t as TreinoGrid
-      setOriginal(g); setCaoIds([g.cao_id]); setData(g.data); setExId(g.exercicio_id); setPasso(g.passo); setEstrelas(g.estrelas); setNota(g.nota ?? '')
+      setOriginal(g); setCaoIds([g.cao_id]); setData(g.data); setExId(g.exercicio_id); setPassosFeitos(passosDoTreino(g.passo)); setEstrelas(g.estrelas); setNota(g.nota ?? '')
       if (![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(g.data)) setDiaFixo(true)
     })
   }, [id, hoje])
@@ -117,7 +117,7 @@ export default function GridsTreinoForm() {
     if (!exId) return setErro('Escolha o exercício.')
     setAGuardar(true); setErro(null)
     const estado = estadoForcado ?? (futuro ? 'planeado' : 'realizado')
-    const linha = { data, estado, exercicio_id: exId, passo, estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
+    const linha = { data, estado, exercicio_id: exId, passo: juntarPassos(passosFeitos, ex), estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
     const paraCaes = resposta?.caes ?? caoIds
     // Plano confirmado ou cancelado: grava em cada cão escolhido (o plano dele, ou um registo novo se não tinha plano)
     if (quem) {
@@ -126,7 +126,10 @@ export default function GridsTreinoForm() {
         const gemeo = aConfirmar || c === original?.cao_id ? undefined : gemeos?.find((g) => g.cao.id === c)
         // Treino guardado, no do outro cão: só as mudanças feitas agora (e as estrelas dele)
         if (gemeo?.plano && original) {
-          const { error } = await supabase.from('treinos_grids').update({ ...soMudancas(linha, original), estrelas: doCao.estrelas }).eq('id', gemeo.plano.id)
+          const mudancas = soMudancas(linha, original)
+          // Mesmo exercício: junta ou tira só os passos mudados agora, sem apagar outros que ele tenha feito
+          if (mudancas.passo !== undefined && !mudancas.exercicio_id && gemeo.plano.exercicio_id === exId) mudancas.passo = juntarPassos(juntarMudancas(passosDoTreino(original.passo), passosFeitos, passosDoTreino(gemeo.plano.passo)), ex)
+          const { error } = await supabase.from('treinos_grids').update({ ...mudancas, estrelas: doCao.estrelas }).eq('id', gemeo.plano.id)
           if (error) { setAGuardar(false); return setErro(traduzirErro(error)) }
           continue
         }
@@ -195,7 +198,7 @@ export default function GridsTreinoForm() {
                 {agruparGrids(exercicios).length > 1 && <span className="detalhe">{c.curso}</span>}
                 <div className="chips">
                   {c.exercicios.map((e) => (
-                    <button key={e.id} type="button" aria-pressed={exId === e.id} className={`chip ${exId === e.id ? 'ativo' : ''}`} onClick={() => { setExId(e.id); setPasso(null) }}>{nomeCurtoGrid(e)}</button>
+                    <button key={e.id} type="button" aria-pressed={exId === e.id} className={`chip ${exId === e.id ? 'ativo' : ''}`} onClick={() => { setExId(e.id); setPassosFeitos([]) }}>{nomeCurtoGrid(e)}</button>
                   ))}
                 </div>
               </div>
@@ -203,10 +206,10 @@ export default function GridsTreinoForm() {
           </fieldset>
 
           {ex && passos.length > 0 && (
-            <fieldset><legend>Passo</legend>
+            <fieldset><legend>Passos</legend>
               <div className="chips">
                 {passos.map((p) => (
-                  <button key={p.nome} type="button" aria-pressed={passo === p.nome} className={`chip chip-sub ${passo === p.nome ? 'ativo' : ''}`} onClick={() => setPasso(passo === p.nome ? null : p.nome)}>{p.nome}</button>
+                  <button key={p.nome} type="button" aria-pressed={passosFeitos.includes(p.nome)} className={`chip chip-sub ${passosFeitos.includes(p.nome) ? 'ativo' : ''}`} onClick={() => setPassosFeitos((l) => (l.includes(p.nome) ? l.filter((x) => x !== p.nome) : [...l, p.nome]))}>{p.nome}</button>
                 ))}
               </div>
               <details className="grids-esquema">
