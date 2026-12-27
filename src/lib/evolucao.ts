@@ -24,15 +24,15 @@ export function zonasDe(texto: string | null | undefined): string[] {
 }
 
 /**
- * As 2 partes do corpo mais trabalhadas num treino: as que entram em mais exercícios (pedido da Ana, 27/12).
- * Só 2: com 3 quase todos os treinos diziam o mesmo. Uma parte de um só exercício não aparece se outra teve mais.
+ * As 3 partes do corpo mais trabalhadas num treino, da mais para a menos: as que entram em mais exercícios (pedido da Ana, 27/12).
+ * Uma parte de um só exercício não aparece se outra teve mais.
  */
 export function zonasMaisTrabalhadas(trabalha: (string | null | undefined)[]): string[] {
   const conta = new Map<string, number>()
   for (const t of trabalha) for (const z of zonasDe(t)) conta.set(z, (conta.get(z) ?? 0) + 1)
   const minimo = Math.min(2, Math.max(1, ...conta.values()))
   return ZONAS.map((z) => z.nome).filter((z) => (conta.get(z) ?? 0) >= minimo)
-    .sort((a, b) => conta.get(b)! - conta.get(a)!).slice(0, 2)
+    .sort((a, b) => conta.get(b)! - conta.get(a)!).slice(0, 3)
 }
 
 /** Dias entre duas datas "aaaa-mm-dd". */

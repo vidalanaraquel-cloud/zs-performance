@@ -111,12 +111,13 @@ export function TreinoFitnessCurto({ s }: { s: SessaoFitness }) {
       <span className="treinada">
         <Link to={`/fitness/sessao/${s.id}`} className="treinada-abrir">
           {/* "Treino livre" é o normal: só se escreve quando não há exercícios para contar */}
-          <span>{nivel == null && nome === 'Treino livre' && quantos ? quantos : <>{nome}{tipo && <span className="detalhe"> · {tipo}</span>}</>}
-            {zonas.length > 0 && <span className="detalhe treinada-zonas">{zonas.join(' · ')}</span>}</span>
+          <span>{nivel == null && nome === 'Treino livre' && quantos ? quantos : <>{nome}{tipo && <span className="detalhe"> · {tipo}</span>}</>}</span>
           {feito && <Estrelas valor={s.estrelas} tamanho={15} />}
         </Link>
         {linhas.length > 0 && <button type="button" className="treinada-seta" aria-expanded={aberto} aria-label={aberto ? 'Esconder os exercícios' : 'Ver os exercícios'} onClick={() => setAberto(!aberto)}>{aberto ? '▴' : '▾'}</button>}
       </span>
+      {/* Linha inteira só para as partes do corpo: as 3 cabem no telemóvel */}
+      {zonas.length > 0 && <Link to={`/fitness/sessao/${s.id}`} className="detalhe treinada-zonas">{zonas.map((z) => z.replace('Parte da frente', 'Frente')).join(' · ')}</Link>}
       {aberto && (
         <span className="resumo-rodape treinada-lista">
           {linhas.map((x, i) => <span key={x.id ?? i} className="chip-mini">{nomeExercicioCurto(x)}{feito && x.repeticoes != null ? ` · ${x.repeticoes}` : ''}</span>)}
