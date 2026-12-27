@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
 import { SELECAO_FITNESS, grupoDe, jumpBoxNoTreino, useExercicios } from '../lib/fitness'
 import { DIAS_CURTOS, dataCurta, diasDaSemana, hojeISO, numeroSemana, segundaDe, somarDias } from '../lib/datas'
+import { umPorCao } from '../lib/marcas'
 import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { FiltroCaes } from '../componentes/FiltroCaes'
@@ -19,7 +20,7 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const diaMes = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CURTOS[Number(iso.slice(5, 7)) - 1]}`
 
-const LETRA: Record<string, string> = { treino: 'A', trilho: 'T', descanso: '–' }
+const LETRA: Record<string, string> = { treino: 'A', descanso: '–' }
 
 type Dados = { treinos: Treino[]; fitness: SessaoFitness[]; provas: Competicao[]; grids: TreinoGrid[] }
 
@@ -248,13 +249,15 @@ function ResumoSemana({ dados, de, ate }: { dados: Dados; de: string; ate: strin
   )
 }
 
-/** Grelha do mês: em cada dia, pontos com a cor de cada cão (cheio = feito, vazio = planeado). */
+/** Grelha do mês: em cada dia, uma só letra por tipo e por cão, na cor do cão (clara = planeado). */
 function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, idsJumpBox, aoEscolher }: {
   de: string; ate: string; mes: string; hoje: string; escolhido: string; dados: Dados; caes: Cao[]; idsJumpBox: Set<string>; aoEscolher: (d: string) => void
 }) {
   const dias: string[] = []
   for (let d = de; d <= ate; d = somarDias(d, 1)) dias.push(d)
   const cor = (id: string) => caes.find((c) => c.id === id)?.cor_calendario
+  const plan = (x: { estado: string }) => (x.estado === 'planeado' ? 'plan' : '')
+  const jumpBox = (s: SessaoFitness) => jumpBoxNoTreino(s.sessao_fitness_linhas, idsJumpBox)
   return (
     <div className="cartao cal-mes">
       {DIAS_CURTOS.map((n) => <span key={n} className="cal-mes-nome">{n.slice(0, 1)}</span>)}
@@ -269,22 +272,12 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, idsJumpBox, aoE
             <span className="cal-num">{Number(d.slice(8, 10))}</span>
             <span className="cal-marcas">
               {ps.map((p) => <span key={p.id} className={`cal-prova ${p.estado === 'realizada' ? '' : 'plan'}`} style={{ color: cor(p.cao_id) }}><IcTrofeu tamanho={13} /></span>)}
-              {ts.map((t) => {
-                const cat = t.categoria ?? 'treino'
-                if (cat === 'trilho') return <span key={t.id} className={`cal-prova ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}><IcMontanha tamanho={13} /></span>
-                return <span key={t.id} className={`cal-letra ${cat} ${t.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(t.cao_id) }}>{LETRA[cat] ?? 'A'}</span>
-              })}
-              {gs.map((x) => <span key={x.id} className={`cal-letra ${x.estado === 'planeado' ? 'plan' : ''}`} style={{ color: cor(x.cao_id) }}>G</span>)}
-              {fs.map((s) => {
-                const jb = jumpBoxNoTreino(s.sessao_fitness_linhas, idsJumpBox)
-                const plan = s.estado === 'planeado' ? 'plan' : ''
-                return (
-                  <Fragment key={s.id}>
-                    {jb !== 'so' && <span className={`cal-letra ${plan}`} style={{ color: cor(s.cao_id) }}>F</span>}
-                    {jb && <span className={`cal-letra cal-jb ${plan}`} style={{ color: cor(s.cao_id) }}>JB</span>}
-                  </Fragment>
-                )
-              })}
+              {['treino', 'trilho', 'descanso'].flatMap((cat) => umPorCao(ts.filter((t) => (t.categoria ?? 'treino') === cat), caes).map((t) => cat === 'trilho'
+                ? <span key={t.id} className={`cal-prova ${plan(t)}`} style={{ color: cor(t.cao_id) }}><IcMontanha tamanho={13} /></span>
+                : <span key={t.id} className={`cal-letra ${cat} ${plan(t)}`} style={{ color: cor(t.cao_id) }}>{LETRA[cat]}</span>))}
+              {umPorCao(gs, caes).map((x) => <span key={x.id} className={`cal-letra ${plan(x)}`} style={{ color: cor(x.cao_id) }}>G</span>)}
+              {umPorCao(fs.filter((s) => jumpBox(s) !== 'so'), caes).map((s) => <span key={s.id} className={`cal-letra ${plan(s)}`} style={{ color: cor(s.cao_id) }}>F</span>)}
+              {umPorCao(fs.filter((s) => jumpBox(s)), caes).map((s) => <span key={s.id} className={`cal-letra cal-jb ${plan(s)}`} style={{ color: cor(s.cao_id) }}>JB</span>)}
             </span>
           </button>
         )

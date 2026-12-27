@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { pacote } from '../lib/pacote'
+import { umPorCao } from '../lib/marcas'
 import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { PlanoHojeFitness, ResumoFitness } from '../componentes/Fitness'
@@ -148,19 +149,22 @@ export default function Inicio() {
             // Orientação rápida (pedido da Ana, 21/12): dia com prova inscrita a dourado; dia com algo planeado a azul
             const temProva = provasSemana.some((p) => p.data === d.iso && p.estado === 'inscrita')
             const temPlano = [...(treinosSemana ?? []), ...gridsSemana, ...fitnessSemana].some((x) => x.data === d.iso && x.estado === 'planeado' && !('categoria' in x && x.categoria === 'descanso'))
+            const treinosDia = (treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso')
             return (
             <div key={d.iso} className={`dia ${d.hoje ? 'hoje' : ''} ${temProva ? 'com-prova' : temPlano ? 'com-plano' : ''}`}>
               <span className="dia-nome">{d.dia}</span>
               <span className="dia-numero">{d.numero}</span>
               <span className="dia-pontos">
-                {(treinosSemana ?? []).filter((t) => t.data === d.iso && t.estado !== 'cancelado' && t.categoria !== 'descanso').map((t) => t.categoria === 'trilho'
-                  ? <span key={t.id} className={`dia-prova ${t.estado === 'planeado' ? 'planeada' : ''}`} style={{ color: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: trilho ${t.estado}`}><IcMontanha tamanho={12} /></span>
-                  : <span key={t.id} className={`dia-letra ${t.estado}`} style={{ color: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: agility ${t.estado}`}>A</span>
-                )}
-                {gridsSemana.filter((g) => g.data === d.iso && g.estado !== 'cancelado').map((g) => (
+                {umPorCao(treinosDia.filter((t) => t.categoria !== 'trilho'), caes).map((t) => (
+                  <span key={t.id} className={`dia-letra ${t.estado}`} style={{ color: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: agility ${t.estado}`}>A</span>
+                ))}
+                {umPorCao(treinosDia.filter((t) => t.categoria === 'trilho'), caes).map((t) => (
+                  <span key={t.id} className={`dia-prova ${t.estado === 'planeado' ? 'planeada' : ''}`} style={{ color: caoDe(t.cao_id)?.cor_calendario }} title={`${nomeCao(t.cao_id)}: trilho ${t.estado}`}><IcMontanha tamanho={12} /></span>
+                ))}
+                {umPorCao(gridsSemana.filter((g) => g.data === d.iso && g.estado !== 'cancelado'), caes).map((g) => (
                   <span key={g.id} className={`dia-letra ${g.estado}`} style={{ color: caoDe(g.cao_id)?.cor_calendario }} title={`${nomeCao(g.cao_id)}: grids ${g.estado}`}>G</span>
                 ))}
-                {fitnessSemana.filter((f) => f.data === d.iso && f.estado !== 'cancelado' && f.categoria !== 'descanso').map((f) => (
+                {umPorCao(fitnessSemana.filter((f) => f.data === d.iso && f.estado !== 'cancelado' && f.categoria !== 'descanso'), caes).map((f) => (
                   <span key={f.id} className={`dia-letra ${f.estado}`} style={{ color: caoDe(f.cao_id)?.cor_calendario }} title={`${nomeCao(f.cao_id)}: fitness ${f.estado}`}>F</span>
                 ))}
                 {provasSemana.filter((p) => p.data === d.iso).map((p) => (
