@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { nomeCurto, pontas } from '../lib/dados'
-import { limparTitulo, nomeExercicioCurto } from '../lib/fitness'
+import { limparTitulo, nomeExercicioCurto, useExercicios } from '../lib/fitness'
+import { zonasMaisTrabalhadas } from '../lib/evolucao'
 import { NOMES_CATEGORIA, NOMES_QUALIFICACAO, type Cao, type Competencia, type Competicao, type SessaoFitness, type Treino } from '../lib/tipos'
 import { Estrelas, LinhasTreinadas } from './Treinos'
 import { coisasTreinadas, juntaSe, juntarTreinosDia } from '../lib/treinosDia'
@@ -92,7 +93,7 @@ export function nomeTreino(s: SessaoFitness): string {
 }
 
 /**
- * Um treino de Fitness numa só linha: "8 exercícios ★★★★☆ ▾". Tocar no nome abre o treino; a seta mostra os
+ * Um treino de Fitness em pouco espaço: "8 exercícios ★★★★☆ ▾" e, por baixo, as partes do corpo mais trabalhadas. Tocar no nome abre o treino; a seta mostra os
  * exercícios ali mesmo (a lista inteira enchia o ecrã nos dias com muitos exercícios, 27/12).
  */
 export function TreinoFitnessCurto({ s }: { s: SessaoFitness }) {
@@ -102,12 +103,16 @@ export function TreinoFitnessCurto({ s }: { s: SessaoFitness }) {
   const nome = nomeTreino(s)
   const quantos = linhas.length === 0 ? null : `${linhas.length} ${linhas.length === 1 ? 'exercício' : 'exercícios'}`
   const feito = s.estado === 'realizado'
+  // O que mais se trabalhou, pelas mesmas partes do corpo do "Precisa de treinar"
+  const fichas = useExercicios()
+  const zonas = zonasMaisTrabalhadas(linhas.map((l) => fichas?.find((e) => e.id === l.exercicio_id)?.o_que_trabalha))
   return (
     <span className="treinadas">
       <span className="treinada">
         <Link to={`/fitness/sessao/${s.id}`} className="treinada-abrir">
           {/* "Treino livre" é o normal: só se escreve quando não há exercícios para contar */}
-          <span>{nivel == null && nome === 'Treino livre' && quantos ? quantos : <>{nome}{tipo && <span className="detalhe"> · {tipo}</span>}</>}</span>
+          <span>{nivel == null && nome === 'Treino livre' && quantos ? quantos : <>{nome}{tipo && <span className="detalhe"> · {tipo}</span>}</>}
+            {zonas.length > 0 && <span className="detalhe treinada-zonas">{zonas.join(' · ')}</span>}</span>
           {feito && <Estrelas valor={s.estrelas} tamanho={15} />}
         </Link>
         {linhas.length > 0 && <button type="button" className="treinada-seta" aria-expanded={aberto} aria-label={aberto ? 'Esconder os exercícios' : 'Ver os exercícios'} onClick={() => setAberto(!aberto)}>{aberto ? '▴' : '▾'}</button>}
