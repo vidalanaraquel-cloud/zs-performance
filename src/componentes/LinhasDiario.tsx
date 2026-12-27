@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { nomeCurto, pontas } from '../lib/dados'
 import { limparTitulo, nomeExercicioCurto } from '../lib/fitness'
 import { NOMES_CATEGORIA, NOMES_QUALIFICACAO, type Cao, type Competencia, type Competicao, type SessaoFitness, type Treino } from '../lib/tipos'
@@ -90,6 +91,37 @@ export function nomeTreino(s: SessaoFitness): string {
   return limparTitulo(s.titulo) ?? 'Treino livre'
 }
 
+/**
+ * Um treino de Fitness numa só linha: "8 exercícios ★★★★☆ ▾". Tocar no nome abre o treino; a seta mostra os
+ * exercícios ali mesmo (a lista inteira enchia o ecrã nos dias com muitos exercícios, 27/12).
+ */
+export function TreinoFitnessCurto({ s }: { s: SessaoFitness }) {
+  const [aberto, setAberto] = useState(false)
+  const linhas = (s.sessao_fitness_linhas ?? []).filter((x) => !x.aquecimento).sort((a, b) => a.ordem - b.ordem)
+  const { nivel, tipo } = lerTitulo(s)
+  const nome = nomeTreino(s)
+  const quantos = linhas.length === 0 ? null : `${linhas.length} ${linhas.length === 1 ? 'exercício' : 'exercícios'}`
+  const feito = s.estado === 'realizado'
+  return (
+    <span className="treinadas">
+      <span className="treinada">
+        <Link to={`/fitness/sessao/${s.id}`} className="treinada-abrir">
+          {/* "Treino livre" é o normal: só se escreve quando não há exercícios para contar */}
+          <span>{nivel == null && nome === 'Treino livre' && quantos ? quantos : <>{nome}{tipo && <span className="detalhe"> · {tipo}</span>}</>}</span>
+          {feito && <Estrelas valor={s.estrelas} tamanho={15} />}
+        </Link>
+        {linhas.length > 0 && <button type="button" className="treinada-seta" aria-expanded={aberto} aria-label={aberto ? 'Esconder os exercícios' : 'Ver os exercícios'} onClick={() => setAberto(!aberto)}>{aberto ? '▴' : '▾'}</button>}
+      </span>
+      {aberto && (
+        <span className="resumo-rodape treinada-lista">
+          {linhas.map((x, i) => <span key={x.id ?? i} className="chip-mini">{nomeExercicioCurto(x)}{feito && x.repeticoes != null ? ` · ${x.repeticoes}` : ''}</span>)}
+          {feito && s.series ? <span className="detalhe">{s.series} {s.series === 1 ? 'série' : 'séries'}</span> : null}
+        </span>
+      )}
+    </span>
+  )
+}
+
 /** curto: no Calendário o treino livre diz só quantos exercícios (a lista vê-se ao tocar). */
 /** jumpBox: com exercícios do Jump Box, a etiqueta fica azul-celeste ("Jump Box" ou "Fitness + JB"). */
 export function LinhaFitness({ l, caes, curto = false, jumpBox = null }: { l: LinhaAgrupada<SessaoFitness>; caes: Cao[]; curto?: boolean; jumpBox?: 'so' | 'misto' | null }) {
@@ -101,6 +133,16 @@ export function LinhaFitness({ l, caes, curto = false, jumpBox = null }: { l: Li
   const [aberto, setAberto] = useState(false)
   // No Calendário, um treino feito só se consulta: tocar mostra os exercícios (para mudar, vai-se ao Fitness)
   const consulta = curto && s.estado === 'realizado' && s.categoria === 'treino' && exs.length > 0
+  // No Diário: uma linha por treino, com a lista ao tocar na seta
+  if (!curto && !cancelado && s.categoria === 'treino') {
+    return (
+      <div className={`linha-diario cat-fitness treinos-feitos ${s.estado === 'planeado' ? 'planeada' : ''}`}>
+        <NomesCaes ids={l.caes} caes={caes} />
+        <span className="etiqueta etiqueta-fitness">Fitness</span>
+        <span className="linha-texto"><TreinoFitnessCurto s={s} /></span>
+      </div>
+    )
+  }
   const linhasFeitas = (s.sessao_fitness_linhas ?? []).filter((x) => !x.aquecimento).sort((a, b) => a.ordem - b.ordem)
   return (
     <LinhaDiario para={`/fitness/sessao/${s.id}`} caoIds={l.caes} caes={caes} classe="cat-fitness" cancelado={cancelado} planeado={s.estado === 'planeado'}

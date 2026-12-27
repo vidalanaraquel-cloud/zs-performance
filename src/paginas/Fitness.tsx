@@ -7,6 +7,7 @@ import { hojeISO } from '../lib/datas'
 import type { Cao, SessaoFitness } from '../lib/tipos'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
 import { PlanoHojeFitness, ResumoFitness } from '../componentes/Fitness'
+import { agruparDiasFitness } from '../componentes/LinhasDiario'
 import { cancelarPlano } from '../componentes/GridsTreinos'
 import { IcDiario, IcMais } from '../componentes/Icones'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
@@ -98,7 +99,7 @@ export default function Fitness() {
         {recentes === null ? <Carregando /> : recentes.filter((s) => !filtro || s.cao_id === filtro).length === 0 ? (
           <Vazio titulo="Ainda sem sessões de fitness" texto="Registe a primeira em Registar hoje, ou planeie em Planear." />
         ) : (
-          <div className="lista-treinos">{recentes.filter((s) => !filtro || s.cao_id === filtro).slice(0, 3).map((s) => <ResumoFitness key={s.id} s={s} mostrarTipo={false} cao={caes.find((c) => c.id === s.cao_id)} mostrarCao={!filtro} />)}</div>
+          <div className="lista-treinos">{agruparDiasFitness(recentes.filter((s) => !filtro || s.cao_id === filtro)).flatMap(([, linhas]) => linhas).slice(0, 3).map(({ item: s, caes: ids }) => <ResumoFitness key={s.id} s={s} mostrarTipo={false} cao={caes.find((c) => c.id === s.cao_id)} juntos={caes.filter((c) => ids.includes(c.id))} mostrarCao={!filtro} />)}</div>
         )}
       </section>
     </div>
