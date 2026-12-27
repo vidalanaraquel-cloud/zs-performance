@@ -1314,3 +1314,22 @@ button.linha-diario.linha-consulta:first-child { border-top: 0; }
 .fotos-opcional:not([open]) { display: block; width: fit-content; background: none; box-shadow: none; border: 0; padding: 0; }
 .fotos-opcional:not([open]) summary { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid var(--linha); border-radius: 999px; background: var(--superficie); font-size: 14px; list-style: none; }
 .fotos-opcional:not([open]) summary::-webkit-details-marker { display: none; }
+
+/* Agility: um cartão por cão e por dia, com uma linha por coisa treinada (27/12) */
+.treinadas { display: flex; flex-direction: column; }
+.treinada { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 15px; border-top: 1px solid var(--linha); }
+.treinada:first-child { border-top: 0; }
+a.treinada:hover { color: var(--agility); }
+.treinada .estrelas { flex: none; }
+span.treinada { min-height: 32px; }
+.treinos-dia { gap: 0; }
+.treinos-dia:hover { background: #f8fafc; }
+.resumo-treino .treinadas { margin-bottom: -8px; }
+.linha-diario.treinos-feitos:hover { background: none; }
+.treinos-feitos .linha-texto { grid-column: 3 / -1; }
+.treinos-feitos .linha-seta { grid-row: 1; grid-column: -2; justify-self: end; }
+.nota-treinada { display: block; }
+@media (max-width: 640px) {
+  .treinos-feitos { row-gap: 2px; padding-bottom: 4px; }
+  .treinos-feitos .linha-texto { grid-column: 1 / -1; }
+}

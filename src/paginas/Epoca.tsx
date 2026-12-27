@@ -6,7 +6,8 @@ import { formatarData } from '../lib/datas'
 import type { Competicao, Epoca as TEpoca, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
 import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, PaisesProvas, contarProvas } from '../componentes/Competicoes'
-import { ResumoTreino } from '../componentes/Treinos'
+import { ResumoTreinosDia } from '../componentes/Treinos'
+import { juntarTreinosDia } from '../lib/treinosDia'
 import { IcVoltar } from '../componentes/Icones'
 import { estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 
@@ -114,7 +115,7 @@ export default function Epoca() {
       <section className="secao">
         <h2>Treinos</h2>
         {listaTreinos.length === 0 ? <Vazio titulo="Sem treinos nesta época" /> : (
-          <div className="lista-treinos">{listaTreinos.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao={!filtroCao} />)}</div>
+          <div className="lista-treinos">{juntarTreinosDia(listaTreinos).map((ts) => <ResumoTreinosDia key={ts[0].id} ts={ts} cao={caoDe(ts[0].cao_id)} competencias={competencias} mostrarCao={!filtroCao} />)}</div>
         )}
       </section>
     </div>

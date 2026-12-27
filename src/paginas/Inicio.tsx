@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { pacote } from '../lib/pacote'
 import { umPorCao } from '../lib/marcas'
+import { juntarTreinosDia } from '../lib/treinosDia'
 import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { PlanoHojeFitness, ResumoFitness } from '../componentes/Fitness'
 import { SELECAO_TREINO, useCompetencias } from '../lib/dados'
-import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
+import { PlanoHoje, ResumoTreinosDia } from '../componentes/Treinos'
 import { ResumoCompeticao, ResumoProva, SELECAO_COMPETICAO, tituloProva } from '../componentes/Competicoes'
 import { formatarData, hojeISO, idade, numeroSemana, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
@@ -115,9 +116,9 @@ export default function Inicio() {
                   <h3>Hoje</h3>
                   {nada ? <p className="detalhe">Ainda não treinou.</p> : (
                     <div className="lista-treinos">
-                      {treinosHoje.map((t) => t.estado === 'planeado' && t.categoria !== 'descanso'
+                      {juntarTreinosDia(treinosHoje).map(([t, ...mais]) => t.estado === 'planeado' && t.categoria !== 'descanso'
                         ? <PlanoHoje key={t.id} t={t} competencias={competencias} aoCancelar={(motivo, texto) => cancelarTreino(t.id, motivo, texto)} />
-                        : <ResumoTreino key={t.id} t={t} competencias={competencias} mostrarData={false} />)}
+                        : <ResumoTreinosDia key={t.id} ts={[t, ...mais]} competencias={competencias} mostrarData={false} />)}
                       {gridsHoje.map((g) => g.estado === 'planeado'
                         ? <PlanoHojeGrids key={g.id} t={g} exercicios={exerciciosGrids} aoCancelar={(m, texto) => cancelarGrids(g.id, m, texto)} />
                         : <ResumoGrid key={g.id} t={g} exercicios={exerciciosGrids} mostrarData={false} />)}

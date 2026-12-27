@@ -6,6 +6,7 @@ import type { Cao, Competencia, EstadoTreino, Treino } from '../lib/tipos'
 import { NOMES_ESTADO_TREINO } from '../lib/tipos'
 import { nomeCaminho, nomeCurto, pontas } from '../lib/dados'
 import { dataCurta } from '../lib/datas'
+import { coisasTreinadas, juntaSe, type CoisaTreinada } from '../lib/treinosDia'
 import { IcEstrela, IcRelogio } from './Icones'
 
 /** Estrelas de 1 a 5. Tocar na mesma estrela outra vez apaga a classificação. */
@@ -89,6 +90,34 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
         </div>
       )}
     </Link>
+  )
+}
+
+/** As linhas de um cartão de Agility: uma por coisa treinada, com as suas estrelas. Tocar abre só essa (soLer: não abre). */
+export function LinhasTreinadas({ coisas, soLer = false }: { coisas: CoisaTreinada[]; soLer?: boolean }) {
+  return (
+    <span className="treinadas">
+      {coisas.map((c) => {
+        const dentro = <><span>{c.nome}{c.treinador && <span className="detalhe"> · com {c.treinador}</span>}</span><Estrelas valor={c.estrelas} tamanho={15} /></>
+        return soLer ? <span key={c.chave} className="treinada">{dentro}</span> : <Link key={c.chave} to={`/agility/treino/${c.treinoId}`} className="treinada">{dentro}</Link>
+      })}
+    </span>
+  )
+}
+
+/** Um cartão com tudo o que o cão treinou no Agility nesse dia (pedido da Ana, 27/12). O que não se junta mostra-se como antes. */
+export function ResumoTreinosDia({ ts, cao, competencias, mostrarData = true, mostrarCao = false }: { ts: Treino[]; cao?: Cao; competencias: Competencia[]; mostrarData?: boolean; mostrarCao?: boolean }) {
+  if (!juntaSe(ts[0])) return <ResumoTreino t={ts[0]} cao={cao} competencias={competencias} mostrarData={mostrarData} mostrarCao={mostrarCao} />
+  return (
+    <div className="resumo-treino treinos-dia" style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
+      <div className="resumo-topo">
+        {mostrarData && <strong>{dataCurta(ts[0].data)}</strong>}
+        {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
+        {/* Na página do Agility já se sabe que é Agility */}
+        {!mostrarData && <span className="etiqueta etiqueta-treino">Agility</span>}
+      </div>
+      <LinhasTreinadas coisas={ts.flatMap((t) => coisasTreinadas(t, competencias))} />
+    </div>
   )
 }
 
