@@ -57,13 +57,18 @@ const FORCA: Parte[] = ['Parte traseira', 'Parte da frente e ombros']
 const temForca = (e: ExercicioFitness) => zonasDe(e.o_que_trabalha).some((z) => (FORCA as string[]).includes(z))
 
 /**
- * Até aos 14 meses o cão ainda está a crescer (Chris Zink: placas de crescimento fecham aos 12 a 14 meses,
- * até lá só força suave): sem Jump Box nas sugestões e só 1 exercício de força por treino.
+ * Enquanto o cão está a crescer só se sugere força suave (Chris Zink: as placas de crescimento fecham
+ * normalmente aos 12 a 14 meses): sem Jump Box nas sugestões e só 1 exercício de força por treino.
+ * Os cães pequenos (XS/S ou até 35 cm) acabam de crescer mais cedo: até aos 12 meses (Ana, 27/12: o Otto já acabou de crescer).
  */
-export const MESES_CRESCER = 14
-export function aindaACrescer(nascimento: string | null | undefined, dia: string): boolean {
-  const meses = mesesDeIdade(nascimento, dia)
-  return meses !== null && meses < MESES_CRESCER
+const MESES_CRESCER = 14
+const MESES_CRESCER_PEQUENO = 12
+export type CaoCrescer = { data_nascimento?: string | null; categoria_competicao?: string | null; altura_cm?: number | string | null }
+export function aindaACrescer(c: CaoCrescer, dia: string): boolean {
+  const meses = mesesDeIdade(c.data_nascimento, dia)
+  const altura = Number(c.altura_cm) || null
+  const pequeno = ['XS', 'S'].includes(c.categoria_competicao ?? '') || (altura !== null && altura <= 35)
+  return meses !== null && meses < (pequeno ? MESES_CRESCER_PEQUENO : MESES_CRESCER)
 }
 
 export type ZonaAtraso = { nome: string; dias: number | null }
@@ -80,7 +85,7 @@ export type AtrasoCao = {
   bloqueadas: string[]
   /** Último dia em que cada parte foi a principal de um exercício. */
   ultimaParte: Map<Parte, string>
-  /** Ainda está a crescer (até aos 14 meses): sugestões mais suaves. */
+  /** Ainda está a crescer (ver aindaACrescer): sugestões mais suaves. */
   jovem: boolean
   temFitness: boolean
 }
@@ -165,8 +170,8 @@ export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[
     if (!chave) { setSessoes([]); return }
     let ativo = true
     const ate = dia > hoje ? somarDias(dia, -1) : hoje
-    supabase.from('caes').select('id, data_nascimento, restricao_zonas, restricao_ate').in('id', chave.split(','))
-      .then(({ data }) => { if (ativo) setRestricoes(new Map(((data as { id: string; restricao_zonas: string[] | null; restricao_ate: string | null; data_nascimento: string | null }[]) ?? []).map((c) => [c.id, { bloqueadas: zonasBloqueadas(c, dia), jovem: aindaACrescer(c.data_nascimento, dia) }]))) })
+    supabase.from('caes').select('id, data_nascimento, categoria_competicao, altura_cm, restricao_zonas, restricao_ate').in('id', chave.split(','))
+      .then(({ data }) => { if (ativo) setRestricoes(new Map(((data as ({ id: string; restricao_zonas: string[] | null; restricao_ate: string | null } & CaoCrescer)[]) ?? []).map((c) => [c.id, { bloqueadas: zonasBloqueadas(c, dia), jovem: aindaACrescer(c, dia) }]))) })
     supabase.from('sessoes_fitness').select('cao_id, data, estado, modelo_id, sessao_fitness_linhas(exercicio_id, superficies)')
       .in('cao_id', chave.split(',')).in('estado', dia > hoje ? ['realizado', 'planeado'] : ['realizado']).neq('categoria', 'descanso')
       .gte('data', somarDias(hoje, -180)).lte('data', ate)
