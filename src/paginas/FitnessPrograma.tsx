@@ -50,7 +50,7 @@ export default function FitnessPrograma() {
           ))}
         </ul>
         <p className="detalhe">Baseado no curso Dogs4Motion e nas recomendações de condicionamento para cães de desporto (AKC, Fenzi Dog Sports Academy).</p>
-        <p className="detalhe"><strong>Treinos sugeridos:</strong> 1 exercício de trás, 1 da frente, 1 de core e 1 de flexibilidade, sempre com coordenação. No dia a seguir a força, o treino é leve. Até aos 14 meses, só 1 exercício de força e sem Jump Box.</p>
+        <p className="detalhe"><strong>Treinos sugeridos:</strong> 1 exercício de trás, 1 da frente, 1 de core e 1 de flexibilidade, sempre com coordenação. No dia a seguir a força, o treino é leve. Enquanto o cão cresce (até aos 12 meses nos pequenos, 14 nos outros), só 1 exercício de força e sem Jump Box.</p>
       </section>
     </div>
   )
