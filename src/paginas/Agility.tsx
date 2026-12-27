@@ -5,7 +5,7 @@ import type { Treino } from '../lib/tipos'
 import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO, semanaAtual } from '../lib/datas'
 import { Carregando, FotoCao, LinkBotao, Vazio } from '../componentes/Comuns'
-import { PlanoHoje, ResumoTreino } from '../componentes/Treinos'
+import { PlanoHoje, ResumoTreinosDia } from '../componentes/Treinos'
 import { MontarTreinoAgility } from '../componentes/MontarTreinoAgility'
 import type { MotivoTipo } from '../lib/motivos'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
@@ -15,6 +15,7 @@ import { QuadroAtrasoAgility } from '../componentes/QuadroAtrasoAgility'
 import { useAtrasoAgility } from '../lib/agilityAtraso'
 import { useGrids } from '../lib/grids'
 import { useFocosAtivos } from '../lib/foco'
+import { juntarTreinosDia } from '../lib/treinosDia'
 
 export default function Agility() {
   const caes = useCaes(true)
@@ -39,7 +40,7 @@ export default function Agility() {
   useEffect(() => {
     let q = supabase.from('treinos_agility').select(SELECAO_TREINO).eq('estado', 'realizado').neq('categoria', 'descanso')
     if (filtro) q = q.eq('cao_id', filtro)
-    q.order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(3)
+    q.order('data', { ascending: false }).order('atualizado_em', { ascending: false }).limit(20)
       .then(({ data }) => setRecentes((data as Treino[]) ?? []))
   }, [filtro])
 
@@ -119,7 +120,7 @@ export default function Agility() {
             {recentes === null ? <Carregando /> : recentes.length === 0 ? (
               <Vazio titulo="Ainda sem treinos registados" texto="Registe o primeiro em Registar hoje, ou planeie em Planear." />
             ) : (
-              <div className="lista-treinos">{recentes.map((t) => <ResumoTreino key={t.id} t={t} cao={caoDe(t.cao_id)} competencias={competencias} mostrarCao={!filtro} />)}</div>
+              <div className="lista-treinos">{juntarTreinosDia(recentes).slice(0, 3).map((ts) => <ResumoTreinosDia key={ts[0].id} ts={ts} cao={caoDe(ts[0].cao_id)} competencias={competencias} mostrarCao={!filtro} />)}</div>
             )}
           </section>
         </>

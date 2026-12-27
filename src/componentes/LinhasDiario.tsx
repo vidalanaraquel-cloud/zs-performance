@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { nomeCurto, pontas } from '../lib/dados'
 import { limparTitulo, nomeExercicioCurto } from '../lib/fitness'
 import { NOMES_CATEGORIA, NOMES_QUALIFICACAO, type Cao, type Competencia, type Competicao, type SessaoFitness, type Treino } from '../lib/tipos'
-import { Estrelas } from './Treinos'
+import { Estrelas, LinhasTreinadas } from './Treinos'
+import { coisasTreinadas, juntaSe, juntarTreinosDia } from '../lib/treinosDia'
 import { tituloProva } from './Competicoes'
-import { LinhaDiario, agruparPorDia, type LinhaAgrupada } from './Diario'
+import { LinhaDiario, NomesCaes, agruparPorDia, type LinhaAgrupada } from './Diario'
 import type { ExercicioGrid } from '../lib/grids'
 import { tituloTreinoGrid, type TreinoGrid } from '../lib/gridsTreinos'
 import { textoMotivo } from '../lib/motivos'
@@ -19,30 +20,48 @@ export function agruparDiasTreino(lista: Treino[]): [string, Linha[]][] {
     ? `${t.estado}|${t.categoria}|${Number(t.km ?? 0)}|${Boolean(t.nadou)}|${t.motivo_tipo ?? ''}|${t.categoria === 'descanso' ? t.observacoes ?? '' : ''}` : null)
   const ordem = { treino: 0, trilho: 1, descanso: 2 } as Record<string, number>
   for (const [, linhas] of dias) linhas.sort((a, b) => (a.item.estado === 'cancelado' ? 1 : 0) - (b.item.estado === 'cancelado' ? 1 : 0) || ordem[a.item.categoria ?? 'treino'] - ordem[b.item.categoria ?? 'treino'])
-  return dias
+  // Treinos feitos do mesmo cão no mesmo dia: um só cartão, com uma linha por coisa treinada (pedido da Ana, 27/12)
+  return dias.map(([data, linhas]) => [data, juntarTreinosDia(linhas.map((l) => l.item)).map((g) => {
+    const l = linhas.find((x) => g.includes(x.item))!
+    return g.length > 1 ? { item: g[0], itens: g, caes: l.caes } : l
+  })])
 }
 
-/** consulta: no Calendário o que já passou só se lê (pedido da Ana, 17/12); um treino feito abre/fecha as estrelas de cada exercício e as notas
- * (só quando há mais do que se vê na linha: nada repetido). */
+/** Tudo o que um cão treinou no Agility nesse dia. No Diário tocar numa linha abre só essa; no Calendário só se lê (as notas abrem ao tocar). */
+function LinhaTreinosFeitos({ l, caes, competencias, consulta }: { l: Linha; caes: Cao[]; competencias: Competencia[]; consulta: boolean }) {
+  const [aberto, setAberto] = useState(false)
+  const notas = l.itens.flatMap((t) => [...(t.treino_competencias ?? []).filter((c) => c.nota).map((c) => `${nomeCurto(competencias, c.competencia_id)}: ${c.nota}`), t.observacoes]).filter(Boolean)
+  const temNotas = consulta && notas.length > 0
+  const dentro = (
+    <>
+      <NomesCaes ids={l.caes} caes={caes} />
+      <span className="etiqueta etiqueta-treino">{NOMES_CATEGORIA.treino}</span>
+      <span className="linha-texto"><LinhasTreinadas coisas={l.itens.flatMap((t) => coisasTreinadas(t, competencias))} soLer={consulta} /></span>
+      {temNotas && <span className="detalhe linha-seta">{aberto ? '▴' : '▾'}</span>}
+      {temNotas && aberto && <span className="linha-extra">{notas.map((n, i) => <span key={i} className="detalhe nota-treinada">{n}</span>)}</span>}
+    </>
+  )
+  if (temNotas) return <button type="button" className="linha-diario cat-treino treinos-feitos linha-consulta" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{dentro}</button>
+  return <div className="linha-diario cat-treino treinos-feitos">{dentro}</div>
+}
+
+/** consulta: no Calendário o que já passou só se lê (pedido da Ana, 17/12). */
 export function LinhaTreino({ l, caes, competencias, consulta = false }: { l: Linha; caes: Cao[]; competencias: Competencia[]; consulta?: boolean }) {
+  if (juntaSe(l.item)) return <LinhaTreinosFeitos l={l} caes={caes} competencias={competencias} consulta={consulta} />
+  return <LinhaTreinoSimples l={l} caes={caes} competencias={competencias} consulta={consulta} />
+}
+
+/** Descanso, trilho, planeado ou cancelado: uma linha cada. */
+function LinhaTreinoSimples({ l, caes, competencias, consulta }: { l: Linha; caes: Cao[]; competencias: Competencia[]; consulta: boolean }) {
   const t = l.item
   const cat = t.categoria ?? 'treino'
   const idsPontas = pontas(competencias, (t.treino_competencias ?? []).map((c) => c.competencia_id))
   const exercicios = idsPontas.map((id) => nomeCurto(competencias, id)).filter(Boolean)
   const cancelado = t.estado === 'cancelado'
   const planeado = t.estado === 'planeado'
-  const [aberto, setAberto] = useState(false)
-  const detalhes = (t.treino_competencias ?? []).filter((c) => idsPontas.includes(c.competencia_id) && (c.estrelas != null || c.nota))
-  const temExtra = consulta && !planeado && !cancelado && cat === 'treino' && (detalhes.some((c) => c.nota) || Boolean(t.observacoes) || detalhes.filter((c) => c.estrelas != null).length > 1)
   return (
     <LinhaDiario para={`/agility/treino/${t.id}`} caoIds={l.caes} caes={caes} classe={`cat-${cat}`} cancelado={cancelado} planeado={planeado}
-      soLer={consulta && !planeado} aoTocar={temExtra ? () => setAberto((a) => !a) : undefined}
-      extra={temExtra && aberto ? (
-        <span className="resumo-rodape">
-          {detalhes.map((c) => <span key={c.competencia_id} className="chip-mini">{nomeCurto(competencias, c.competencia_id)}{c.estrelas != null ? ` · ${'★'.repeat(c.estrelas)}` : ''}{c.nota ? ` · ${c.nota}` : ''}</span>)}
-          {t.observacoes && <span className="detalhe">{t.observacoes}</span>}
-        </span>
-      ) : undefined}
+      soLer={consulta && !planeado}
       etiqueta={NOMES_CATEGORIA[cat]} classeEtiqueta={`etiqueta-${cat}`}
       texto={<>
         {cat === 'trilho' && [t.km != null ? `${String(t.km).replace('.', ',')} km` : null, t.nadou ? 'nadou' : null].filter(Boolean).join(' · ')}
@@ -50,7 +69,6 @@ export function LinhaTreino({ l, caes, competencias, consulta = false }: { l: Li
         {cat === 'descanso' && t.motivo_tipo && <span className="detalhe">forçado · {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         {cancelado && textoMotivo(t.motivo_tipo, t.observacoes) && <span className="detalhe"> — {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         {t.treinador && <span className="detalhe"> · com {t.treinador}</span>}
-        {temExtra && <span className="detalhe">{aberto ? ' ▴' : ' ▾'}</span>}
       </>}
       fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
   )
