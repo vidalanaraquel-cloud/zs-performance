@@ -758,7 +758,6 @@ a.chip { text-decoration: none; }
 .grids-registar .botao { min-height: 50px; font-size: 16px; }
 .grid-feito { border-left: 5px solid; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
 .grid-feito-topo { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.grid-letra { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--agility-claro); color: var(--agility-escuro); font-weight: 800; font-size: 13px; }
 .grid-feito-ex { font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .grids-biblioteca { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; }
 .grids-biblioteca h3 { font-size: 15px; color: var(--suave); margin-bottom: 4px; }
@@ -1333,3 +1332,14 @@ span.treinada { min-height: 32px; }
   .treinos-feitos { row-gap: 2px; padding-bottom: 4px; }
   .treinos-feitos .linha-texto { grid-column: 1 / -1; }
 }
+
+/* Fitness e Grids com o mesmo cartão do Agility: etiqueta em cima, estrelas à direita (27/12) */
+.resumo-treino.fitness { border-left-color: var(--fitness); }
+.resumo-treino.grids { border-left-color: var(--grids); gap: 0; }
+.treinos-dia.fitness:hover { background: #fdf2f8; }
+.treinada-abrir { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: inherit; text-decoration: none; }
+.treinada-abrir:hover { color: var(--fitness); }
+.treinada-seta { flex: none; width: 44px; min-height: 44px; margin: 0 -12px 0 -10px; border: 0; background: none; color: var(--suave); font-size: 18px; cursor: pointer; }
+.treinada-lista { padding: 2px 0 12px; }
+.resumo-treino.grids .treinada { width: 100%; min-height: 32px; }
+.treinada-zonas { display: block; margin-top: -8px; padding-bottom: 12px; font-size: 13px; text-decoration: none; }

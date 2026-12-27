@@ -9,6 +9,7 @@ import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes
 import { IcDiario } from '../componentes/Icones'
 import { SeparadoresAgility } from '../componentes/SeparadoresAgility'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
+import { agruparDiasGrids } from '../componentes/LinhasDiario'
 import { PlanoHojeGrids, ResumoGrid, cancelarPlano } from '../componentes/GridsTreinos'
 
 /** Agility › Grids: registar e planear treinos de Grids, ver os últimos e os exercícios. */
@@ -29,7 +30,8 @@ export default function GridsTreinos() {
   const caoDe = (id: string) => caes?.find((c) => c.id === id)
   const lista = (treinos ?? []).filter((t) => !filtro || t.cao_id === filtro)
   const planeados = lista.filter((t) => t.estado === 'planeado').sort((a, b) => a.data.localeCompare(b.data))
-  const feitos = lista.filter((t) => t.estado !== 'planeado')
+  // O mesmo treino dos dois cães no mesmo dia é um só cartão, como no Calendário
+  const feitos = agruparDiasGrids(lista.filter((t) => t.estado !== 'planeado')).flatMap(([, linhas]) => linhas)
   const q = filtro ? `&cao=${filtro}` : ''
   const mostrarCao = !filtro && (caes?.length ?? 0) > 1
 
@@ -74,7 +76,7 @@ export default function GridsTreinos() {
             <h2>Últimos treinos de Grids</h2>
             {(
               <div className="lista-treinos">
-                {feitos.slice(0, quantos).map((t) => <ResumoGrid key={t.id} t={t} exercicios={exercicios} cao={caoDe(t.cao_id)} mostrarCao={mostrarCao} />)}
+                {feitos.slice(0, quantos).map(({ item: t, caes: ids }) => <ResumoGrid key={t.id} t={t} exercicios={exercicios} cao={caoDe(t.cao_id)} juntos={caes.filter((c) => ids.includes(c.id))} mostrarCao={mostrarCao} />)}
                 {feitos.length > quantos && <button type="button" className="botao botao-secundario" onClick={() => setQuantos(quantos + 20)}>Ver mais</button>}
               </div>
             )}

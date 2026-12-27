@@ -4,24 +4,26 @@ import type { ExercicioGrid } from '../lib/grids'
 import { tituloTreinoGrid, type TreinoGrid } from '../lib/gridsTreinos'
 import { dataCurta } from '../lib/datas'
 import { CartaoPlanoHoje, Estrelas, EtiquetaEstado } from './Treinos'
+import { NomesCaes } from './Diario'
 import type { MotivoTipo } from '../lib/motivos'
 import { supabase } from '../lib/supabase'
 
-/** Uma linha de um treino de Grids (diário, A Team, página do cão). Toca para abrir. */
-export function ResumoGrid({ t, exercicios, cao, mostrarData = true, mostrarCao = false }: {
-  t: TreinoGrid; exercicios: ExercicioGrid[] | null; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean
+/** Um treino de Grids (A Team, página Grids), com o mesmo aspeto dos cartões de Agility e Fitness. Toca para abrir. */
+export function ResumoGrid({ t, exercicios, cao, juntos, mostrarData = true, mostrarCao = false }: {
+  t: TreinoGrid; exercicios: ExercicioGrid[] | null; cao?: Cao; /** Os cães, quando fizeram todos o mesmo: um só cartão */ juntos?: Cao[]; mostrarData?: boolean; mostrarCao?: boolean
 }) {
+  const varios = juntos && juntos.length > 1 ? juntos : null
   return (
-    <Link to={`/agility/grids/treino/${t.id}`} className={`resumo-treino grids estado-${t.estado}`} style={cao ? { borderLeftColor: cao.cor_calendario } : undefined}>
+    <Link to={`/agility/grids/treino/${t.id}`} className={`resumo-treino grids estado-${t.estado}`} style={cao && !varios ? { borderLeftColor: cao.cor_calendario } : undefined}>
       <div className="resumo-topo">
-        <span className="grid-letra" aria-hidden>G</span>
         {mostrarData && <strong>{dataCurta(t.data)}</strong>}
-        {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
+        {mostrarCao && varios ? <NomesCaes ids={varios.map((c) => c.id)} caes={varios} /> : mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
         {t.estado !== 'realizado' && <EtiquetaEstado estado={t.estado} />}
-        {t.estado === 'realizado' && <Estrelas valor={t.estrelas} tamanho={15} />}
+        {/* Na página das Grids já se sabe que é Grids */}
+        {!mostrarData && <span className="etiqueta etiqueta-grids">Grids</span>}
       </div>
       <div className="resumo-texto">
-        <span><b>{tituloTreinoGrid(t, exercicios)}</b></span>
+        <span className="treinada"><span>{tituloTreinoGrid(t, exercicios)}</span>{t.estado === 'realizado' && <Estrelas valor={t.estrelas} tamanho={15} />}</span>
         {t.nota && <span className="detalhe">{t.nota}</span>}
       </div>
     </Link>

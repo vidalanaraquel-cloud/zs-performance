@@ -5,15 +5,18 @@ import type { Cao, EscolhaFitness, ExercicioFitness, SessaoFitness, Superficies 
 import { dataCurta } from '../lib/datas'
 import { CartaoPlanoHoje, Estrelas, EtiquetaEstado } from './Treinos'
 import type { MotivoTipo } from '../lib/motivos'
+import { NomesCaes } from './Diario'
+import { TreinoFitnessCurto } from './LinhasDiario'
 import { grupoDe, jumpBoxNoTreino, limparTitulo, nomeExercicioCurto, partesNome, textoNiveis, textoSuperficies, useExercicios, useNiveisExercicios } from '../lib/fitness'
 
 /** Linha resumida de uma sessão de fitness (semana do cão, Início, página Fitness). */
-export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false, mostrarTipo = true }: { s: SessaoFitness; cao?: Cao; mostrarData?: boolean; mostrarCao?: boolean; mostrarTipo?: boolean }) {
-  const borda = cao ? { borderLeftColor: cao.cor_calendario } : undefined
+export function ResumoFitness({ s, cao, juntos, mostrarData = true, mostrarCao = false, mostrarTipo = true }: { s: SessaoFitness; cao?: Cao; /** Os cães, quando fizeram todos o mesmo treino: um só cartão */ juntos?: Cao[]; mostrarData?: boolean; mostrarCao?: boolean; mostrarTipo?: boolean }) {
+  const varios = juntos && juntos.length > 1 ? juntos : null
+  const borda = cao && !varios ? { borderLeftColor: cao.cor_calendario } : undefined
   const topo = (
     <>
       {mostrarData && <strong>{dataCurta(s.data)}</strong>}
-      {mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
+      {mostrarCao && varios ? <NomesCaes ids={varios.map((c) => c.id)} caes={varios} /> : mostrarCao && cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}
       {mostrarTipo && <span className="etiqueta etiqueta-fitness">Fitness</span>}
     </>
   )
@@ -22,6 +25,14 @@ export function ResumoFitness({ s, cao, mostrarData = true, mostrarCao = false, 
       <Link to={`/fitness/sessao/${s.id}`} className="resumo-treino fitness descanso" style={borda}>
         <div className="resumo-topo">{topo}<span className="etiqueta etiqueta-descanso">Descanso</span></div>
       </Link>
+    )
+  }
+  if (s.estado === 'realizado' && s.categoria === 'treino') {
+    return (
+      <div className="resumo-treino fitness treinos-dia" style={borda}>
+        <div className="resumo-topo">{topo}</div>
+        <TreinoFitnessCurto s={s} />
+      </div>
     )
   }
   const linhas = (s.sessao_fitness_linhas ?? []).filter((l) => !l.aquecimento).sort((a, b) => a.ordem - b.ordem)
