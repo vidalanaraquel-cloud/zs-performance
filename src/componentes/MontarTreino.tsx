@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { hojeISO, somarDias } from '../lib/datas'
-import { juntarAtrasos, montarTreino, paraPreparar, textoDias, useAtrasoFitness, type AtrasoCao, type ExercicioSugerido } from '../lib/fitnessAtraso'
+import { diaLeve, juntarAtrasos, montarTreino, paraPreparar, textoDias, useAtrasoFitness, type AtrasoCao, type ExercicioSugerido } from '../lib/fitnessAtraso'
 import type { Cao, ExercicioFitness, Superficies } from '../lib/tipos'
 import { NomeExercicio } from './Fitness'
 import { estiloCao, nomeBolinha } from './FiltroCaes'
@@ -17,8 +17,8 @@ const fraseCurta = (t: string | null) => {
 }
 
 /**
- * "Não sei o que fazer" (pedido da Ana, 16/12): monta um treino de 4 exercícios equilibrado,
- * a começar pelas partes do corpo que precisam de treino, já com as plataformas escolhidas e a
+ * "Não sei o que fazer" (pedido da Ana, 16/12): monta um treino de 4 exercícios equilibrado
+ * (trás, frente, core e flexibilidade; leve no dia a seguir a força), já com as plataformas escolhidas e a
  * lista do que preparar. Pode ser para hoje ou para amanhã (prepara na véspera, no dia é só treinar).
  */
 export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
@@ -80,6 +80,7 @@ export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
 
           {!atraso ? <p className="detalhe">A preparar…</p> : treino.length === 0 ? <p className="detalhe">Ainda não há fichas com "O que trabalha" preenchido.</p> : (
             <>
+              <NotaLeve leve={diaLeve(atraso, dia)} />
               <ListaSugerida treino={treino} />
               <ParaPreparar itens={preparar} />
               <div className="acoes montar-acoes">
@@ -104,6 +105,11 @@ export function ParaPreparar({ itens, titulo = '🧰 Para preparar' }: { itens: 
       <ul>{itens.map((p) => <li key={p}>{p}</li>)}</ul>
     </div>
   )
+}
+
+/** Uma linha a dizer porque é que o treino sugerido não tem força. */
+function NotaLeve({ leve }: { leve: boolean }) {
+  return leve ? <p className="detalhe">Dia leve: descansa da força do último treino.</p> : null
 }
 
 /** Os exercícios sugeridos, com a frase curta da ficha e as plataformas escolhidas. */
@@ -146,6 +152,7 @@ export function CaixaTreinoSugerido({ atraso, exercicios, dia, aoUsar, rotulo = 
   return (
     <div className="sugestoes-fitness caixa-treino-sugerido">
       <span className="quadro-atraso-titulo">💡 Sugestão para este dia</span>
+      <NotaLeve leve={diaLeve(atraso, dia)} />
       {verMais ? <ListaSugerida treino={treino} /> : (
         <ul className="sugestao-curta">
           {treino.map((x) => <li key={x.e.id}><NomeExercicio nome={x.e.nome} semAntes /></li>)}
