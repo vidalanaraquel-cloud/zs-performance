@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { hojeISO, somarDias } from './datas'
+import { mesesDeIdade } from './agilityAtraso'
 import { diasEntre, ZONAS, zonasDe } from './evolucao'
 import type { ExercicioFitness, ModeloFitness, Superficies } from './tipos'
 import { grupoDe, nomeExercicioCurto, opcoesVisiveis } from './fitness'
@@ -36,6 +37,35 @@ const excesso = (z: ZonaAtraso) => (z.dias === null ? Infinity : z.dias - (LIMIT
 /** Quantas linhas de "Precisa de treinar" ficam à vista, no Fitness e no Agility; as outras abrem em "Ver mais" (pedido da Ana, 22/12). */
 export const ATRASOS_A_VISTA = 2
 
+/**
+ * Parte principal de cada ficha, para equilibrar os treinos sugeridos (27/12, pedido da Ana: não carregar
+ * sempre a mesma parte sem querer). Uma ficha trabalha quase sempre várias partes; conta a que vem primeiro
+ * em "O que trabalha". As de alongar/dobrar a coluna e as de corpo inteiro contam como Flexibilidade.
+ */
+export type Parte = 'Parte traseira' | 'Parte da frente e ombros' | 'Core' | 'Flexibilidade'
+export function partePrincipal(e: ExercicioFitness): Parte | null {
+  const zonas = zonasDe(e.o_que_trabalha)
+  if (zonas.length === 0) return null
+  const texto = (e.o_que_trabalha ?? '').toLowerCase()
+  const posicao = (nome: string) => Math.min(...(ZONAS.find((z) => z.nome === nome)?.palavras ?? []).map((p) => texto.indexOf(p)).filter((i) => i >= 0), Infinity)
+  const primeira = [...zonas].sort((a, b) => posicao(a) - posicao(b))[0]
+  if (zonas.length === ZONAS.length || (zonas.includes('Flexibilidade') && primeira !== 'Parte traseira')) return 'Flexibilidade'
+  return primeira === 'Coordenação' ? 'Core' : primeira as Parte
+}
+const FORCA: Parte[] = ['Parte traseira', 'Parte da frente e ombros']
+/** Trabalha músculos de trás ou da frente, mesmo que não seja a parte principal (não serve para um dia leve). */
+const temForca = (e: ExercicioFitness) => zonasDe(e.o_que_trabalha).some((z) => (FORCA as string[]).includes(z))
+
+/**
+ * Até aos 14 meses o cão ainda está a crescer (Chris Zink: placas de crescimento fecham aos 12 a 14 meses,
+ * até lá só força suave): sem Jump Box nas sugestões e só 1 exercício de força por treino.
+ */
+export const MESES_CRESCER = 14
+export function aindaACrescer(nascimento: string | null | undefined, dia: string): boolean {
+  const meses = mesesDeIdade(nascimento, dia)
+  return meses !== null && meses < MESES_CRESCER
+}
+
 export type ZonaAtraso = { nome: string; dias: number | null }
 export type AtrasoCao = {
   /** Partes do corpo, da que está há mais tempo sem treinar para a mais recente (nunca = primeiro). */
@@ -48,6 +78,10 @@ export type AtrasoCao = {
   superficies: Map<string, Superficies[]>
   /** Partes do corpo que não pode treinar (indicação do veterinário): saem do aviso e das sugestões. */
   bloqueadas: string[]
+  /** Último dia em que cada parte foi a principal de um exercício. */
+  ultimaParte: Map<Parte, string>
+  /** Ainda está a crescer (até aos 14 meses): sugestões mais suaves. */
+  jovem: boolean
   temFitness: boolean
 }
 
@@ -56,16 +90,18 @@ export function zonasBloqueadas(c: { restricao_zonas?: string[] | null; restrica
   if (!c?.restricao_zonas?.length || !c.restricao_ate || c.restricao_ate < dia) return []
   return c.restricao_zonas
 }
-/** O exercício trabalha alguma parte bloqueada (então não se sugere). */
-const temBloqueada = (a: AtrasoCao, e: ExercicioFitness) => a.bloqueadas.length > 0 && zonasDe(e.o_que_trabalha).some((z) => a.bloqueadas.includes(z))
+/** O exercício trabalha alguma parte bloqueada, ou é Jump Box e o cão ainda está a crescer (então não se sugere). */
+const naoSugerir = (a: AtrasoCao, e: ExercicioFitness) => (a.jovem && grupoDe(e.codigo) === 'J') || a.bloqueadas.length > 0 && zonasDe(e.o_que_trabalha).some((z) => a.bloqueadas.includes(z))
 
 type Linha = { exercicio_id: string | null; superficies?: Superficies | null }
 type Sessao = { cao_id: string; data: string; modelo_id: string | null; sessao_fitness_linhas: Linha[] | null }
 
 /** Calcula o atraso de um cão a partir das sessões feitas (as mais recentes primeiro). */
-export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: ExercicioFitness[], hoje: string, bloqueadas: string[] = []): AtrasoCao {
+export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: ExercicioFitness[], hoje: string, bloqueadas: string[] = [], jovem = false): AtrasoCao {
   const zonasEx = new Map(exercicios.map((e) => [e.id, zonasDe(e.o_que_trabalha)]))
+  const parteEx = new Map(exercicios.map((e) => [e.id, partePrincipal(e)]))
   const ultimaZona = new Map<string, string>()
+  const ultimaParte = new Map<Parte, string>()
   const ultimoExercicio = new Map<string, string>()
   const ultimoModelo = new Map<string, string>()
   const superficies = new Map<string, Superficies[]>()
@@ -77,6 +113,8 @@ export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: Exe
     for (const l of s.sessao_fitness_linhas ?? []) {
       if (!l.exercicio_id) continue
       if (!ultimoExercicio.has(l.exercicio_id)) ultimoExercicio.set(l.exercicio_id, s.data)
+      const parte = parteEx.get(l.exercicio_id)
+      if (parte && !ultimaParte.has(parte)) ultimaParte.set(parte, s.data)
       if (l.superficies) superficies.set(l.exercicio_id, [...(superficies.get(l.exercicio_id) ?? []), l.superficies])
       for (const z of zonasEx.get(l.exercicio_id) ?? []) if (!ultimaZona.has(z)) ultimaZona.set(z, s.data)
     }
@@ -85,7 +123,7 @@ export function calcularAtraso(sessoes: Sessao[], caoId: string, exercicios: Exe
     const d = ultimaZona.get(z.nome)
     return { nome: z.nome, dias: d ? diasEntre(d, hoje) : null }
   }).sort((a, b) => excesso(b) - excesso(a))
-  return { zonas, ultimoExercicio, ultimoModelo, superficies, bloqueadas, temFitness }
+  return { zonas, ultimoExercicio, ultimoModelo, superficies, bloqueadas, ultimaParte, jovem, temFitness }
 }
 
 /** Junta vários cães (registo para os dois): conta o que está há mais tempo em qualquer um deles. */
@@ -105,7 +143,10 @@ export function juntarAtrasos(lista: AtrasoCao[]): AtrasoCao | null {
   }
   const superficies = new Map<string, Superficies[]>()
   for (const a of lista) for (const [id, v] of a.superficies) superficies.set(id, [...(superficies.get(id) ?? []), ...v])
-  return { zonas, ultimoExercicio: maisAntigo(lista.map((a) => a.ultimoExercicio)), ultimoModelo: maisAntigo(lista.map((a) => a.ultimoModelo)), superficies, bloqueadas, temFitness: lista.some((a) => a.temFitness) }
+  // Aqui conta o dia mais recente: basta um dos cães ter feito força ontem para o treino dos dois ser leve
+  const ultimaParte = new Map<Parte, string>()
+  for (const a of lista) for (const [p, d] of a.ultimaParte) if (d > (ultimaParte.get(p) ?? '')) ultimaParte.set(p, d)
+  return { zonas, ultimoExercicio: maisAntigo(lista.map((a) => a.ultimoExercicio)), ultimoModelo: maisAntigo(lista.map((a) => a.ultimoModelo)), superficies, bloqueadas, ultimaParte, jovem: lista.some((a) => a.jovem), temFitness: lista.some((a) => a.temFitness) }
 }
 
 /**
@@ -116,7 +157,7 @@ export function juntarAtrasos(lista: AtrasoCao[]): AtrasoCao | null {
  */
 export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[] | null, alvo?: string, versao = 0) {
   const [sessoes, setSessoes] = useState<Sessao[] | null>(null)
-  const [restricoes, setRestricoes] = useState<Map<string, string[]>>(new Map())
+  const [restricoes, setRestricoes] = useState<Map<string, { bloqueadas: string[]; jovem: boolean }> | null>(null)
   const hoje = hojeISO()
   const dia = alvo && alvo > hoje ? alvo : hoje
   const chave = [...caoIds].sort().join(',')
@@ -124,8 +165,8 @@ export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[
     if (!chave) { setSessoes([]); return }
     let ativo = true
     const ate = dia > hoje ? somarDias(dia, -1) : hoje
-    supabase.from('caes').select('id, restricao_zonas, restricao_ate').in('id', chave.split(','))
-      .then(({ data }) => { if (ativo) setRestricoes(new Map(((data as { id: string; restricao_zonas: string[] | null; restricao_ate: string | null }[]) ?? []).map((c) => [c.id, zonasBloqueadas(c, dia)]))) })
+    supabase.from('caes').select('id, data_nascimento, restricao_zonas, restricao_ate').in('id', chave.split(','))
+      .then(({ data }) => { if (ativo) setRestricoes(new Map(((data as { id: string; restricao_zonas: string[] | null; restricao_ate: string | null; data_nascimento: string | null }[]) ?? []).map((c) => [c.id, { bloqueadas: zonasBloqueadas(c, dia), jovem: aindaACrescer(c.data_nascimento, dia) }]))) })
     supabase.from('sessoes_fitness').select('cao_id, data, estado, modelo_id, sessao_fitness_linhas(exercicio_id, superficies)')
       .in('cao_id', chave.split(',')).in('estado', dia > hoje ? ['realizado', 'planeado'] : ['realizado']).neq('categoria', 'descanso')
       .gte('data', somarDias(hoje, -180)).lte('data', ate)
@@ -137,8 +178,9 @@ export function useAtrasoFitness(caoIds: string[], exercicios: ExercicioFitness[
       })
     return () => { ativo = false }
   }, [chave, hoje, dia, versao])
-  if (!sessoes || !exercicios) return null
-  return new Map(caoIds.map((id) => [id, calcularAtraso(sessoes, id, exercicios, dia, restricoes.get(id) ?? [])]))
+  // Espera também pelos cães, para nunca mostrar uma sugestão sem as regras do cão jovem
+  if (!sessoes || !exercicios || (chave && !restricoes)) return null
+  return new Map(caoIds.map((id) => [id, calcularAtraso(sessoes, id, exercicios, dia, restricoes?.get(id)?.bloqueadas, restricoes?.get(id)?.jovem)]))
 }
 
 /** As partes do corpo a puxar: as 2 mais atrasadas, só as que passaram o seu limite (ou nunca feitas). */
@@ -148,7 +190,7 @@ export function zonasAPuxar(a: AtrasoCao): ZonaAtraso[] {
 
 /** Exercícios de uma parte do corpo, os feitos há mais tempo (ou nunca) primeiro. */
 export function exerciciosDaZona(a: AtrasoCao, exercicios: ExercicioFitness[], zona: string, hoje: string, excluir: string[] = []) {
-  return exercicios.filter((e) => e.ativo && !excluir.includes(e.id) && !temBloqueada(a, e) && zonasDe(e.o_que_trabalha).includes(zona))
+  return exercicios.filter((e) => e.ativo && !excluir.includes(e.id) && !naoSugerir(a, e) && zonasDe(e.o_que_trabalha).includes(zona))
     .map((e) => ({ e, zona, dias: a.ultimoExercicio.has(e.id) ? diasEntre(a.ultimoExercicio.get(e.id)!, hoje) : null }))
     // Preferir os feitos há mais tempo, depois os que trabalham só esta parte (não "Corpo inteiro")
     .sort((x, y) => (y.dias ?? 9999) - (x.dias ?? 9999) || zonasDe(x.e.o_que_trabalha).length - zonasDe(y.e.o_que_trabalha).length)
@@ -222,24 +264,49 @@ export function sugerirSuperficies(e: ExercicioFitness, historico: Superficies[]
 
 export type ExercicioSugerido = { e: ExercicioFitness; zona: string; dias: number | null; superficies: Superficies | null }
 
+/** Já houve força (trás ou frente) nesse dia ou na véspera: o treino sugerido é leve, para os músculos descansarem 48 horas. */
+export const diaLeve = (a: AtrasoCao, dia: string) => FORCA.some((p) => a.ultimaParte.has(p) && diasEntre(a.ultimaParte.get(p)!, dia) <= 1)
+
 /**
- * "Não sei o que fazer": monta um treino de n exercícios. Vai pelas partes do corpo da mais
- * atrasada para a mais recente (as que passaram o limite primeiro), um exercício de cada,
- * para ficar equilibrado; no máximo 2 do mesmo grupo (F, T, P, M). "excluir" serve para
- * pedir outras sugestões.
+ * "Não sei o que fazer": monta um treino equilibrado de 4 exercícios (27/12, OK da Ana):
+ * - dia normal: 1 parte de trás + 1 frente + 1 core + 1 flexibilidade;
+ * - dia leve (força nesse dia ou na véspera): 1 flexibilidade + 3 core, só fichas que não puxam por trás nem pela frente;
+ * - cão ainda a crescer: só 1 exercício de força (trás ou frente, a que não faz há mais tempo) + 2 core + 1 flexibilidade.
+ * Há sempre pelo menos um exercício de core ou de flexibilidade que trabalha a coordenação.
+ * Em cada parte vai primeiro o exercício feito há mais tempo. "excluir" serve para pedir outras sugestões.
  */
-export function montarTreino(a: AtrasoCao, exercicios: ExercicioFitness[], hoje: string, excluir: string[] = [], n = 4): ExercicioSugerido[] {
-  const r: ExercicioSugerido[] = []
-  const porGrupo = (l: string | null) => r.filter((x) => grupoDe(x.e.codigo) === l).length
-  for (let volta = 0; volta < 3 && r.length < n; volta++) {
-    for (const z of a.zonas) {
-      if (r.length >= n) break
-      const usados = r.map((x) => x.e.id)
-      const cand = exerciciosDaZona(a, exercicios, z.nome, hoje, [...excluir, ...usados]).find((x) => porGrupo(grupoDe(x.e.codigo)) < 2)
-      if (cand) r.push({ ...cand, superficies: sugerirSuperficies(cand.e, a.superficies.get(cand.e.id) ?? []) })
-    }
+export function montarTreino(a: AtrasoCao, exercicios: ExercicioFitness[], hoje: string, excluir: string[] = []): ExercicioSugerido[] {
+  const leve = diaLeve(a, hoje)
+  const dias = (id: string) => (a.ultimoExercicio.has(id) ? diasEntre(a.ultimoExercicio.get(id)!, hoje) : null)
+  const possiveis = exercicios.filter((e) => e.ativo && !excluir.includes(e.id) && !naoSugerir(a, e) && !(leve && temForca(e)))
+    .map((e) => ({ e, parte: partePrincipal(e), dias: dias(e.id) }))
+    .sort((x, y) => (y.dias ?? 9999) - (x.dias ?? 9999) || zonasDe(x.e.o_que_trabalha).length - zonasDe(y.e.o_que_trabalha).length)
+  const forca = [...FORCA].sort((x, y) => (a.ultimaParte.get(x) ?? '').localeCompare(a.ultimaParte.get(y) ?? ''))
+  const plano: Parte[] = leve ? ['Flexibilidade', 'Core', 'Core', 'Core']
+    : a.jovem ? [forca[0], 'Core', 'Core', 'Flexibilidade']
+      : [...FORCA, 'Core', 'Flexibilidade']
+  const coordena = (x: { e: ExercicioFitness }) => zonasDe(x.e.o_que_trabalha).includes('Coordenação')
+  const r: typeof possiveis = []
+  // No cão a crescer, o core e a flexibilidade também não puxam por trás nem pela frente: a força é só a do exercício escolhido
+  const livres = (p: Parte) => possiveis.filter((x) => x.parte === p && !r.includes(x) && !(a.jovem && !FORCA.includes(p) && temForca(x.e)))
+  for (const p of plano) {
+    const x = livres(p)[0]
+    if (x) r.push(x)
   }
-  return r
+  // Coordenação em todos os treinos: se faltar, troca o exercício de core por um que a trabalhe
+  const base = r.filter((x) => !FORCA.includes(x.parte!))
+  if (!base.some(coordena)) {
+    const troca = livres('Core').find(coordena)
+    const i = r.findIndex((x) => x.parte === 'Core')
+    if (troca && i >= 0) r[i] = troca
+  }
+  // Falta de fichas numa parte (ex.: "Não treinar"): completa com core ou flexibilidade
+  while (r.length < plano.length) {
+    const x = [...livres('Core'), ...livres('Flexibilidade')][0]
+    if (!x) break
+    r.push(x)
+  }
+  return r.map(({ e, parte, dias: d }) => ({ e, zona: parte!, dias: d, superficies: sugerirSuperficies(e, a.superficies.get(e.id) ?? []) }))
 }
 
 /** Nomes do material para a lista "Para preparar". */
