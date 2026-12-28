@@ -66,7 +66,7 @@ export function FichaFisio({ nome, nomeCao, anterior, marcada, aoGuardar, aoFech
   anterior: RegistoSaude | null
   /** sessão que já está marcada para depois de hoje (fica escolhida como "próxima") */
   marcada: string | null
-  aoGuardar: (v: { data: string; nota: string | null; peso: number | null; proxima: string | null }) => Promise<void>
+  aoGuardar: (v: { data: string; nota: string | null; peso: number | null; seguro: boolean; proxima: string | null }) => Promise<void>
   aoFechar: () => void
 }) {
   const hoje = hojeISO()
@@ -81,6 +81,7 @@ export function FichaFisio({ nome, nomeCao, anterior, marcada, aoGuardar, aoFech
   const clinica = nome === 'Na clínica'
   const [oQue, setOQue] = useState<string[]>(antes.oQue)
   const [peso, setPeso] = useState('')
+  const [seguro, setSeguro] = useState(false)
   const pesoNum = Number(peso.replace(',', '.'))
   const pesoOk = peso.trim() !== '' && pesoNum > 0 && pesoNum < 150
   // Próxima sessão: a que já estava marcada; na clínica sugere daqui a 1 semana
@@ -130,15 +131,21 @@ export function FichaFisio({ nome, nomeCao, anterior, marcada, aoGuardar, aoFech
             <span>kg</span>
           </label>
         )}
+        {clinica && <CaixaSeguro valor={seguro} aoMudar={setSeguro} />}
 
         <div className="confirmar-botoes">
           <button type="button" className="botao botao-agility confirmar-grande" disabled={aGuardar}
-            onClick={async () => { setAGuardar(true); await aoGuardar({ data, nota: notaFisio(minutos, zonas, clinica ? oQue : []), peso: clinica && pesoOk ? Math.round(pesoNum * 10) / 10 : null, proxima }); setAGuardar(false) }}>✓ Guardar</button>
+            onClick={async () => { setAGuardar(true); await aoGuardar({ data, nota: notaFisio(minutos, zonas, clinica ? oQue : []), peso: clinica && pesoOk ? Math.round(pesoNum * 10) / 10 : null, seguro: clinica && seguro, proxima }); setAGuardar(false) }}>✓ Guardar</button>
           <button type="button" className="botao botao-secundario confirmar-grande" onClick={aoFechar}>Cancelar</button>
         </div>
       </div>
     </div>
   )
+}
+
+/** Quadradinho discreto: a despesa foi enviada para o seguro (conta no PDF, em Saúde). */
+export function CaixaSeguro({ valor, aoMudar }: { valor: boolean; aoMudar: (v: boolean) => void }) {
+  return <label className="caixa caixa-seguro"><input type="checkbox" checked={valor} onChange={(e) => aoMudar(e.target.checked)} /> Enviado para o seguro</label>
 }
 
 /** "Próxima sessão?": não marcar, daqui a 1 ou 2 semanas, ou outro dia à escolha. */

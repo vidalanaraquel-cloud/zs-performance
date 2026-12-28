@@ -21,6 +21,8 @@ export type RegistoSaude = {
   peso?: number | null
   /** true = vez MARCADA (ainda por fazer): não conta nas contagens, dá aviso na A Team */
   planeado?: boolean
+  /** despesa enviada para o seguro (só na clínica e no veterinário) */
+  seguro?: boolean
   criado_em: string
 }
 
@@ -70,9 +72,12 @@ export const MINUTOS_FISIO: Record<string, number[]> = {
 export const ZONAS = ['Cabeça', 'Pescoço', 'Ombros', 'Costas', 'Ancas', 'Cauda', 'Patas da frente', 'Patas de trás']
 
 /** O que se pode fazer numa sessão na clínica (escolhe-se um ou vários). */
-export const NA_CLINICA = ['Laser', 'Quiropráxia', 'Hidroginástica', 'Acupuntura', 'Outro']
+export const NA_CLINICA = ['Laser', 'Quiropráxia', 'Hidroginástica', 'Acupuntura', 'Eletroacupuntura', 'Outro']
 /** Nome curto para a linha pequena da Evolução. */
-export const CURTO_CLINICA: Record<string, string> = { 'Quiropráxia': 'Quiro', 'Hidroginástica': 'Hidro', 'Acupuntura': 'Acupunt.' }
+export const CURTO_CLINICA: Record<string, string> = { 'Quiropráxia': 'Quiro', 'Hidroginástica': 'Hidro', 'Acupuntura': 'Acupunt.', 'Eletroacupuntura': 'Eletroac.' }
+
+/** Tem despesa que pode ir para o seguro? Tudo menos o que se faz em casa (Laser e Massagem). */
+export const podeIrAoSeguro = (tipo: TipoSaude, nome: string) => tipo !== 'fisioterapia' || !nome.trim().toLowerCase().endsWith('em casa')
 
 /** O que fez, os minutos e as zonas ficam na nota: "Laser, Hidroginástica · 45 min · Ombros, Ancas". */
 export function notaFisio(minutos: number | null, zonas: string[], oQue: string[] = []): string | null {

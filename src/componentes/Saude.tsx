@@ -113,11 +113,11 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
   const [marcar, setMarcar] = useState(false)
   const [lista, setLista] = useState(false)
 
-  async function guardar(nome: string, v: { data: string; nota: string | null; peso: number | null; proxima: string | null }) {
+  async function guardar(nome: string, v: { data: string; nota: string | null; peso: number | null; seguro: boolean; proxima: string | null }) {
     const f = FISIO.find((x) => x.nome === nome)!
     // A sessão que estava marcada para este dia (ou antes) passa a feita; senão grava uma nova
     const marcada = registos.find((r) => r.planeado && r.tipo === 'fisioterapia' && r.nome === nome && r.data <= v.data)
-    const linha = { cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: '', data: v.data, nota: v.nota, peso: v.peso, planeado: false }
+    const linha = { cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: '', data: v.data, nota: v.nota, peso: v.peso, seguro: v.seguro, planeado: false }
     const { data, error } = marcada
       ? await supabase.from('saude_registos').update(linha).eq('id', marcada.id).select('id').single()
       : await supabase.from('saude_registos').insert(linha).select('id').single()

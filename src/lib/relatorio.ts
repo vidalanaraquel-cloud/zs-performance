@@ -241,9 +241,22 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
       if (!l.length) vazio('Sem registos de saúde neste período.')
       else {
         const tipo = (t: string) => TIPOS_SAUDE.find((x) => x.id === t)?.nome ?? t
-        const linhas = l.map((r) => variosCaes ? [formatarData(r.data), nomeCao(r.cao_id), tipo(r.tipo), r.nome, r.nota ?? ''] : [formatarData(r.data), tipo(r.tipo), r.nome, r.nota ?? ''])
-        tabela('saude', variosCaes ? ['Data', 'Cão', 'Tipo', 'Qual', 'Nota'] : ['Data', 'Tipo', 'Qual', 'Nota'], linhas,
-          variosCaes ? { larguras: { 0: 20, 1: 16 }, corCaoCol: 1, idsCao: l.map((t) => t.cao_id) } : { larguras: { 0: 20 } })
+        // Seguro: quantas despesas foram enviadas, por cão (fisio e veterinário à parte)
+        const enviados = l.filter((r) => r.seguro)
+        if (enviados.length) {
+          const conta = d.caes.map((c) => {
+            const m = enviados.filter((r) => r.cao_id === c.id)
+            const fisio = m.filter((r) => r.tipo === 'fisioterapia').length
+            const partes = [fisio ? `${fisio} fisio` : '', m.length - fisio ? `${m.length - fisio} veterinário` : ''].filter(Boolean).join(', ')
+            return m.length ? `${c.nome} ${m.length} (${partes})` : ''
+          }).filter(Boolean).join(' · ')
+          paragrafo(`Enviados para o seguro: ${conta}`)
+        }
+        const linhas = l.map((r) => [formatarData(r.data), ...(variosCaes ? [nomeCao(r.cao_id)] : []), tipo(r.tipo), r.nome, r.nota ?? '', ...(enviados.length ? [r.seguro ? 'Sim' : ''] : [])])
+        const cabecalho = ['Data', ...(variosCaes ? ['Cão'] : []), 'Tipo', 'Qual', 'Nota', ...(enviados.length ? ['Seguro'] : [])]
+        const colSeguro: Record<number, number> = enviados.length ? { [cabecalho.length - 1]: 16 } : {}
+        tabela('saude', cabecalho, linhas,
+          variosCaes ? { larguras: { 0: 20, 1: 16, ...colSeguro }, corCaoCol: 1, idsCao: l.map((t) => t.cao_id) } : { larguras: { 0: 20, ...colSeguro } })
       }
     }
   }
