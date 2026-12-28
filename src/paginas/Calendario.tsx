@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { marcarDescansos } from '../lib/marcarDescanso'
 import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
 import { SELECAO_FITNESS, grupoDe, jumpBoxNoTreino, useExercicios } from '../lib/fitness'
 import { DIAS_CURTOS, dataCurta, diasDaSemana, hojeISO, numeroSemana, segundaDe, somarDias } from '../lib/datas'
@@ -85,7 +86,7 @@ export default function Calendario() {
       .filter((id) => !dados.treinos.some((t) => t.cao_id === id && t.data === iso && t.categoria === 'descanso'))
     if (ids.length === 0) return
     const estado = iso > hoje ? 'planeado' : 'realizado'
-    const { error } = await supabase.from('treinos_agility').insert(ids.map((cao_id) => ({ cao_id, data: iso, estado, categoria: 'descanso' })))
+    const { error } = await marcarDescansos(ids.map((cao_id) => ({ cao_id, data: iso, estado })))
     if (error) return setErro(traduzirErro(error))
     setVersao((v) => v + 1)
   }
