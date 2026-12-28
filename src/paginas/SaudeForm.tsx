@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
-import { FISIO, MINUTOS_FISIO, NA_CLINICA, QUAIS, REPETIR, REPETIR_PRE, TIPOS_SAUDE, ZONAS, chaveSaude, diaSemana, lerNotaFisio, nomeRepetir, notaFisio, proximaData, restoNotaFisio, type RegistoSaude, type TipoSaude } from '../lib/saude'
-import { CaoZonas } from '../componentes/FichaFisio'
+import { FISIO, MINUTOS_FISIO, NA_CLINICA, QUAIS, REPETIR, REPETIR_PRE, TIPOS_SAUDE, ZONAS, chaveSaude, diaSemana, lerNotaFisio, nomeRepetir, notaFisio, podeIrAoSeguro, proximaData, restoNotaFisio, type RegistoSaude, type TipoSaude } from '../lib/saude'
+import { CaixaSeguro, CaoZonas } from '../componentes/FichaFisio'
 import { marcarProxima } from '../componentes/Saude'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
@@ -32,6 +32,7 @@ export default function SaudeForm() {
   const [fZonas, setFZonas] = useState<string[]>([])
   const [fOQue, setFOQue] = useState<string[]>([])
   const [fPeso, setFPeso] = useState('')
+  const [seguro, setSeguro] = useState(false)
   // Próxima vez numa data escolhida (em vez de "repetir a cada")
   const [escolher, setEscolher] = useState(false)
   const [dataProxima, setDataProxima] = useState('')
@@ -51,6 +52,7 @@ export default function SaudeForm() {
           setFMin(f.minutos); setFZonas(f.zonas); setFOQue(f.oQue); setNota(restoNotaFisio(r.nota))
         }
         setFPeso(r.peso != null ? String(r.peso).replace('.', ',') : '')
+        setSeguro(r.seguro === true)
         const marcada = lista.find((x) => x.planeado && x.id !== r.id && chaveSaude(x) === chaveSaude(r))
         if (marcada && !r.planeado) { setEscolher(true); setDataProxima(marcada.data) }
         setEscrever(!QUAIS[r.tipo].includes(r.nome) && !lista.some((x) => x.id !== r.id && x.tipo === r.tipo && x.nome === r.nome))
@@ -71,6 +73,7 @@ export default function SaudeForm() {
   const pesoNum = Number(fPeso.replace(',', '.'))
   // Peso (opcional) quando se vai ao veterinário: Clínica, vacinas e exames
   const comPeso = !marcada && ((eFisio && clinica) || tipo === 'vacina' || tipo === 'exame')
+  const comSeguro = !marcada && podeIrAoSeguro(tipo, nome)
   const anteriores = original ? todos.filter((r) => r.id !== original.id && chaveSaude(r) === chaveSaude(original)) : []
 
   function mudarTipo(t: TipoSaude) {
@@ -84,7 +87,7 @@ export default function SaudeForm() {
     setAGuardar(true); setErro(null)
     const notaFinal = eFisio ? [notaFisio(fMin, fZonas, clinica ? fOQue : []), nota.trim()].filter(Boolean).join(' · ') : nota.trim()
     const linha = {
-      cao_id: cao!.id, tipo, nome: nome.trim(), data, repetir: escolher ? '' : repetir, nota: notaFinal || null,
+      cao_id: cao!.id, tipo, nome: nome.trim(), data, repetir: escolher ? '' : repetir, nota: notaFinal || null, seguro: comSeguro && seguro,
       ...(eFisio || comPeso ? { peso: comPeso && pesoNum > 0 && pesoNum < 150 ? Math.round(pesoNum * 10) / 10 : null } : {}),
     }
     const { error } = original
@@ -166,6 +169,8 @@ export default function SaudeForm() {
               <span>kg</span>
             </label>
           )}
+
+          {comSeguro && <CaixaSeguro valor={seguro} aoMudar={setSeguro} />}
 
           {!marcada && (
             <fieldset><legend>{tipo === 'fisioterapia' ? 'Próxima sessão' : 'Próxima vez'}</legend>
