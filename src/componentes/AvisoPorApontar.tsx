@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { pacote } from '../lib/pacote'
+import { marcarDescansos } from '../lib/marcarDescanso'
 import { hojeISO, somarDias } from '../lib/datas'
 import type { MotivoTipo } from '../lib/motivos'
 import type { Cao } from '../lib/tipos'
@@ -118,7 +119,7 @@ export function AvisoPorApontar({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: ()
     return true
   }
   const inserirDescanso = (lista: Cao[], motivo: MotivoTipo | null, texto = '') =>
-    supabase.from('treinos_agility').insert(lista.map((c) => ({ cao_id: c.id, data: dia, estado: 'realizado', categoria: 'descanso', motivo_tipo: motivo, observacoes: texto.trim() || null })))
+    marcarDescansos(lista.map((c) => ({ cao_id: c.id, data: dia, estado: 'realizado', motivo_tipo: motivo, observacoes: texto.trim() || null })))
   const cancelar = (lista: Pendente[], motivo: MotivoTipo | null, texto = '') =>
     lista.map((p) => supabase.from(p.tabela).update({ estado: 'cancelado', motivo_tipo: motivo, ...(texto.trim() ? { [CAMPO_TEXTO[p.tabela]]: texto.trim() } : {}) }).eq('id', p.id))
 

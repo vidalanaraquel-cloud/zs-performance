@@ -4,6 +4,7 @@ import { pacote } from '../lib/pacote'
 import { dataCurta, hojeISO, segundaDe, somarDias } from '../lib/datas'
 import type { Cao, Competicao } from '../lib/tipos'
 import { SELECAO_COMPETICAO, tituloProva } from './Competicoes'
+import { marcarDescansos } from '../lib/marcarDescanso'
 import { descansoRecomendado, diasDistintos } from '../lib/carga'
 
 /** Quantos dias de descanso se podem escolher (o 1.º é sempre o dia a seguir à prova, ou seja, hoje). */
@@ -83,7 +84,7 @@ function CartaoDescanso({ g, aoResponder }: { g: Grupo; aoResponder: (marcou: bo
     setAGuardar(true)
     const dias = Array.from({ length: n }, (_, i) => somarDias(hoje, i)).filter((d) => !g.jaDescanso.includes(d))
     if (marcar && dias.length) {
-      const { error } = await supabase.from('treinos_agility').insert(dias.map((data) => ({ cao_id: g.cao.id, data, estado: 'realizado', categoria: 'descanso' })))
+      const { error } = await marcarDescansos(dias.map((data) => ({ cao_id: g.cao.id, data, estado: 'realizado' })))
       if (error) { setAGuardar(false); window.alert('Não foi possível guardar. Tente outra vez.'); return }
     }
     await supabase.from('competicoes').update({ descanso_decidido: true }).in('id', g.provas.map((p) => p.id))

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { marcarDescansos } from '../lib/marcarDescanso'
 import { pacote } from '../lib/pacote'
 import { hojeISO, somarDias } from '../lib/datas'
 import { DIAS_SEGUIDOS_AVISO, diasDeEsforco, diasSeguidos } from '../lib/descanso'
@@ -70,7 +70,7 @@ export function AvisoPrecisaDescanso({ caes, aoMarcar }: { caes: Cao[]; aoMarcar
 
   async function marcar(f: Falta) {
     setAGuardar(true)
-    const { error } = await supabase.from('treinos_agility').insert({ cao_id: f.cao.id, data: f.dia, estado: 'realizado', categoria: 'descanso' })
+    const { error } = await marcarDescansos([{ cao_id: f.cao.id, data: f.dia, estado: 'realizado' }])
     setAGuardar(false)
     if (error) { window.alert('Não foi possível guardar. Tente outra vez.'); return }
     setFaltas((l) => l.filter((x) => x.cao.id !== f.cao.id))

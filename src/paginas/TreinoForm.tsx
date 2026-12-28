@@ -20,6 +20,7 @@ import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/C
 import { AvisoPlanoOutro, AvisoTreinoGuardado } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
 import { juntarMudancas, soMudancas, useGemeos } from '../lib/gemeos'
+import { descansosJaMarcados, textoJaDescanso } from '../lib/marcarDescanso'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { BotaoSugestao, SugestaoAgility } from '../componentes/SugestaoAgility'
@@ -189,6 +190,17 @@ export default function TreinoForm() {
   const gemeos = useGemeos<TreinoGuardado>('treinos_agility', SELECAO_GUARDADO, aConfirmar ? null : guardado, caes, assinaturaPlano, guardado?.categoria !== 'treino')
   const outros = aConfirmar ? planosOutros : gemeos
 
+  // Registo novo de descanso: quem já tem descanso nesse dia (só conta um; pedido da Ana, 28/12)
+  const [jaDescanso, setJaDescanso] = useState<string[]>([])
+  const diaDescanso = !tid && t?.categoria === 'descanso' ? t.data : null
+  useEffect(() => {
+    setJaDescanso([])
+    if (!diaDescanso || !caes) return
+    let ativo = true
+    descansosJaMarcados(caes.map((c) => c.id), [diaDescanso]).then((l) => { if (ativo) setJaDescanso(l.map((d) => d.cao_id)) }, () => {})
+    return () => { ativo = false }
+  }, [diaDescanso, caes])
+
   // Liberta as pré-visualizações das fotografias quando se sai da página
   const previas = useRef<string[]>([])
   useEffect(() => () => previas.current.forEach((u) => URL.revokeObjectURL(u)), [])
@@ -257,11 +269,13 @@ export default function TreinoForm() {
     setFotosNovas([...fotosNovas, ...novas])
   }
 
+  const avisoDescanso = textoJaDescanso(caes.filter((c) => (escolhidos ?? []).includes(c.id)), jaDescanso, forcado)
+
   // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
   function aoSubmeter(e: FormEvent) {
     e.preventDefault()
     if (!t) return
-    if (!t.id && (escolhidos?.length ?? 0) > 1) return setPerguntar(true)
+    if (!t.id && (escolhidos?.length ?? 0) > 1 && !avisoDescanso) return setPerguntar(true)
     guardar()
   }
 
@@ -298,6 +312,8 @@ export default function TreinoForm() {
         motivo_tipo: cat === 'descanso' ? (forcado ? t.motivo_tipo ?? 'outro' : null) : estado === 'cancelado' ? t.motivo_tipo ?? null : null,
         proxima_sessao: texto(t.proxima_sessao),
       }
+      // Um cão só tem um descanso por dia: quem já o tem fica como está (ou recebe só o motivo)
+      const descansos = cat === 'descanso' ? (await descansosJaMarcados(paraCaes, [t.data])).filter((d) => d.id !== t.id) : []
       // Fotografias novas: enviadas uma vez e ligadas a cada cão escolhido
       const caminhosNovos: string[] = []
       for (const f of fotosNovas) caminhosNovos.push(await enviarFoto(utilizador.id, 'treinos', f.ficheiro))
@@ -324,6 +340,13 @@ export default function TreinoForm() {
         return { competencia_id: x, estrelas: null as number | null, nota }
       })
       const gridsCao = dele ? juntarMudancas(gridsCarregados, gridIds, (dele.treino_grids ?? []).map((g) => g.exercicio_id)) : gridIds
+      const jaTem = descansos.find((d) => d.cao_id === caoDoRegisto && d.id !== id)
+      if (jaTem) {
+        if (id) throw new Error(`O ${caes?.find((c) => c.id === caoDoRegisto)?.nome ?? 'cão'} já tem descanso neste dia.`)
+        idsPorCao[caoDoRegisto] = jaTem.id
+        if (!forcado && jaTem.estado !== 'planeado') continue
+        id = jaTem.id
+      }
       const linha = dele && guardado ? {
         ...soMudancas(dados, { ...guardado, estrelas: null }),
         tipo: cat === 'treino' ? competencias.filter((c) => !c.pai_id && escolhasCao.some((x) => x.competencia_id === c.id)).map((c) => c.nome).join(', ') || null : null,
@@ -431,7 +454,8 @@ export default function TreinoForm() {
                 </div>
                 {forcado
                   ? <EscolherMotivo pergunta="Porque não treinou?" valor={t.motivo_tipo} aoMudar={(m: MotivoTipo | null) => mudar('motivo_tipo', m)} texto={t.observacoes} aoMudarTexto={(x) => mudar('observacoes', x)} />
-                  : <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
+                  : !avisoDescanso && <p className="detalhe">Dia de repouso. Conta no planeamento e nos balanços; não há mais nada a preencher.</p>}
+                {avisoDescanso && <p className="aviso" role="status">{avisoDescanso}</p>}
               </div>
   )
 
