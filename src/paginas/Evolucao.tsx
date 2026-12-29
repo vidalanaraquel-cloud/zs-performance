@@ -4,6 +4,7 @@ import { SELECAO_TREINO, nomeCurto, useCaes, useCompetencias } from '../lib/dado
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
 import { anoInteiro, epocaAtual, mesAtual } from '../lib/evolucao'
+import { juntarAulas, textoEmFalta, textoTotal, totaisPorTreinador } from '../lib/aulas'
 import { MOTIVOS } from '../lib/motivos'
 import { resumoDescanso, type DiaEsforco } from '../lib/descanso'
 import { somarDias } from '../lib/datas'
@@ -11,6 +12,7 @@ import type { Cao, Competicao, Epoca, ExercicioFitness, SessaoFitness, Treino } 
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
 import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { PontosCampeonato } from '../componentes/PontosCampeonato'
+import { LinhaAbre } from '../componentes/LinhaAbre'
 import { FiltroCaes, useFiltroCao } from '../componentes/FiltroCaes'
 import { IconeFisio } from '../componentes/FichaFisio'
 import { CURTO_CLINICA, resumoFisio, type RegistoSaude } from '../lib/saude'
@@ -103,6 +105,8 @@ export default function Evolucao() {
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
   const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, preparacao, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
   const refDescanso = descansos.find((x) => x.d)?.d
+  // Aulas com treinador: da Ana, não de cada cão (um valor pelos dois), por isso não mudam com o filtro
+  const aulas = juntarAulas(noIntervalo(treinos))
   // Percentagem de cada motivo (um motivo no mesmo dia para os dois cães conta uma vez)
   const idsCaes = new Set(caes.map((c) => c.id))
   const ocorrencias = [...new Set(noIntervalo(comMotivo.filter((x) => idsCaes.has(x.cao_id))).map((x) => `${x.data}|${x.motivo}`))].map((k) => k.split('|')[1])
@@ -180,6 +184,15 @@ export default function Evolucao() {
         {verMais && refDescanso && <p className="detalhe resumo-recomendado">😴 Recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')} sem Agility</strong> em {refDescanso.total}.</p>}
         {linhasMais.length > 0 && (
           <button type="button" className="resumo-mais" aria-expanded={verMais} aria-label={verMais ? 'Ver menos' : 'Ver mais'} onClick={() => setVerMais(!verMais)}>{verMais ? 'Ver menos' : '…'}</button>
+        )}
+        {aulas.length > 0 && (
+          <div className="aulas-treinador">
+            <LinhaAbre titulo={`Aulas com treinador: ${aulas.length}`}>
+              {totaisPorTreinador(aulas).map((x) => (
+                <p key={x.nome}><strong>{x.nome}</strong><br />{textoTotal(x)}{textoEmFalta(x) && <span className="detalhe">{textoEmFalta(x)}</span>}</p>
+              ))}
+            </LinhaAbre>
+          </div>
         )}
         {descansos.some((x) => x.d?.poucos) && (
           <div className="descanso-resumo">
