@@ -60,14 +60,17 @@ export const textoHoras = (min: number) => {
 }
 export const textoEuros = (v: number) => `${(Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ','))} €`
 
-/** "24 aulas · 36 h · 600 €" */
-export const textoTotal = (t: TotalTreinador) => [
-  `${t.aulas} ${t.aulas === 1 ? 'aula' : 'aulas'}`, t.semMin < t.aulas ? textoHoras(t.min) : '', t.semValor < t.aulas ? textoEuros(t.valor) : '',
+/**
+ * "24 aulas · 36 h"; com euros só no PDF ("… · 600 €"). A Ana mostra a app a outras pessoas e não quer que vejam
+ * quanto paga (29/12): o valor nunca aparece na Evolução, no Diário nem no Calendário.
+ */
+export const textoTotal = (t: TotalTreinador, comEuros = false) => [
+  `${t.aulas} ${t.aulas === 1 ? 'aula' : 'aulas'}`, t.semMin < t.aulas ? textoHoras(t.min) : '', comEuros && t.semValor < t.aulas ? textoEuros(t.valor) : '',
 ].filter(Boolean).join(' · ')
 
 /** O que ficou por apontar, para o total não enganar. */
-export const textoEmFalta = (t: TotalTreinador) => {
+export const textoEmFalta = (t: TotalTreinador, comEuros = false) => {
   const em = (n: number) => (n === t.aulas ? '' : ` em ${n} ${n === 1 ? 'aula' : 'aulas'}`)
-  const partes = [t.semMin ? `a duração${em(t.semMin)}` : '', t.semValor ? `o valor${em(t.semValor)}` : ''].filter(Boolean)
+  const partes = [t.semMin ? `a duração${em(t.semMin)}` : '', comEuros && t.semValor ? `o valor${em(t.semValor)}` : ''].filter(Boolean)
   return partes.length ? `Falta ${partes.join(' e ')}` : ''
 }

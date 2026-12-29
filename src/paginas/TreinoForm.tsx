@@ -252,7 +252,7 @@ export default function TreinoForm() {
   const valoresAula = (linhas: LinhaAula[] | null) => {
     const nome = t.treinador?.trim()
     const antiga = guardado?.estado === 'realizado' && guardado.treinador ? guardado : null
-    const sabido = () => {
+    const sabido = (): { min: number | null; valor: number | null; lembrado?: boolean } => {
       if (!nome) return { min: null, valor: null }
       if (!linhas) return { min: antiga?.aula_min ?? null, valor: antiga?.aula_valor ?? null }
       const [desta] = juntarAulas(linhas.filter((l) => mesmaAula(l, { data: t.data, treinador: nome })))
@@ -264,10 +264,10 @@ export default function TreinoForm() {
         return (daAntiga.every((l) => vao.includes(l.id)) ? juntarAulas(daAntiga)[0] : null) ?? { min: null, valor: null }
       }
       const doMesmo = juntarAulas(linhas.filter((l) => mesmoTreinador(l.treinador, nome)))
-      return { min: doMesmo.find((a) => a.min != null)?.min ?? null, valor: doMesmo.find((a) => a.valor != null)?.valor ?? null }
+      return { lembrado: true, min: doMesmo.find((a) => a.min != null)?.min ?? null, valor: doMesmo.find((a) => a.valor != null)?.valor ?? null }
     }
     const s = sabido()
-    return { min: aulaEscrita.min !== undefined ? aulaEscrita.min : s.min, valor: aulaEscrita.valor !== undefined ? aulaEscrita.valor : s.valor }
+    return { min: aulaEscrita.min !== undefined ? aulaEscrita.min : s.min, valor: aulaEscrita.valor !== undefined ? aulaEscrita.valor : s.valor, lembrado: Boolean(s.lembrado) && aulaEscrita.valor === undefined }
   }
   const aula = valoresAula(aulas)
   // A opção "Grids" (primeiro nível) abre a lista de exercícios de grids
@@ -624,10 +624,14 @@ export default function TreinoForm() {
                     <label>Duração da aula (min)
                       <input type="number" inputMode="numeric" min={1} max={1440} value={aula.min ?? ''} onChange={(e) => setAulaEscrita({ ...aulaEscrita, min: e.target.value ? Number(e.target.value) : null })} />
                     </label>
-                    <label>Quanto paguei (€)
-                      <input type="number" inputMode="decimal" min={0} max={99999} step={0.01} value={aula.valor ?? ''} onChange={(e) => setAulaEscrita({ ...aulaEscrita, valor: e.target.value === '' ? null : Number(e.target.value) })} />
-                    </label>
-                    {caes.length > 1 && <p className="detalhe">Da aula toda, mesmo com {caes.length === 2 ? 'os dois cães' : 'vários cães'}.</p>}
+                    {/* Recolhido e sem mostrar o número: a Ana pode ter alguém ao lado (29/12) */}
+                    <details className="mais-notas">
+                      <summary>Quanto paguei{aula.valor == null ? '' : aula.lembrado ? ' · igual à última aula' : ' ✓'}</summary>
+                      <label>Valor da aula (€)
+                        <input type="number" inputMode="decimal" min={0} max={99999} step={0.01} value={aula.valor ?? ''} onChange={(e) => setAulaEscrita({ ...aulaEscrita, valor: e.target.value === '' ? null : Number(e.target.value) })} />
+                      </label>
+                      {caes.length > 1 && <p className="detalhe">Um só valor, mesmo com {caes.length === 2 ? 'os dois cães' : 'vários cães'}.</p>}
+                    </details>
                   </div>
                 )}
               </>

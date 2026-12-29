@@ -245,7 +245,7 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
       titulo('aulas', s.nome, pl(l.length, 'aula', 'aulas'))
       if (!l.length) vazio('Sem aulas com treinador neste período.')
       else {
-        for (const x of totaisPorTreinador(l)) paragrafo(`${x.nome}: ${textoTotal(x)}${textoEmFalta(x) ? ` (${textoEmFalta(x).toLowerCase()})` : ''}`)
+        for (const x of totaisPorTreinador(l)) paragrafo(`${x.nome}: ${textoTotal(x, true)}${textoEmFalta(x, true) ? ` (${textoEmFalta(x, true).toLowerCase()})` : ''}`)
         tabela('aulas', ['Data', 'Treinador', 'Duração', 'Valor'], l.map((a) => [formatarData(a.data), a.treinador, a.min != null ? textoHoras(a.min) : '', a.valor != null ? textoEuros(a.valor) : '']),
           { larguras: { 0: 24, 2: 28, 3: 28 } })
       }
