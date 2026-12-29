@@ -24,6 +24,7 @@ import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoGrau } from '../componentes/AvisoGrau'
 import { AvisoPorApontar } from '../componentes/AvisoPorApontar'
+import { AvisoBarf } from '../componentes/BarfInicio'
 import type { MotivoTipo } from '../lib/motivos'
 
 function saudacao() {
@@ -92,6 +93,7 @@ export default function Inicio() {
       {caes && caes.length > 0 && <AvisoPrecisaDescanso caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
       {caes && caes.length > 0 && <AvisoFitness caes={caes} comX />}
       {caes && caes.length > 0 && <AvisoInscricao caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}
+      <AvisoBarf />
 
       {caes === null || treinosSemana === null ? <Carregando /> : caes.length === 0 ? (
         <Vazio titulo="Ainda não tem cães registados" texto="Comece por criar o perfil do Zybú e do Otto." acao={<LinkBotao para="/agility/novo"><IcMais tamanho={18} /> Criar o primeiro cão</LinkBotao>} />
