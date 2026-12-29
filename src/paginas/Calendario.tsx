@@ -267,8 +267,8 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, idsJumpBox, aoE
         const fs = dados.fitness.filter((s) => s.data === d)
         const gs = dados.grids.filter((x) => x.data === d)
         const ps = dados.provas.filter((p) => p.data === d)
-        // Aula com treinador (seja quem for): o dia ganha um fundo lilás
-        const aula = ts.some((t) => (t.categoria ?? 'treino') === 'treino' && t.treinador?.trim())
+        // Treino de Agility com treinador (seja quem for): fundo lilás. Aulas de obediência não contam (Ana, 29/12)
+        const aula = ts.some((t) => (t.categoria ?? 'treino') === 'treino' && t.treinador?.trim() && !/obedi/i.test(t.treinador))
         return (
           <button type="button" key={d} onClick={() => aoEscolher(d)}
             className={`cal-celula ${d.slice(0, 7) !== mes ? 'fora' : ''} ${aula ? 'com-aula' : ''} ${d === hoje ? 'e-hoje' : ''} ${d === escolhido ? 'escolhido' : ''}`}>
