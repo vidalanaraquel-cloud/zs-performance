@@ -626,8 +626,8 @@ export default function TreinoForm() {
                     </label>
                     {/* Recolhido e sem mostrar o número: a Ana pode ter alguém ao lado (29/12) */}
                     <details className="mais-notas">
-                      <summary>Quanto paguei{aula.valor == null ? '' : aula.lembrado ? ' · igual à última aula' : ' ✓'}</summary>
-                      <label>Valor da aula (€)
+                      <summary>Valor da aula{aula.valor == null ? '' : aula.lembrado ? ' · igual à última' : ' ✓'}</summary>
+                      <label>Euros (€)
                         <input type="number" inputMode="decimal" min={0} max={99999} step={0.01} value={aula.valor ?? ''} onChange={(e) => setAulaEscrita({ ...aulaEscrita, valor: e.target.value === '' ? null : Number(e.target.value) })} />
                       </label>
                       {caes.length > 1 && <p className="detalhe">Um só valor, mesmo com {caes.length === 2 ? 'os dois cães' : 'vários cães'}.</p>}

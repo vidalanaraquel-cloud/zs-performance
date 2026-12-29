@@ -6,6 +6,6 @@ export const SECCOES: { id: Seccao; nome: string; texto: string }[] = [
   { id: 'grids', nome: 'Treinos de Grids', texto: 'Exercício, passo e estrelas' },
   { id: 'fitness', nome: 'Treinos de Fitness', texto: 'Treino, exercícios e estrelas' },
   { id: 'provas', nome: 'Provas e resultados', texto: 'Cada prova com as mangas' },
-  { id: 'aulas', nome: 'Aulas com treinador', texto: 'Quantas aulas, horas e quanto paguei' },
+  { id: 'aulas', nome: 'Aulas com treinador', texto: 'Quantas aulas, horas e valor' },
   { id: 'saude', nome: 'Saúde', texto: 'Vacinas, desparasitações, fisioterapia' },
 ]
