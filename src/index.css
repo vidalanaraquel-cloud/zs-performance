@@ -650,6 +650,10 @@ a.chip { text-decoration: none; }
 .cal-celula.fora { opacity: .35; }
 .cal-celula.e-hoje .cal-num { background: var(--calendario); color: #fff; }
 .cal-celula.escolhido { background: var(--calendario-claro); }
+/* Dia com aula de treinador: lilás; se for o dia escolhido, mantém o lilás e ganha contorno azul */
+.cal-celula.com-aula, .cal-cor-aula { background: #e4dcfd; }
+.cal-celula.com-aula.escolhido { box-shadow: inset 0 0 0 2px var(--calendario); }
+.cal-cor-aula { width: 16px; height: 16px; border-radius: 5px; }
 .cal-num { font-size: 14px; font-weight: 600; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
 .cal-marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 40px; }
 .cal-marca { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--c); box-sizing: border-box; }
