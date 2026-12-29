@@ -16,6 +16,7 @@ import type { ExercicioGrid } from './grids'
 import { NOMES_CATEGORIA, nomeEstadoCompeticao, type Cao, type Competencia, type Competicao, type Manga, type SessaoFitness, type Treino } from './tipos'
 import { SELECAO_COMPETICAO, contarMotivos, contarProvas, nomeManga, textoManga, tituloProva } from '../componentes/Competicoes'
 
+import { juntarAulas, lerAulas, textoEmFalta, textoEuros, textoHoras, textoTotal, totaisPorTreinador, type Aula } from './aulas'
 import { SECCOES, type Seccao } from './relatorioSeccoes'
 
 export type Periodo = { nome: string; inicio: string; fim: string }
@@ -34,6 +35,8 @@ export type DadosRelatorio = {
   sessoes: SessaoFitness[]
   provas: Competicao[]
   saude: RegistoSaude[]
+  /** Aulas com treinador: de todos os cães (o valor é um só pela aula). */
+  aulas: Aula[]
   /** Dias de esforço de sempre (para contar o descanso como na Evolução). */
   esforco: DiaEsforco[]
   primeiro: Record<string, string | undefined>
@@ -45,13 +48,14 @@ export async function carregarDados(caes: Cao[], periodo: Periodo, seccoes: Secc
   const ids = caes.map((c) => c.id)
   const ate = periodo.fim < hoje ? periodo.fim : hoje
   const erro = (r: { error: unknown }) => { if (r.error) throw r.error }
-  const [t, g, s, p, sa, eg] = await Promise.all([
+  const [t, g, s, p, sa, eg, au] = await Promise.all([
     supabase.from('treinos_agility').select(SELECAO_TREINO).in('cao_id', ids).lte('data', ate).order('data').limit(5000),
     supabase.from('treinos_grids').select('*').in('cao_id', ids).lte('data', ate).order('data').limit(5000),
     supabase.from('sessoes_fitness').select(SELECAO_FITNESS).in('cao_id', ids).lte('data', ate).order('data').limit(5000),
     supabase.from('competicoes').select(SELECAO_COMPETICAO).in('cao_id', ids).lte('data', ate).order('data').limit(3000),
     seccoes.includes('saude') ? supabase.from('saude_registos').select('*').in('cao_id', ids).order('data') : Promise.resolve({ data: [], error: null }),
     supabase.from('grids_exercicios').select('id, nome'),
+    seccoes.includes('aulas') ? lerAulas() : Promise.resolve([]),
   ])
   ;[t, g, s, p, sa].forEach(erro)
   const treinos = (t.data as Treino[]) ?? []
@@ -72,6 +76,7 @@ export async function carregarDados(caes: Cao[], periodo: Periodo, seccoes: Secc
     sessoes: no(sessoes).filter((x) => x.estado !== 'planeado'),
     provas: no(provas).filter((x) => x.estado === 'realizada' || x.estado === 'cancelada' || x.estado === 'nao_foi'),
     saude: no(((sa.data as RegistoSaude[]) ?? []).filter((r) => !r.planeado)),
+    aulas: juntarAulas(no(au)).reverse(),
     exercGrids: (eg.data as { id: string; nome: string }[]) ?? [],
   }
 }
@@ -82,7 +87,7 @@ const COR = {
   evolucao: '#3730a3', agility: '#0f766e', grids: '#7c3aed', fitness: '#db2777', provas: '#a16207', saude: '#dc2626',
   texto: '#0f172a', suave: '#64748b', linha: '#e5e7eb', fundo: '#f8fafc',
 }
-const COR_SECCAO: Record<Seccao, string> = { resumo: COR.evolucao, agility: COR.agility, grids: COR.grids, fitness: COR.fitness, provas: COR.provas, saude: COR.saude }
+const COR_SECCAO: Record<Seccao, string> = { resumo: COR.evolucao, agility: COR.agility, grids: COR.grids, fitness: COR.fitness, provas: COR.provas, aulas: COR.agility, saude: COR.saude }
 
 /** As letras do PDF (Helvetica) não têm emojis nem estrelas: tira-os e troca alguns símbolos. */
 export function limpo(v: unknown): string {
@@ -233,6 +238,16 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
         })
         tabela('provas', variosCaes ? ['Data', 'Cão', 'Prova', 'Mangas', 'Estrelas'] : ['Data', 'Prova', 'Mangas', 'Estrelas'], linhas,
           variosCaes ? { larguras: { 0: 20, 1: 16, 2: 42, 4: 15 }, corCaoCol: 1, idsCao: l.map((t) => t.cao_id) } : { larguras: { 0: 20, 1: 48, 3: 15 } })
+      }
+    }
+    if (s.id === 'aulas') {
+      const l = d.aulas
+      titulo('aulas', s.nome, pl(l.length, 'aula', 'aulas'))
+      if (!l.length) vazio('Sem aulas com treinador neste período.')
+      else {
+        for (const x of totaisPorTreinador(l)) paragrafo(`${x.nome}: ${textoTotal(x)}${textoEmFalta(x) ? ` (${textoEmFalta(x).toLowerCase()})` : ''}`)
+        tabela('aulas', ['Data', 'Treinador', 'Duração', 'Valor'], l.map((a) => [formatarData(a.data), a.treinador, a.min != null ? textoHoras(a.min) : '', a.valor != null ? textoEuros(a.valor) : '']),
+          { larguras: { 0: 24, 2: 28, 3: 28 } })
       }
     }
     if (s.id === 'saude') {

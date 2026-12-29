@@ -255,7 +255,13 @@ textarea { resize: vertical; }
 .etiqueta-descanso { background: var(--descanso-claro); color: var(--descanso-escuro); }
 .etiqueta-treinador { background: #e0e7ff; color: #3730a3; }
 .com-treinador { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.com-treinador input { flex: 1 1 200px; }
+.com-treinador > input { flex: 1 1 200px; }
+.aula-campos { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; align-items: end; }
+.aula-campos .detalhe { grid-column: 1 / -1; }
+.aulas-treinador { margin-top: 10px; }
+.aulas-treinador p { padding: 7px 0; }
+.aulas-treinador p + p { border-top: 1px solid #e2e8f0; }
+.aulas-treinador .detalhe { display: block; }
 .etiqueta-trilho { background: var(--trilho-claro); color: var(--trilho); }
 .resumo-treino.descanso { border-left-style: dashed; }
 .caixa.nadou { flex-direction: row !important; align-items: center; gap: 10px; align-self: end; padding-bottom: 12px; }

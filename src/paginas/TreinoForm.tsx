@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -8,6 +8,7 @@ import { caminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { hojeISO, somarDias } from '../lib/datas'
 import { DiasRapidos } from '../componentes/DiasRapidos'
 import { gruposAgility } from '../lib/evolucao'
+import { juntarAulas, lerAulas, mesmaAula, mesmoTreinador, type LinhaAula } from '../lib/aulas'
 import { DIAS_FOCO_TREINADOR } from '../lib/foco'
 import { NOMES_CATEGORIA, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -101,7 +102,10 @@ export default function TreinoForm() {
   const [comTreinador, setComTreinador] = useState<boolean | null>(null)
   // Descanso forçado (com motivo) ou planeado
   const [forcado, setForcado] = useState(false)
-  const [treinadores, setTreinadores] = useState<string[]>([])
+  const [aulas, setAulas] = useState<LinhaAula[] | null>(null)
+  const treinadores = useMemo(() => [...new Set((aulas ?? []).map((x) => x.treinador?.trim()).filter((n): n is string => Boolean(n)))].sort((a, b) => a.localeCompare(b, 'pt')), [aulas])
+  // Duração e valor da aula: só o que a Ana escrever agora (sem isso, vale o que se sabe da aula)
+  const [aulaEscrita, setAulaEscrita] = useState<{ min?: number | null; valor?: number | null }>({})
   // Simplificações de 18/12: topo numa linha ("✏️ mudar" abre), "Planear isto" guarda logo
   const [editarTopo, setEditarTopo] = useState(false)
   const [guardarJa, setGuardarJa] = useState(false)
@@ -125,9 +129,7 @@ export default function TreinoForm() {
   const [focoNota, setFocoNota] = useState('')
   const [focoExiste, setFocoExiste] = useState(false)
   useEffect(() => {
-    supabase.from('treinos_agility').select('treinador').not('treinador', 'is', null).limit(1000).then(({ data }) => {
-      setTreinadores([...new Set((data ?? []).map((x) => (x.treinador as string | null)?.trim()).filter((n): n is string => Boolean(n)))].sort((a, b) => a.localeCompare(b, 'pt')))
-    })
+    lerAulas().then(setAulas, () => {})
   }, [])
 
   useEffect(() => {
@@ -244,6 +246,30 @@ export default function TreinoForm() {
     ? (chave === 'global' ? mudar('estrelas', v) : mudarComp(chave, { estrelas: v }))
     : setEstrelasCaes({ ...estrelasCaes, [caoId]: { ...estrelasCaes[caoId], [chave]: v } })
   const linhasEstrelas = (chave: string) => (caesDoRegisto ?? []).map((c) => ({ cao: c, valor: estrelaDe(c.id, chave), aoMudar: (v: number | null) => mudarEstrelaDe(c.id, chave, v) }))
+  const temTreinador = comTreinador ?? Boolean(t.treinador)
+  // Aula com treinador: um só valor para os cães todos. Aula já apontada (também pelo outro cão) → o que lá está;
+  // registo novo → o mesmo da última aula com este treinador.
+  const valoresAula = (linhas: LinhaAula[] | null) => {
+    const nome = t.treinador?.trim()
+    const antiga = guardado?.estado === 'realizado' && guardado.treinador ? guardado : null
+    const sabido = () => {
+      if (!nome) return { min: null, valor: null }
+      if (!linhas) return { min: antiga?.aula_min ?? null, valor: antiga?.aula_valor ?? null }
+      const [desta] = juntarAulas(linhas.filter((l) => mesmaAula(l, { data: t.data, treinador: nome })))
+      if (desta) return desta
+      if (antiga) {
+        // Mudou o dia ou o nome: o pagamento só vem atrás se não ficar lá o treino de outro cão
+        const vao = [antiga.id, ...(gemeos ?? []).filter((g) => quem?.includes(g.cao.id)).map((g) => g.plano?.id)]
+        const daAntiga = linhas.filter((l) => l.estado === 'realizado' && mesmaAula(l, antiga))
+        return (daAntiga.every((l) => vao.includes(l.id)) ? juntarAulas(daAntiga)[0] : null) ?? { min: null, valor: null }
+      }
+      const doMesmo = juntarAulas(linhas.filter((l) => mesmoTreinador(l.treinador, nome)))
+      return { min: doMesmo.find((a) => a.min != null)?.min ?? null, valor: doMesmo.find((a) => a.valor != null)?.valor ?? null }
+    }
+    const s = sabido()
+    return { min: aulaEscrita.min !== undefined ? aulaEscrita.min : s.min, valor: aulaEscrita.valor !== undefined ? aulaEscrita.valor : s.valor }
+  }
+  const aula = valoresAula(aulas)
   // A opção "Grids" (primeiro nível) abre a lista de exercícios de grids
   const compGrids = competencias.find((c) => !c.pai_id && c.nome.trim().toLowerCase() === 'grids')
   const comGrids = Boolean(compGrids && escolhida(compGrids.id))
@@ -292,17 +318,22 @@ export default function TreinoForm() {
       const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : t.estado
       const realizado = estado === 'realizado' && cat === 'treino'
       const escolhas = cat === 'treino' ? ids.map((id) => ({ competencia_id: id, estrelas: infoDe(id)?.estrelas ?? null, nota: infoDe(id)?.nota ?? null })) : []
+      const nomeTreinador = realizado && temTreinador ? texto(t.treinador) : null
+      const linhasAula = nomeTreinador ? aulas ?? await lerAulas() : []
+      const aulaFinal = nomeTreinador ? valoresAula(linhasAula) : { min: null, valor: null }
       const dados = {
         data: t.data,
         estado,
         categoria: cat,
         km: cat === 'trilho' && t.km != null && String(t.km) !== '' ? Number(t.km) : null,
         nadou: cat === 'trilho' ? Boolean(t.nadou) : null,
-        treinador: cat === 'treino' && (comTreinador ?? Boolean(t.treinador)) ? texto(t.treinador) : null,
+        treinador: cat === 'treino' && temTreinador ? texto(t.treinador) : null,
         tipo: cat === 'treino' ? competencias.filter((c) => !c.pai_id && escolhas.some((x) => x.competencia_id === c.id)).map((c) => c.nome).join(', ') || null : null,
         objetivo_sessao: texto(t.objetivo_sessao),
         exercicios_realizados: cat === 'treino' ? texto(t.exercicios_realizados) : null,
         duracao_min: cat !== 'descanso' && t.duracao_min ? Math.round(Number(t.duracao_min)) : null,
+        aula_min: aulaFinal.min ? Math.round(aulaFinal.min) : null,
+        aula_valor: aulaFinal.valor,
         estrelas: null as number | null,
         correu_bem: texto(t.correu_bem),
         correu_menos_bem: texto(t.correu_menos_bem),
@@ -407,8 +438,13 @@ export default function TreinoForm() {
         if (error) throw error
       }
       }
+      // A aula é uma só: o outro cão fica sempre com a mesma duração e o mesmo valor
+      if (nomeTreinador) {
+        const idsAula = new Set([...Object.values(idsPorCao), ...linhasAula.filter((l) => l.estado === 'realizado' && l.id !== t.id && mesmaAula(l, dados)).map((l) => l.id)])
+        const { error } = await supabase.from('treinos_agility').update({ aula_min: dados.aula_min, aula_valor: dados.aula_valor }).in('id', [...idsAula]).eq('data', t.data)
+        if (error) throw error
+      }
       // Treino com treinador: o que saiu para treinar mais (um por cão, ligado ao treino)
-      const nomeTreinador = cat === 'treino' && estado === 'realizado' ? dados.treinador : null
       if (nomeTreinador && (focoExiste || focoIds.length > 0 || focoNota.trim())) {
         for (const caoF of paraCaes) {
           // Sem mudanças aqui, o outro cão fica com o que já tinha
@@ -577,12 +613,23 @@ export default function TreinoForm() {
               + Outro exercício
             </button>
                         <div className="com-treinador" hidden={(rapido || t.estado === 'planeado') && !t.treinador}>
-            <button type="button" aria-pressed={comTreinador ?? Boolean(t.treinador)} className={`chip ${(comTreinador ?? Boolean(t.treinador)) ? 'ativo' : ''}`}
-              onClick={() => setComTreinador(!(comTreinador ?? Boolean(t.treinador)))}>Seminário / com treinador</button>
-            {(comTreinador ?? Boolean(t.treinador)) && (
+            <button type="button" aria-pressed={temTreinador} className={`chip ${temTreinador ? 'ativo' : ''}`}
+              onClick={() => setComTreinador(!temTreinador)}>Seminário / com treinador</button>
+            {temTreinador && (
               <>
                 <input list="lista-treinadores" value={t.treinador ?? ''} onChange={(e) => mudar('treinador', e.target.value)} placeholder="Com quem?" aria-label="Nome do treinador" autoFocus={comTreinador === true} />
                 <datalist id="lista-treinadores">{treinadores.map((n) => <option key={n} value={n} />)}</datalist>
+                {t.estado === 'realizado' && (
+                  <div className="aula-campos">
+                    <label>Duração da aula (min)
+                      <input type="number" inputMode="numeric" min={1} max={1440} value={aula.min ?? ''} onChange={(e) => setAulaEscrita({ ...aulaEscrita, min: e.target.value ? Number(e.target.value) : null })} />
+                    </label>
+                    <label>Quanto paguei (€)
+                      <input type="number" inputMode="decimal" min={0} max={99999} step={0.01} value={aula.valor ?? ''} onChange={(e) => setAulaEscrita({ ...aulaEscrita, valor: e.target.value === '' ? null : Number(e.target.value) })} />
+                    </label>
+                    {caes.length > 1 && <p className="detalhe">Da aula toda, mesmo com {caes.length === 2 ? 'os dois cães' : 'vários cães'}.</p>}
+                  </div>
+                )}
               </>
             )}
             </div>
@@ -609,9 +656,12 @@ export default function TreinoForm() {
             </div>
             <details className="mais-notas" open={Boolean(t.duracao_min || t.exercicios_realizados || t.correu_bem || t.correu_menos_bem || t.dificuldades || t.observacoes)}>
               <summary>Mais notas (opcional)</summary>
-              <label>Duração (minutos)
-                <input type="number" inputMode="numeric" min={1} max={600} value={t.duracao_min ?? ''} onChange={(e) => mudar('duracao_min', e.target.value ? Number(e.target.value) : null)} />
-              </label>
+              {/* Com treinador pergunta-se a duração da aula, em cima; a de cada cão só aparece se já estava apontada */}
+              {(!temTreinador || guardado?.duracao_min) && (
+                <label>{temTreinador ? `Duração com ${cao?.nome ?? 'este cão'} (minutos)` : 'Duração (minutos)'}
+                  <input type="number" inputMode="numeric" min={1} max={600} value={t.duracao_min ?? ''} onChange={(e) => mudar('duracao_min', e.target.value ? Number(e.target.value) : null)} />
+                </label>
+              )}
               <label>O que correu bem
                 <textarea rows={2} value={t.correu_bem ?? ''} onChange={(e) => mudar('correu_bem', e.target.value)} />
               </label>
@@ -633,7 +683,7 @@ export default function TreinoForm() {
           </section>
         )}
 
-        {t.categoria === 'treino' && t.estado === 'realizado' && (comTreinador ?? Boolean(t.treinador)) && (
+        {t.categoria === 'treino' && t.estado === 'realizado' && temTreinador && (
           <section className="cartao formulario foco-treinador">
             <h2>📝 O que preciso de treinar mais?</h2>
             <p className="detalhe">Do treino{t.treinador?.trim() ? ` com ${t.treinador.trim()}` : ''}. Aparece nas sugestões do Agility durante {DIAS_FOCO_TREINADOR} dias, como depois de uma prova.</p>
