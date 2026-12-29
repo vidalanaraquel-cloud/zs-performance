@@ -267,9 +267,11 @@ function GrelhaMes({ de, ate, mes, hoje, escolhido, dados, caes, idsJumpBox, aoE
         const fs = dados.fitness.filter((s) => s.data === d)
         const gs = dados.grids.filter((x) => x.data === d)
         const ps = dados.provas.filter((p) => p.data === d)
+        // Aula com treinador (seja quem for): o dia ganha um fundo lilás
+        const aula = ts.some((t) => (t.categoria ?? 'treino') === 'treino' && t.treinador?.trim())
         return (
           <button type="button" key={d} onClick={() => aoEscolher(d)}
-            className={`cal-celula ${d.slice(0, 7) !== mes ? 'fora' : ''} ${d === hoje ? 'e-hoje' : ''} ${d === escolhido ? 'escolhido' : ''}`}>
+            className={`cal-celula ${d.slice(0, 7) !== mes ? 'fora' : ''} ${aula ? 'com-aula' : ''} ${d === hoje ? 'e-hoje' : ''} ${d === escolhido ? 'escolhido' : ''}`}>
             <span className="cal-num">{Number(d.slice(8, 10))}</span>
             <span className="cal-marcas">
               {ps.map((p) => <span key={p.id} className={`cal-prova ${p.estado === 'realizada' ? '' : 'plan'}`} style={{ color: cor(p.cao_id) }}><IcTrofeu tamanho={13} /></span>)}
@@ -298,6 +300,7 @@ function Legenda({ caes }: { caes: Cao[] }) {
         <span><span className="cal-prova"><IcMontanha tamanho={14} /></span> Trilho</span>
         <span><b className="cal-letra">–</b> Descanso</span>
         <span><span className="cal-prova"><IcTrofeu tamanho={13} /></span> Prova</span>
+        <span><i className="cal-cor-aula" /> Com treinador</span>
       </p>
       <p>
         {caes.filter((c) => c.ativo).map((c) => <span key={c.id}><b style={{ color: c.cor_calendario }}>{c.nome}</b></span>)}
