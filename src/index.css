@@ -1351,9 +1351,6 @@ span.treinada { min-height: 32px; }
 .treinada-zonas { display: block; margin-top: -8px; padding-bottom: 12px; font-size: 13px; text-decoration: none; }
 
 /* ---------- BARF ---------- */
-.linha-barf { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px 16px; }
-.linha-barf .detalhe { flex: 1; text-align: right; }
-.linha-barf-seta { color: var(--suave); font-size: 20px; line-height: 1; }
 .barf-congelador { display: flex; flex-direction: column; gap: 6px; }
 .barf-kg { font-size: 40px; line-height: 1.1; letter-spacing: -.02em; }
 .barf-comprar { color: #b45309; font-weight: 600; }

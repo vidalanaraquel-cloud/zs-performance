@@ -24,7 +24,7 @@ import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoGrau } from '../componentes/AvisoGrau'
 import { AvisoPorApontar } from '../componentes/AvisoPorApontar'
-import { AvisoBarf, LinhaBarf } from '../componentes/BarfInicio'
+import { AvisoBarf } from '../componentes/BarfInicio'
 import type { MotivoTipo } from '../lib/motivos'
 
 function saudacao() {
@@ -179,8 +179,6 @@ export default function Inicio() {
           })}
         </div>
       </section>
-
-      <LinhaBarf />
 
       <div className="grelha-painel uma">
         <section className="cartao painel">

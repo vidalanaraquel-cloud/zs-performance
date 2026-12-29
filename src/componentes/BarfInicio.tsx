@@ -38,17 +38,3 @@ export function AvisoBarf() {
     </section>
   )
 }
-
-/** Uma linha discreta na A Team para abrir a página da BARF. */
-export function LinhaBarf() {
-  const hoje = hojeISO()
-  const e = useCongelador()
-  if (e === undefined) return null
-  return (
-    <Link to="/barf" className="cartao linha-barf">
-      <strong>BARF</strong>
-      <span className="detalhe">{e ? `${quilos(e.kg)}${e.ate && e.dias ? ` · até ${textoDia(e.ate, hoje).toLowerCase()}` : ''}` : 'Dizer quanto há no congelador'}</span>
-      <span className="linha-barf-seta" aria-hidden>›</span>
-    </Link>
-  )
-}

@@ -41,6 +41,8 @@ function MenuPerfil() {
       {aberto && (
         <div className="menu-perfil-lista" role="menu">
           <div className="menu-perfil-email">{utilizador?.email}</div>
+          {/* Pedido da Ana (29/12): a BARF só no perfil, o foco da app continua a ser o Agility */}
+          <Link to="/barf" role="menuitem">BARF</Link>
           <Link to="/objetivos" role="menuitem">Objetivos</Link>
           <Link to="/agility/novo" role="menuitem">Acrescentar cão</Link>
           <Link to="/exportar" role="menuitem">Exportar para PDF</Link>
