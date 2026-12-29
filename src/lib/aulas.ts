@@ -20,6 +20,13 @@ export async function lerAulas(): Promise<LinhaAula[]> {
   return (data as LinhaAula[]) ?? []
 }
 
+/** Aulas de antes da app (só dia, duração e valor): contam nos totais, mas não são treinos dos cães. */
+export async function lerAulasAntigas(): Promise<LinhaAula[]> {
+  const { data, error } = await supabase.from('aulas_antigas').select('id, data, treinador, aula_min, aula_valor').limit(5000)
+  if (error) throw error
+  return ((data as Omit<LinhaAula, 'estado' | 'duracao_min'>[]) ?? []).map((a) => ({ ...a, estado: 'realizado', duracao_min: null }))
+}
+
 /** Junta os registos dos cães em aulas. Sem a duração da aula, soma o tempo de cada cão. */
 export function juntarAulas(linhas: LinhaAula[]): Aula[] {
   const grupos = new Map<string, LinhaAula[]>()

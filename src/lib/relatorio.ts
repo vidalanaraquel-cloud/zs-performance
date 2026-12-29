@@ -16,7 +16,7 @@ import type { ExercicioGrid } from './grids'
 import { NOMES_CATEGORIA, nomeEstadoCompeticao, type Cao, type Competencia, type Competicao, type Manga, type SessaoFitness, type Treino } from './tipos'
 import { SELECAO_COMPETICAO, contarMotivos, contarProvas, nomeManga, textoManga, tituloProva } from '../componentes/Competicoes'
 
-import { juntarAulas, lerAulas, textoEmFalta, textoEuros, textoHoras, textoTotal, totaisPorTreinador, type Aula } from './aulas'
+import { juntarAulas, lerAulas, lerAulasAntigas, textoEmFalta, textoEuros, textoHoras, textoTotal, totaisPorTreinador, type Aula } from './aulas'
 import { SECCOES, type Seccao } from './relatorioSeccoes'
 
 export type Periodo = { nome: string; inicio: string; fim: string }
@@ -55,7 +55,7 @@ export async function carregarDados(caes: Cao[], periodo: Periodo, seccoes: Secc
     supabase.from('competicoes').select(SELECAO_COMPETICAO).in('cao_id', ids).lte('data', ate).order('data').limit(3000),
     seccoes.includes('saude') ? supabase.from('saude_registos').select('*').in('cao_id', ids).order('data') : Promise.resolve({ data: [], error: null }),
     supabase.from('grids_exercicios').select('id, nome'),
-    seccoes.includes('aulas') ? lerAulas() : Promise.resolve([]),
+    seccoes.includes('aulas') ? Promise.all([lerAulas(), lerAulasAntigas()]).then((l) => l.flat()) : Promise.resolve([]),
   ])
   ;[t, g, s, p, sa].forEach(erro)
   const treinos = (t.data as Treino[]) ?? []
@@ -246,7 +246,7 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
       if (!l.length) vazio('Sem aulas com treinador neste período.')
       else {
         for (const x of totaisPorTreinador(l)) paragrafo(`${x.nome}: ${textoTotal(x, true)}${textoEmFalta(x, true) ? ` (${textoEmFalta(x, true).toLowerCase()})` : ''}`)
-        tabela('aulas', ['Data', 'Treinador', 'Duração', 'Valor'], l.map((a) => [formatarData(a.data), a.treinador, a.min != null ? textoHoras(a.min) : '', a.valor != null ? textoEuros(a.valor) : '']),
+        tabela('aulas', ['Data', 'Treinador', 'Duração', 'Valor'], l.map((a) => [formatarData(a.data), a.treinador, a.min != null ? textoHoras(a.min) : '', a.valor === 0 ? 'Oferta' : a.valor != null ? textoEuros(a.valor) : '']),
           { larguras: { 0: 24, 2: 28, 3: 28 } })
       }
     }

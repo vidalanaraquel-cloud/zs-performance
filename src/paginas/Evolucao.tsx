@@ -4,7 +4,7 @@ import { SELECAO_TREINO, nomeCurto, useCaes, useCompetencias } from '../lib/dado
 import { SELECAO_FITNESS } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
 import { anoInteiro, epocaAtual, mesAtual } from '../lib/evolucao'
-import { juntarAulas, textoEmFalta, textoTotal, totaisPorTreinador } from '../lib/aulas'
+import { juntarAulas, lerAulasAntigas, type LinhaAula, textoEmFalta, textoTotal, totaisPorTreinador } from '../lib/aulas'
 import { MOTIVOS } from '../lib/motivos'
 import { resumoDescanso, type DiaEsforco } from '../lib/descanso'
 import { somarDias } from '../lib/datas'
@@ -32,6 +32,7 @@ export default function Evolucao() {
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
   const [fisio, setFisio] = useState<RegistoSaude[] | null>(null)
   const [grids, setGrids] = useState<{ cao_id: string; data: string; estado: string; motivo_tipo: string | null }[] | null>(null)
+  const [aulasAntigas, setAulasAntigas] = useState<LinhaAula[]>([])
   const [periodo, setPeriodo] = useState<'epoca' | 'ano' | 'mes' | 'outro-mes'>('epoca')
   const [ano, setAno] = useState(() => Number(hojeISO().slice(0, 4)))
   // "Escolher mês": por defeito o mês passado
@@ -51,6 +52,7 @@ export default function Evolucao() {
     supabase.from('competicoes').select(SELECAO_COMPETICAO).order('data').limit(3000)
       .then(({ data, error }) => { avisar(error); setProvas((data as Competicao[]) ?? []) })
     supabase.from('treinos_grids').select('cao_id, data, estado, motivo_tipo').lte('data', hoje).limit(5000).then(({ data }) => setGrids(data ?? []))
+    lerAulasAntigas().then(setAulasAntigas, avisar)
     supabase.from('epocas').select('*').then(({ data }) => setEpocas((data as Epoca[]) ?? []))
     supabase.from('saude_registos').select('*').eq('tipo', 'fisioterapia').lte('data', hoje).limit(5000).then(({ data }) => setFisio((data as RegistoSaude[]) ?? []))
   }, [hoje])
@@ -106,7 +108,7 @@ export default function Evolucao() {
   const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, preparacao, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
   const refDescanso = descansos.find((x) => x.d)?.d
   // Aulas com treinador: da Ana, não de cada cão (um valor pelos dois), por isso não mudam com o filtro
-  const aulas = juntarAulas(noIntervalo(treinos))
+  const aulas = juntarAulas(noIntervalo<LinhaAula>([...treinos, ...aulasAntigas]))
   // Percentagem de cada motivo (um motivo no mesmo dia para os dois cães conta uma vez)
   const idsCaes = new Set(caes.map((c) => c.id))
   const ocorrencias = [...new Set(noIntervalo(comMotivo.filter((x) => idsCaes.has(x.cao_id))).map((x) => `${x.data}|${x.motivo}`))].map((k) => k.split('|')[1])

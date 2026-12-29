@@ -248,7 +248,7 @@ export default function TreinoForm() {
   const linhasEstrelas = (chave: string) => (caesDoRegisto ?? []).map((c) => ({ cao: c, valor: estrelaDe(c.id, chave), aoMudar: (v: number | null) => mudarEstrelaDe(c.id, chave, v) }))
   const temTreinador = comTreinador ?? Boolean(t.treinador)
   // Aula com treinador: um só valor para os cães todos. Aula já apontada (também pelo outro cão) → o que lá está;
-  // registo novo → o mesmo da última aula com este treinador.
+  // registo novo → o mesmo da última aula com este treinador (uma oferta, 0 €, não se repete).
   const valoresAula = (linhas: LinhaAula[] | null) => {
     const nome = t.treinador?.trim()
     const antiga = guardado?.estado === 'realizado' && guardado.treinador ? guardado : null
@@ -264,7 +264,7 @@ export default function TreinoForm() {
         return (daAntiga.every((l) => vao.includes(l.id)) ? juntarAulas(daAntiga)[0] : null) ?? { min: null, valor: null }
       }
       const doMesmo = juntarAulas(linhas.filter((l) => mesmoTreinador(l.treinador, nome)))
-      return { lembrado: true, min: doMesmo.find((a) => a.min != null)?.min ?? null, valor: doMesmo.find((a) => a.valor != null)?.valor ?? null }
+      return { lembrado: true, min: doMesmo.find((a) => a.min != null)?.min ?? null, valor: doMesmo.find((a) => a.valor)?.valor ?? null }
     }
     const s = sabido()
     return { min: aulaEscrita.min !== undefined ? aulaEscrita.min : s.min, valor: aulaEscrita.valor !== undefined ? aulaEscrita.valor : s.valor, lembrado: Boolean(s.lembrado) && aulaEscrita.valor === undefined }
