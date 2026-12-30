@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatarData, hojeISO } from '../lib/datas'
-import { CONFIG_VAZIA, chegaEm, congelador, embalagens, euros, gramasDia, lerNumero, precoMedio, quilos, somaCompras, textoEncomendar, type CompraBarf, type ConfigBarf } from '../lib/barf'
+import { CONFIG_VAZIA, chegaEm, congelador, euros, gramasDia, kgEmbalagens, precoMedio, quilos, soAlgarismos, somaCompras, textoEncomendar, type CompraBarf, type ConfigBarf } from '../lib/barf'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { ArcaBarf } from '../componentes/ArcaBarf'
 import { LinhaAbre } from '../componentes/LinhaAbre'
@@ -18,7 +18,8 @@ export default function Barf() {
   const [compras, setCompras] = useState<CompraBarf[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [acertar, setAcertar] = useState(false)
-  const [kg, setKg] = useState('')
+  const [grandes, setGrandes] = useState('')
+  const [pequenas, setPequenas] = useState('')
   const [todas, setTodas] = useState(false)
   const [anoVer, setAnoVer] = useState(hoje.slice(0, 4))
 
@@ -53,9 +54,8 @@ export default function Barf() {
   const custo = (dias: number) => (preco === null ? '–' : euros((g * dias * preco) / 1000))
 
   async function guardarAcerto() {
-    const n = lerNumero(kg)
-    if (n === null || n < 0 || n >= 1000) return setErro('Escreva os quilos, por exemplo 12,5.')
-    if (await gravar({ ...config!, acerto_kg: n, acerto_data: hoje })) { setAcertar(false); setKg('') }
+    if (!grandes && !pequenas) return setErro('Escreva quantas embalagens há no congelador.')
+    if (await gravar({ ...config!, acerto_kg: kgEmbalagens(grandes, pequenas), acerto_data: hoje })) { setAcertar(false); setGrandes(''); setPequenas('') }
   }
 
   return (
@@ -71,7 +71,6 @@ export default function Barf() {
           <div className="barf-numeros">
           <span className="detalhe">No congelador</span>
           <strong className="barf-kg">{quilos(e.kg)}</strong>
-          <p className="barf-embalagens">{embalagens(e.kg)} {embalagens(e.kg) === 1 ? 'embalagem' : 'embalagens'}</p>
           {e.aChegar && <p className="detalhe">+ {quilos(e.aChegar.kg)} a chegar {textoDia(e.aChegar.dia, hoje).toLowerCase()}</p>}
           {e.dias !== null && e.ate && <p>{e.dias === 0 ? 'Deve estar a acabar hoje.' : <>Dá para <b>{e.dias} {e.dias === 1 ? 'dia' : 'dias'}</b>, até {textoDia(e.ate, hoje).toLowerCase()}</>}</p>}
           {e.comprarAte && <p className={e.avisar ? 'barf-comprar' : 'detalhe'}>{textoEncomendar(e.comprarAte, hoje)}</p>}
@@ -79,9 +78,12 @@ export default function Barf() {
         </div>}
         {(acertar || !e) ? (
           <div className="formulario barf-acerto">
-            <label>Quantos quilos há hoje no congelador?
-              <input type="text" inputMode="decimal" value={kg} onChange={(x) => setKg(x.target.value)} placeholder="Ex.: 12,5" />
-            </label>
+            <p><b>Quantas embalagens há hoje no congelador?</b></p>
+            <div className="barf-dois">
+              <label>De 2 kg<input type="text" inputMode="numeric" value={grandes} placeholder="Quantas" onChange={(x) => setGrandes(soAlgarismos(x.target.value))} /></label>
+              <label>De 500 g<input type="text" inputMode="numeric" value={pequenas} placeholder="Quantas" onChange={(x) => setPequenas(soAlgarismos(x.target.value))} /></label>
+            </div>
+            {(grandes || pequenas) && <p className="detalhe">São {quilos(kgEmbalagens(grandes, pequenas))}</p>}
             {compras.some((c) => chegaEm(c.data) === hoje) && <p className="detalhe">Conte já com a encomenda que chega hoje.</p>}
             <div className="acoes">
               <button type="button" className="botao botao-agility" onClick={guardarAcerto}>Guardar</button>
@@ -91,7 +93,7 @@ export default function Barf() {
         ) : (
           <div className="acoes barf-botoes">
             <Link to="/barf/compra/nova" className="botao botao-agility"><IcMais tamanho={18} /> Encomendei</Link>
-            <button type="button" className="botao botao-secundario" onClick={() => setAcertar(true)}>Acertar quilos</button>
+            <button type="button" className="botao botao-secundario" onClick={() => setAcertar(true)}>Acertar</button>
           </div>
         )}
       </section>

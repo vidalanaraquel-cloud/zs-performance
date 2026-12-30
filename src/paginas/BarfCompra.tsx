@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
-import { chegaEm, euros, lerNumero, type CompraBarf } from '../lib/barf'
+import { chegaEm, euros, kgEmbalagens, lerNumero, quilos, soAlgarismos, type CompraBarf } from '../lib/barf'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 
@@ -15,6 +15,10 @@ export default function BarfCompra() {
   const [lojas, setLojas] = useState<string[] | null>(null)
   const [loja, setLoja] = useState('')
   const [escrever, setEscrever] = useState(false)
+  const [grandes, setGrandes] = useState('')
+  const [pequenas, setPequenas] = useState('')
+  // Ao corrigir uma compra, ou em lojas com outros tamanhos, escrevem-se logo os quilos
+  const [emQuilos, setEmQuilos] = useState(!nova)
   const [kg, setKg] = useState('')
   const [valor, setValor] = useState('')
   const [data, setData] = useState(hoje)
@@ -43,11 +47,11 @@ export default function BarfCompra() {
 
   if (!lojas) return <div className="pagina estreita"><Carregando /></div>
 
-  const nKg = lerNumero(kg)
+  const nKg = emQuilos ? lerNumero(kg) : kgEmbalagens(grandes, pequenas)
   const nValor = lerNumero(valor)
 
   async function guardar() {
-    if (nKg === null || nKg <= 0 || nKg >= 1000) return setErro('Escreva os quilos, por exemplo 20.')
+    if (nKg === null || nKg <= 0 || nKg >= 1000) return setErro(emQuilos ? 'Escreva os quilos, por exemplo 22,5.' : 'Escreva quantas embalagens encomendou.')
     if (valor.trim() && (nValor === null || nValor < 0)) return setErro('O valor não está certo. Exemplo: 113,81.')
     if (data > hoje) return setErro('A compra tem de ser de hoje ou de antes.')
     setAGuardar(true); setErro(null)
@@ -72,11 +76,18 @@ export default function BarfCompra() {
       <h1 className="titulo-pagina">{nova ? 'Encomendei BARF' : 'Compra'}</h1>
       <div className="formulario">
         <section className="cartao formulario">
-          <div className="barf-dois">
-            <label>Quilos<input type="text" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="kg" /></label>
+          {!emQuilos && (
+            <div className="barf-dois">
+              <label>De 2 kg<input type="text" inputMode="numeric" value={grandes} onChange={(e) => setGrandes(soAlgarismos(e.target.value))} placeholder="Quantas" /></label>
+              <label>De 500 g<input type="text" inputMode="numeric" value={pequenas} onChange={(e) => setPequenas(soAlgarismos(e.target.value))} placeholder="Quantas" /></label>
+            </div>
+          )}
+          <div className={emQuilos ? 'barf-dois' : ''}>
+            {emQuilos && <label>Quilos<input type="text" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="kg" /></label>}
             <label>Valor<input type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="€" /></label>
           </div>
-          {nKg !== null && nKg > 0 && nValor !== null && nValor > 0 && <p className="detalhe">{euros(nValor / nKg)} por kg</p>}
+          {nKg !== null && nKg > 0 && <p className="detalhe">{quilos(nKg)}{nValor !== null && nValor > 0 && ` · ${euros(nValor / nKg)} por kg`}</p>}
+          {nova && <button type="button" className="link barf-outro" onClick={() => setEmQuilos(!emQuilos)}>{emQuilos ? 'Escrever em embalagens' : 'Outro tamanho? Escrever em quilos'}</button>}
           <fieldset><legend>Onde?</legend>
             <div className="chips">
               {lojas.map((l) => <button key={l} type="button" aria-pressed={!escrever && loja === l} className={`chip ${!escrever && loja === l ? 'ativo' : ''}`} onClick={() => { setEscrever(false); setLoja(l) }}>{l}</button>)}
