@@ -48,9 +48,12 @@ export function textoEncomendar(comprarAte: string, hoje: string): string {
   return `Encomendar até ${dataCurta(comprarAte).toLowerCase()}`
 }
 
-/** A Ana conta em embalagens de 2 kg (30/12). A que já está aberta também conta. */
-export const KG_EMBALAGEM = 2
-export const embalagens = (kg: number) => Math.ceil(Math.round((kg / KG_EMBALAGEM) * 100) / 100)
+/**
+ * A Ana conta embalagens de 2 kg e de 500 g (30/12), mas só para escrever: a app guarda e mostra quilos,
+ * porque ela mistura as duas e não quer apontar o que gasta.
+ */
+export const kgEmbalagens = (grandes: string, pequenas: string) => Number(grandes) * 2 + Number(pequenas) * 0.5
+export const soAlgarismos = (t: string) => t.replace(/\D/g, '').slice(0, 3)
 
 /** Preço médio por kg do último ano. Compras sem valor apontado ficam de fora; 0 € (oferta) conta. */
 export function precoMedio(compras: CompraBarf[], hoje: string): number | null {
