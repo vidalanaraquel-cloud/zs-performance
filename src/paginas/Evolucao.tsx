@@ -32,7 +32,7 @@ export default function Evolucao() {
   const [epocas, setEpocas] = useState<Epoca[] | null>(null)
   const [fisio, setFisio] = useState<RegistoSaude[] | null>(null)
   const [grids, setGrids] = useState<{ cao_id: string; data: string; estado: string; motivo_tipo: string | null }[] | null>(null)
-  const [periodo, setPeriodo] = useState<'epoca' | 'ano' | 'mes' | 'outro-mes'>('epoca')
+  const [periodo, setPeriodo] = useState<'epoca' | 'ano' | 'mes' | 'outro-mes'>('mes') // abre no mês corrente (pedido da Ana, 30/12)
   const [ano, setAno] = useState(() => Number(hojeISO().slice(0, 4)))
   // "Escolher mês": por defeito o mês passado
   const [mesEscolhido, setMesEscolhido] = useState(() => somarDias(`${hojeISO().slice(0, 7)}-01`, -1).slice(0, 7))
