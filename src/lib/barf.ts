@@ -48,6 +48,10 @@ export function textoEncomendar(comprarAte: string, hoje: string): string {
   return `Encomendar até ${dataCurta(comprarAte).toLowerCase()}`
 }
 
+/** A Ana conta em embalagens de 2 kg (30/12). A que já está aberta também conta. */
+export const KG_EMBALAGEM = 2
+export const embalagens = (kg: number) => Math.ceil(Math.round((kg / KG_EMBALAGEM) * 100) / 100)
+
 /** Preço médio por kg do último ano. Compras sem valor apontado ficam de fora; 0 € (oferta) conta. */
 export function precoMedio(compras: CompraBarf[], hoje: string): number | null {
   const l = compras.filter((c) => c.valor !== null && c.data > somarDias(hoje, -365) && c.data <= hoje)

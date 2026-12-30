@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatarData, hojeISO } from '../lib/datas'
-import { CONFIG_VAZIA, chegaEm, congelador, euros, gramasDia, lerNumero, precoMedio, quilos, somaCompras, textoEncomendar, type CompraBarf, type ConfigBarf } from '../lib/barf'
+import { CONFIG_VAZIA, chegaEm, congelador, embalagens, euros, gramasDia, lerNumero, precoMedio, quilos, somaCompras, textoEncomendar, type CompraBarf, type ConfigBarf } from '../lib/barf'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { ArcaBarf } from '../componentes/ArcaBarf'
 import { LinhaAbre } from '../componentes/LinhaAbre'
 import { textoDia } from '../componentes/ResumoRegisto'
 import { IcMais, IcVoltar } from '../componentes/Icones'
@@ -64,13 +65,18 @@ export default function Barf() {
       <Erro mensagem={erro} />
 
       <section className="cartao barf-congelador">
-        {e && <>
+        {e && <div className="barf-topo">
+          {/* A arca mostra só o que já lá está; a encomenda a caminho entra quando chega */}
+          {g > 0 && <ArcaBarf kg={e.kg} gramas={g} hoje={hoje} />}
+          <div className="barf-numeros">
           <span className="detalhe">No congelador</span>
           <strong className="barf-kg">{quilos(e.kg)}</strong>
+          <p className="barf-embalagens">{embalagens(e.kg)} {embalagens(e.kg) === 1 ? 'embalagem' : 'embalagens'}</p>
           {e.aChegar && <p className="detalhe">+ {quilos(e.aChegar.kg)} a chegar {textoDia(e.aChegar.dia, hoje).toLowerCase()}</p>}
           {e.dias !== null && e.ate && <p>{e.dias === 0 ? 'Deve estar a acabar hoje.' : <>Dá para <b>{e.dias} {e.dias === 1 ? 'dia' : 'dias'}</b>, até {textoDia(e.ate, hoje).toLowerCase()}</>}</p>}
           {e.comprarAte && <p className={e.avisar ? 'barf-comprar' : 'detalhe'}>{textoEncomendar(e.comprarAte, hoje)}</p>}
-        </>}
+          </div>
+        </div>}
         {(acertar || !e) ? (
           <div className="formulario barf-acerto">
             <label>Quantos quilos há hoje no congelador?
