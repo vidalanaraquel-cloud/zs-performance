@@ -56,6 +56,9 @@ export function pacote(): Promise<Pacote> {
   return p
 }
 
+/** Depois de guardar: a próxima leitura vai sempre buscar dados frescos, mesmo dentro dos 2 segundos. */
+export function esquecerPacote() { atual = null }
+
 // Ao sair da conta esquece tudo
 supabase.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT') atual = null })
 

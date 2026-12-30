@@ -488,6 +488,7 @@ textarea { resize: vertical; }
 .cao-equipa-hoje h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #64748b; margin: 0 0 6px; }
 .cao-equipa-acoes { margin-top: auto; }
 .cartao.semana { margin-top: 20px; }
+.semana-completa { margin-top: 12px; text-align: center; }
 .filtro-fitness .chip.ativo { background: var(--fitness); border-color: var(--fitness); }
 .atalho-fitness .atalho-icone { background: var(--fitness-claro); color: var(--fitness); }
 

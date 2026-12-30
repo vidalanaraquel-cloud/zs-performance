@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { pacote } from '../lib/pacote'
+import { diaDoCao, lerRegistos, type TabelaTreino as Tabela } from '../lib/apontado'
+import { esquecerPacote } from '../lib/pacote'
 import { marcarDescansos } from '../lib/marcarDescanso'
 import { hojeISO, somarDias } from '../lib/datas'
 import type { MotivoTipo } from '../lib/motivos'
@@ -10,10 +11,8 @@ import { EscolherMotivo } from './Motivos'
 import { Dica } from './Dica'
 import { textoDia } from './ResumoRegisto'
 
-type Tabela = 'treinos_agility' | 'treinos_grids' | 'sessoes_fitness'
 /** Uma coisa planeada que ficou por marcar. `apontado`: nesse dia o cão tem mais alguma coisa registada. */
 type Pendente = { id: string; cao_id: string; tabela: Tabela; nome: string; apontado: boolean }
-type Reg = { id: string; cao_id: string; data: string; estado?: string; categoria?: string | null }
 
 /** Onde fica o texto livre do motivo em cada tabela. */
 const CAMPO_TEXTO: Record<Tabela, string> = { treinos_agility: 'observacoes', treinos_grids: 'nota', sessoes_fitness: 'motivo' }
@@ -56,34 +55,18 @@ export function AvisoPorApontar({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: ()
   useEffect(() => {
     let ativo = true
     const ids = caes.map((c) => c.id)
-    pacote().then((db) => Promise.all([
-      db.from('treinos_agility').select('id, cao_id, data, estado, categoria').in('cao_id', ids).lte('data', ontem),
-      db.from('treinos_grids').select('id, cao_id, data, estado').in('cao_id', ids).lte('data', ontem),
-      db.from('sessoes_fitness').select('id, cao_id, data, estado, categoria').in('cao_id', ids).lte('data', ontem),
-      db.from('competicoes').select('id, cao_id, data').in('cao_id', ids).in('estado', ['inscrita', 'realizada']).lte('data', ontem),
-    ])).then(([a, g, f, p]) => {
+    lerRegistos(ids, ontem).then((r) => {
       // Sem todos os dados não se pergunta nada: podia parecer que faltam dias que estão apontados
-      if (!ativo || [a, g, f, p].some((r) => r.error || !r.data)) return
-      const lista = (r: { data: unknown }) => (r.data as Reg[] | null) ?? []
-      const treinos = [
-        ...lista(a).map((x) => ({ ...x, tabela: 'treinos_agility' as const })),
-        ...lista(g).map((x) => ({ ...x, tabela: 'treinos_grids' as const })),
-        ...lista(f).map((x) => ({ ...x, tabela: 'sessoes_fitness' as const })),
-      ]
+      if (!ativo || !r) return
       const nome = (x: { tabela: Tabela; categoria?: string | null }) => (x.categoria === 'trilho' ? 'Trilho' : NOMES[x.tabela])
-      const provas = lista(p)
       const faltam: Dia[] = []
       for (let i = 1; i <= DIAS_ATRAS; i++) {
         const data = somarDias(hoje, -i)
         const dia: Dia = { data, vazios: [], pendentes: [], cancelados: {} }
         for (const c of caes) {
-          const doDia = treinos.filter((x) => x.cao_id === c.id && x.data === data)
-          const porMarcar = doDia.filter((x) => x.estado === 'planeado' && x.categoria !== 'descanso')
-          const apontado = doDia.some((x) => x.estado !== 'cancelado' && !porMarcar.includes(x)) || provas.some((x) => x.cao_id === c.id && x.data === data)
-          // Um plano esquecido só interessa ontem; mais para trás, só se o dia não tiver mais nada
-          if (porMarcar.length > 0) {
-            if (i === 1 || !apontado) dia.pendentes.push(...porMarcar.map((x) => ({ id: x.id, cao_id: x.cao_id, tabela: x.tabela, nome: nome(x), apontado })))
-          } else if (!apontado && [...treinos, ...provas].some((x) => x.cao_id === c.id && x.data < data)) {
+          const { doDia, porMarcar, apontado, vazio } = diaDoCao(r, c.id, data, hoje)
+          dia.pendentes.push(...porMarcar.map((x) => ({ id: x.id, cao_id: x.cao_id, tabela: x.tabela, nome: nome(x), apontado })))
+          if (vazio) {
             dia.vazios.push(c)
             dia.cancelados[c.id] = [...new Set(doDia.map(nome))]
           }
@@ -115,6 +98,7 @@ export function AvisoPorApontar({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: ()
     setAGuardar(false)
     if (rs.some((r) => r.error)) { window.alert('Não foi possível guardar. Tente outra vez.'); return false }
     fecharTudo()
+    esquecerPacote()
     aoMarcar?.()
     return true
   }

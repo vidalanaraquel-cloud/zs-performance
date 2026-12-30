@@ -24,6 +24,7 @@ import { useGrids } from '../lib/grids'
 import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoGrau } from '../componentes/AvisoGrau'
 import { AvisoPorApontar } from '../componentes/AvisoPorApontar'
+import { SemanaCompleta } from '../componentes/SemanaCompleta'
 import { AvisoBarf } from '../componentes/BarfInicio'
 import type { MotivoTipo } from '../lib/motivos'
 
@@ -178,6 +179,7 @@ export default function Inicio() {
             )
           })}
         </div>
+        {caes && caes.length > 0 && <SemanaCompleta caes={caes} recarregar={recarregar} />}
       </section>
 
       <div className="grelha-painel uma">
