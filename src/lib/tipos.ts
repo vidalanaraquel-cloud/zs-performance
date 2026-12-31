@@ -77,7 +77,6 @@ export type Treino = {
   /** Aula com treinador: minutos e euros da aula toda (iguais nos registos dos dois cães; contam uma vez). */
   aula_min: number | null
   aula_valor: number | null
-  estrelas: number | null
   correu_bem: string | null
   correu_menos_bem: string | null
   dificuldades: string | null

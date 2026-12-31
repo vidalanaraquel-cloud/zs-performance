@@ -45,8 +45,11 @@ export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mu
   const nomes = visiveis.map((x) => competencias.find((c) => c.id === x.id)?.nome ?? '?')
   const atual = ex.caminho.length ? ex.caminho[ex.caminho.length - 1] : null
   const compAtual = competencias.find((c) => c.id === atual)
-  // O túnel também se treina sozinho (pedido da Ana, 31/12): dá logo para classificar, a sub-escolha é opcional
-  const bastaAssim = Boolean(tecnica && compAtual?.pai_id === tecnica.id && compAtual.nome.trim().toLowerCase() === 'túnel')
+  // Já se pode classificar com o exercício aberto: não há mais nada para escolher, ou a sub-escolha é opcional
+  // (o túnel sozinho; Confiança, Backsides, trabalho de saída…). As estrelas do exercício são as únicas do treino (31/12).
+  const nomeAtual = compAtual?.nome.trim().toLowerCase()
+  const semMais = Boolean(atual) && filhosAtivos(competencias, atual, ex.caminho).length === 0
+  const bastaAssim = Boolean(tecnica && compAtual && (compAtual.pai_id === tecnica.id ? nomeAtual === 'túnel' : ex.caminho.length > 2 && nomeAtual !== 'passo a passo'))
 
   if (!ex.aberto) {
     return (
@@ -96,7 +99,7 @@ export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mu
           </div>
         </>
       )}
-      {bastaAssim && (estrelasCaes ? <EstrelasPorCao linhas={estrelasCaes} tamanho={24} rotulo={`Estrelas do exercício ${n}`} />
+      {(bastaAssim || semMais) && (estrelasCaes ? <EstrelasPorCao linhas={estrelasCaes} tamanho={24} rotulo={`Estrelas do exercício ${n}`} />
         : estrelas && <div><Estrelas valor={estrelas.valor} aoMudar={estrelas.aoMudar} tamanho={24} rotulo={`Estrelas do exercício ${n}`} /></div>)}
       {opcoes.length > 0 && !(!atual && tecnica) && (
         <>

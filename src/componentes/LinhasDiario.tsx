@@ -71,8 +71,7 @@ function LinhaTreinoSimples({ l, caes, competencias, consulta }: { l: Linha; cae
         {cat === 'descanso' && t.motivo_tipo && <span className="detalhe">forçado · {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         {cancelado && textoMotivo(t.motivo_tipo, t.observacoes) && <span className="detalhe"> — {textoMotivo(t.motivo_tipo, t.observacoes)}</span>}
         {t.treinador && <span className="detalhe"> · com {t.treinador}</span>}
-      </>}
-      fim={<Estrelas valor={t.estrelas} tamanho={15} />} />
+      </>} />
   )
 }
 

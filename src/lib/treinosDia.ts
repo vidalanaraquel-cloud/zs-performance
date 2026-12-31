@@ -19,10 +19,10 @@ export function coisasTreinadas(t: Treino, competencias: Competencia[]): CoisaTr
     .map((id) => ({ id, nome: nomeCurto(competencias, id), estrelas: escolhas.find((c) => c.competencia_id === id)?.estrelas ?? null })).filter((x) => x.nome)
   // Várias coisas no mesmo treino, cada uma com as suas estrelas: uma linha para cada
   if (lista.length > 1 && lista.some((x) => x.estrelas != null)) return lista.map((x) => ({ ...base, chave: `${t.id}:${x.id}`, nome: x.nome, estrelas: x.estrelas }))
-  // Senão, uma linha com a avaliação do treino (a que já se via)
+  // Senão, uma linha só
   // Enquanto a lista de nomes não chega, não se inventa um nome
   const nome = lista.map((x) => x.nome).join(' · ') || (competencias.length === 0 && escolhas.length > 0 ? '' : t.tipo || 'Treino')
-  return [{ ...base, chave: t.id, nome, estrelas: t.estrelas ?? lista[0]?.estrelas ?? null }]
+  return [{ ...base, chave: t.id, nome, estrelas: lista[0]?.estrelas ?? null }]
 }
 
 /** Junta os treinos feitos do mesmo cão no mesmo dia, no lugar do primeiro; dentro do cartão, pela ordem em que foram registados. */

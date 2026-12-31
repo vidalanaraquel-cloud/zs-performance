@@ -75,7 +75,6 @@ export function ResumoTreino({ t, cao, competencias, mostrarData = true, mostrar
         {t.categoria === 'trilho' && <span className="etiqueta etiqueta-trilho">Trilho</span>}
         {t.treinador && <span className="etiqueta etiqueta-treinador">Com {t.treinador}</span>}
         <EtiquetaEstado estado={t.estado} />
-        {t.estado === 'realizado' && <Estrelas valor={t.estrelas} tamanho={15} />}
       </div>
       <div className="resumo-texto">
         {t.categoria === 'trilho' ? (
