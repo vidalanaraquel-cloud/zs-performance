@@ -281,7 +281,11 @@ export default function TreinoForm() {
       ? comps.map((c) => (c.competencia_id === id ? { ...c, ...dados } : c))
       : [...comps, { competencia_id: id, estrelas: null, nota: null, ...dados }])
   }
-  const tirarEx = (k: string) => setExs(exs.filter((x) => x.chave !== k))
+  // Apagar o único exercício deixa um vazio aberto, para se poder escolher outro
+  const tirarEx = (k: string) => {
+    const resto = exs.filter((x) => x.chave !== k)
+    setExs(resto.length ? resto : [novoExercicio()])
+  }
   // Só um exercício aberto de cada vez: abrir um fecha os outros (e tira os vazios)
   const abrirOuMudar = (k: string, ex: ExercicioTreino) => setExs(exs
     .filter((x) => x.chave === k || x.caminho.length > 0)
