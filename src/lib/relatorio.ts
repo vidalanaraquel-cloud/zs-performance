@@ -349,7 +349,7 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
       }
       const medias = [...somas.entries()].map(([id, x]) => ({ id, media: x.soma / x.n, n: x.n })).sort((a, b) => b.media - a.media || b.n - a.n)
       const melhores = medias.slice(0, 3)
-      const piores = medias.length > 3 ? medias.slice(-3).reverse().filter((x) => !melhores.includes(x)) : []
+      const piores = medias.length > 3 ? medias.slice(-3).reverse().filter((x) => !melhores.includes(x) && x.media < 3) : []
       const fmt = (x: { id: string; media: number; n: number }) => `${nomeCurto(d.competencias, x.id)} (${virgula(x.media)}/5 em ${pl(x.n, 'treino', 'treinos')})`
       if (!faltas.size && medias.length < 2 && !contarMotivos(ps).motivos.length && !contarMotivos(ps).corrigir) continue
       if (y > 250) { doc.addPage(); y = 18 }
