@@ -12,7 +12,6 @@ import { juntarAulas, lerAulas, mesmaAula, mesmoTreinador, type LinhaAula } from
 import { DIAS_FOCO_TREINADOR } from '../lib/foco'
 import { NOMES_CATEGORIA, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
 import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
@@ -96,7 +95,7 @@ export default function TreinoForm() {
   const [fotosNovas, setFotosNovas] = useState<FotoNova[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
-  // Registo para vários cães: estrelas de cada cão (por id da escolha, e 'global' para o treino todo)
+  // Registo para vários cães: estrelas de cada cão (por id da escolha)
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, Record<string, number | null>>>({})
   // Seminário / treino com treinador: um interruptor e o nome (com os nomes já usados como sugestão)
   const [comTreinador, setComTreinador] = useState<boolean | null>(null)
@@ -236,14 +235,14 @@ export default function TreinoForm() {
   // Num treino guardado, as estrelas de cada cão partem das que ele já tinha
   const doDono = (caoId: string) => !aConfirmar && Boolean(t.id) && caoId === t.cao_id
   const estrelaDe = (caoId: string, chave: string): number | null => {
-    if (doDono(caoId)) return (chave === 'global' ? t.estrelas : infoDe(chave)?.estrelas) ?? null
+    if (doDono(caoId)) return infoDe(chave)?.estrelas ?? null
     const posta = estrelasCaes[caoId]?.[chave]
     if (posta !== undefined) return posta
     const dele = aConfirmar ? null : gemeos?.find((g) => g.cao.id === caoId)?.plano
-    return (chave === 'global' ? dele?.estrelas : dele?.treino_competencias?.find((c) => c.competencia_id === chave)?.estrelas) ?? null
+    return dele?.treino_competencias?.find((c) => c.competencia_id === chave)?.estrelas ?? null
   }
   const mudarEstrelaDe = (caoId: string, chave: string, v: number | null) => doDono(caoId)
-    ? (chave === 'global' ? mudar('estrelas', v) : mudarComp(chave, { estrelas: v }))
+    ? mudarComp(chave, { estrelas: v })
     : setEstrelasCaes({ ...estrelasCaes, [caoId]: { ...estrelasCaes[caoId], [chave]: v } })
   const linhasEstrelas = (chave: string) => (caesDoRegisto ?? []).map((c) => ({ cao: c, valor: estrelaDe(c.id, chave), aoMudar: (v: number | null) => mudarEstrelaDe(c.id, chave, v) }))
   const temTreinador = comTreinador ?? Boolean(t.treinador)
@@ -338,7 +337,6 @@ export default function TreinoForm() {
         duracao_min: cat !== 'descanso' && t.duracao_min ? Math.round(Number(t.duracao_min)) : null,
         aula_min: aulaFinal.min ? Math.round(aulaFinal.min) : null,
         aula_valor: aulaFinal.valor,
-        estrelas: null as number | null,
         correu_bem: texto(t.correu_bem),
         correu_menos_bem: texto(t.correu_menos_bem),
         dificuldades: texto(t.dificuldades),
@@ -358,7 +356,7 @@ export default function TreinoForm() {
       for (const caoDoRegisto of paraCaes) {
       // Estrelas: as do cão (registo para vários cães) ou as únicas que há
       const estrelaFinal = (chave: string, unica: number | null | undefined) => (porCao ? estrelaDe(caoDoRegisto, chave) : unica ?? null)
-      const dadosCao = { ...dados, cao_id: caoDoRegisto, estrelas: realizado ? estrelaFinal('global', t.estrelas) : null }
+      const dadosCao = { ...dados, cao_id: caoDoRegisto }
       const gemeo = aConfirmar || caoDoRegisto === t.cao_id ? undefined : gemeos?.find((g) => g.cao.id === caoDoRegisto)
       // Trocou o cão deste treino (o outro não o tinha): o treino passa a ser dele
       const passaPara = gemeo && !gemeo.plano && !gemeo.refazer && !paraCaes.includes(t.cao_id) && paraCaes.length === 1
@@ -383,9 +381,8 @@ export default function TreinoForm() {
         id = jaTem.id
       }
       const linha = dele && guardado ? {
-        ...soMudancas(dados, { ...guardado, estrelas: null }),
+        ...soMudancas(dados, guardado),
         tipo: cat === 'treino' ? competencias.filter((c) => !c.pai_id && escolhasCao.some((x) => x.competencia_id === c.id)).map((c) => c.nome).join(', ') || null : null,
-        estrelas: dadosCao.estrelas,
       } : dadosCao
       if (id) {
         const { error } = await supabase.from('treinos_agility').update(linha).eq('id', id)
@@ -655,40 +652,32 @@ export default function TreinoForm() {
         </section>}
 
         {t.categoria === 'treino' && t.estado === 'realizado' && (
-          <section className="cartao formulario borda-realizado">
-            <h2>Avaliação</h2>
-            <div className="campo">
-              <span>Como correu o treino todo?</span>
-              {caesDoRegisto ? <EstrelasPorCao linhas={linhasEstrelas('global')} rotulo="Avaliação global" />
-                : <Estrelas valor={t.estrelas ?? null} aoMudar={(v) => mudar('estrelas', v)} rotulo="Avaliação global" />}
-            </div>
-            <details className="mais-notas" open={Boolean(t.duracao_min || t.exercicios_realizados || t.correu_bem || t.correu_menos_bem || t.dificuldades || t.observacoes)}>
-              <summary>Mais notas (opcional)</summary>
-              {/* Com treinador pergunta-se a duração da aula, em cima; a de cada cão só aparece se já estava apontada */}
-              {(!temTreinador || guardado?.duracao_min) && (
-                <label>{temTreinador ? `Duração com ${cao?.nome ?? 'este cão'} (minutos)` : 'Duração (minutos)'}
-                  <input type="number" inputMode="numeric" min={1} max={600} value={t.duracao_min ?? ''} onChange={(e) => mudar('duracao_min', e.target.value ? Number(e.target.value) : null)} />
-                </label>
-              )}
-              <label>O que correu bem
-                <textarea rows={2} value={t.correu_bem ?? ''} onChange={(e) => mudar('correu_bem', e.target.value)} />
+          <details className="cartao formulario fotos-opcional" open={Boolean(t.duracao_min || t.exercicios_realizados || t.correu_bem || t.correu_menos_bem || t.dificuldades || t.observacoes)}>
+            <summary>Mais notas (opcional)</summary>
+            {/* Com treinador pergunta-se a duração da aula, em cima; a de cada cão só aparece se já estava apontada */}
+            {(!temTreinador || guardado?.duracao_min) && (
+              <label>{temTreinador ? `Duração com ${cao?.nome ?? 'este cão'} (minutos)` : 'Duração (minutos)'}
+                <input type="number" inputMode="numeric" min={1} max={600} value={t.duracao_min ?? ''} onChange={(e) => mudar('duracao_min', e.target.value ? Number(e.target.value) : null)} />
               </label>
-              <label>O que correu menos bem
-                <textarea rows={2} value={t.correu_menos_bem ?? ''} onChange={(e) => mudar('correu_menos_bem', e.target.value)} />
+            )}
+            <label>O que correu bem
+              <textarea rows={2} value={t.correu_bem ?? ''} onChange={(e) => mudar('correu_bem', e.target.value)} />
+            </label>
+            <label>O que correu menos bem
+              <textarea rows={2} value={t.correu_menos_bem ?? ''} onChange={(e) => mudar('correu_menos_bem', e.target.value)} />
+            </label>
+            <label>Dificuldades
+              <textarea rows={2} value={t.dificuldades ?? ''} onChange={(e) => mudar('dificuldades', e.target.value)} />
+            </label>
+            <label>Observações
+              <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} />
+            </label>
+            {t.exercicios_realizados && (
+              <label>Exercícios realizados (nota antiga)
+                <textarea rows={2} value={t.exercicios_realizados ?? ''} onChange={(e) => mudar('exercicios_realizados', e.target.value)} />
               </label>
-              <label>Dificuldades
-                <textarea rows={2} value={t.dificuldades ?? ''} onChange={(e) => mudar('dificuldades', e.target.value)} />
-              </label>
-              <label>Observações
-                <textarea rows={2} value={t.observacoes ?? ''} onChange={(e) => mudar('observacoes', e.target.value)} />
-              </label>
-              {t.exercicios_realizados && (
-                <label>Exercícios realizados (nota antiga)
-                  <textarea rows={2} value={t.exercicios_realizados ?? ''} onChange={(e) => mudar('exercicios_realizados', e.target.value)} />
-                </label>
-              )}
-            </details>
-          </section>
+            )}
+          </details>
         )}
 
         {t.categoria === 'treino' && t.estado === 'realizado' && temTreinador && (

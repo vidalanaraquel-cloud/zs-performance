@@ -186,10 +186,10 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
             : [escolhas.map((id) => { const c = comEstrelas.get(id); return `${nomeCurto(d.competencias, id)}${c?.estrelas ? ` (${c.estrelas}/5)` : ''}${c?.nota ? `: ${c.nota}` : ''}` }).join('\n') || 'Treino', t.treinador ? `Com ${t.treinador}` : ''].filter(Boolean).join('\n')
           const notas = t.estado === 'cancelado' || (cat === 'descanso' && t.motivo_tipo) ? textoMotivo(t.motivo_tipo, t.observacoes) ?? ''
             : [t.correu_bem && `Bem: ${t.correu_bem}`, t.correu_menos_bem && `Menos bem: ${t.correu_menos_bem}`, t.dificuldades && `Dificuldades: ${t.dificuldades}`, t.observacoes].filter(Boolean).join('\n')
-          return variosCaes ? [formatarData(t.data), nomeCao(t.cao_id), oQue, estrelas(t.estrelas), notas] : [formatarData(t.data), oQue, estrelas(t.estrelas), notas]
+          return variosCaes ? [formatarData(t.data), nomeCao(t.cao_id), oQue, notas] : [formatarData(t.data), oQue, notas]
         })
-        tabela('agility', variosCaes ? ['Data', 'Cão', 'O que se treinou', 'Estrelas', 'Notas'] : ['Data', 'O que se treinou', 'Estrelas', 'Notas'], linhas,
-          variosCaes ? { larguras: { 0: 20, 1: 16, 3: 15 }, corCaoCol: 1, idsCao: l.map((t) => t.cao_id) } : { larguras: { 0: 20, 2: 15 } })
+        tabela('agility', variosCaes ? ['Data', 'Cão', 'O que se treinou', 'Notas'] : ['Data', 'O que se treinou', 'Notas'], linhas,
+          variosCaes ? { larguras: { 0: 20, 1: 16 }, corCaoCol: 1, idsCao: l.map((t) => t.cao_id) } : { larguras: { 0: 20 } })
       }
     }
     if (s.id === 'grids') {
@@ -297,7 +297,6 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
       const feitos = t.filter((x) => x.categoria === 'treino')
       const trilhos = t.filter((x) => x.categoria === 'trilho')
       const km = trilhos.reduce((s, x) => s + Number(x.km ?? 0), 0)
-      const comE = feitos.filter((x) => x.estrelas)
       const desc = resumoDescanso(d.esforco, preparacao, c.id, d.periodo.inicio, d.periodo.fim, d.hoje, d.primeiro[c.id])
       const ps = d.provas.filter((p) => p.cao_id === c.id && p.estado === 'realizada')
       const contas = contarProvas(ps)
@@ -311,12 +310,11 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
           desc ? `${desc.descanso} de ${desc.total}` : '-',
           desc ? `${desc.semAgility} de ${desc.total} (rec. ${desc.recomendado})` : '-',
           `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
-          comE.length ? virgula(comE.reduce((s, x) => s + (x.estrelas ?? 0), 0) / comE.length) : '-',
           ps.length, contas.mangas, contas.zerados, contas.excelentes, contas.eliminados, pontosTxt,
         ],
       }
     })
-    const nomes = ['Treinos de Agility', 'Treinos de Grids', 'Treinos de Fitness', 'Dias de descanso', 'Dias sem Agility', 'Trilhos', 'Estrelas em média (Agility)', 'Provas', 'Mangas', 'Excelentes Zerados', 'Excelentes', 'Eliminados', 'Pontos (PA / PE / PV)']
+    const nomes = ['Treinos de Agility', 'Treinos de Grids', 'Treinos de Fitness', 'Dias de descanso', 'Dias sem Agility', 'Trilhos', 'Provas', 'Mangas', 'Excelentes Zerados', 'Excelentes', 'Eliminados', 'Pontos (PA / PE / PV)']
     autoTable(doc, {
       startY: y + 1,
       head: [['', ...col.map((x) => limpo(x.c.nome))]],

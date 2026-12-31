@@ -90,7 +90,6 @@ export default function Evolucao() {
     const feitos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'treino')
     const trilhos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'trilho')
     const km = trilhos.reduce((s, t) => s + Number(t.km ?? 0), 0)
-    const comEstrelas = feitos.filter((t) => t.estrelas)
     const desc = resumoDescanso(esforco, preparacao, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
     return {
       agility: feitos.length,
@@ -99,7 +98,6 @@ export default function Evolucao() {
       descansos: desc ? String(desc.descanso) : '–',
       semAgility: desc ? String(desc.semAgility) : '–',
       trilhos: `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
-      media: comEstrelas.length ? virgula(comEstrelas.reduce((x, t) => x + (t.estrelas ?? 0), 0) / comEstrelas.length) : '–',
     }
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
@@ -114,7 +112,7 @@ export default function Evolucao() {
   // À vista só as 4 linhas que a Ana escolheu (22/12); as outras abrem no "…"
   type LinhaResumo = [keyof ReturnType<typeof resumoDe>, string]
   const LINHAS_VISTA: LinhaResumo[] = [['agility', 'Treinos de Agility'], ['fitness', 'Treinos de Fitness'], ['descansos', 'Dias de descanso'], ['trilhos', 'Trilhos']]
-  const LINHAS_MAIS: LinhaResumo[] = [['media', 'Estrelas em média'], ['semAgility', 'Dias sem Agility'], ['grids', 'Treinos de Grids']]
+  const LINHAS_MAIS: LinhaResumo[] = [['semAgility', 'Dias sem Agility'], ['grids', 'Treinos de Grids']]
   const comValor = ([k]: LinhaResumo) => k === 'agility' || resumos.some(({ r }) => r[k] !== 0 && r[k] !== '–')
   const linhasMais = LINHAS_MAIS.filter(comValor)
   const linhasResumo = [...LINHAS_VISTA.filter(comValor), ...(verMais ? linhasMais : [])]

@@ -75,7 +75,7 @@ export default function Diario() {
 
   function exportar() {
     descarregarCSV(`treinos-agility-${hojeISO()}.csv`,
-      ['Data', 'Cão', 'O que é', 'Com treinador', 'Estado', 'Tipo', 'Objetivo da sessão', 'Escolhas', 'Notas das escolhas', 'Estrelas por escolha', 'Km', 'Nadou', 'Exercícios realizados', 'Duração (min)', 'Aula toda (min)', 'Estrelas', 'Correu bem', 'Correu menos bem', 'Dificuldades', 'Observações', 'A trabalhar a seguir'],
+      ['Data', 'Cão', 'O que é', 'Com treinador', 'Estado', 'Tipo', 'Objetivo da sessão', 'Escolhas', 'Notas das escolhas', 'Estrelas por escolha', 'Km', 'Nadou', 'Exercícios realizados', 'Duração (min)', 'Aula toda (min)', 'Correu bem', 'Correu menos bem', 'Dificuldades', 'Observações', 'A trabalhar a seguir'],
       lista.map((t) => {
         const tcs = t.treino_competencias ?? []
         return [
@@ -84,7 +84,7 @@ export default function Diario() {
           tcs.filter((c) => c.nota).map((c) => `${nomeComp(c.competencia_id)}: ${c.nota}`).join(' | '),
           tcs.filter((c) => c.estrelas).map((c) => `${nomeCaminho(competencias, c.competencia_id)}: ${c.estrelas}`).join(' | '),
           t.km != null ? String(t.km).replace('.', ',') : '', t.categoria === 'trilho' ? (t.nadou ? 'Sim' : 'Não') : '',
-          t.exercicios_realizados, t.duracao_min, t.aula_min, t.estrelas, t.correu_bem, t.correu_menos_bem, t.dificuldades, t.observacoes, t.proxima_sessao,
+          t.exercicios_realizados, t.duracao_min, t.aula_min, t.correu_bem, t.correu_menos_bem, t.dificuldades, t.observacoes, t.proxima_sessao,
         ]
       }))
   }
