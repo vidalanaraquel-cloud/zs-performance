@@ -45,6 +45,8 @@ export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mu
   const nomes = visiveis.map((x) => competencias.find((c) => c.id === x.id)?.nome ?? '?')
   const atual = ex.caminho.length ? ex.caminho[ex.caminho.length - 1] : null
   const compAtual = competencias.find((c) => c.id === atual)
+  // O túnel também se treina sozinho (pedido da Ana, 31/12): dá logo para classificar, a sub-escolha é opcional
+  const bastaAssim = Boolean(tecnica && compAtual?.pai_id === tecnica.id && compAtual.nome.trim().toLowerCase() === 'túnel')
 
   if (!ex.aberto) {
     return (
@@ -94,9 +96,11 @@ export function LinhaExercicio({ n, ex, competencias, aoMudar, aoTirar, nota, mu
           </div>
         </>
       )}
+      {bastaAssim && (estrelasCaes ? <EstrelasPorCao linhas={estrelasCaes} tamanho={24} rotulo={`Estrelas do exercício ${n}`} />
+        : estrelas && <div><Estrelas valor={estrelas.valor} aoMudar={estrelas.aoMudar} tamanho={24} rotulo={`Estrelas do exercício ${n}`} /></div>)}
       {opcoes.length > 0 && !(!atual && tecnica) && (
         <>
-          <span className="sub-titulo">{atual ? `${compAtual?.nome}: qual?` : 'O que foi?'}</span>
+          <span className="sub-titulo">{atual ? `${compAtual?.nome}: ${bastaAssim ? 'mais alguma coisa? (opcional)' : 'qual?'}` : 'O que foi?'}</span>
           <div className="chips">
             {opcoes.map((c) => <button type="button" key={c.id} className="chip" onClick={() => escolher(c)}>{c.nome}</button>)}
           </div>
