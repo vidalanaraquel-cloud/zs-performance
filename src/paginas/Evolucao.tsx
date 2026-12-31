@@ -132,8 +132,8 @@ export default function Evolucao() {
     }
     const medias = [...somas.entries()].map(([id, x]) => ({ id, media: x.soma / x.n, n: x.n })).sort((x, y) => y.media - x.media || y.n - x.n)
     const melhores = medias.slice(0, 3)
-    // Só aparece o que está mesmo abaixo de 4 estrelas (avisos só quando algo não está bem)
-    const piores = medias.length > 3 ? medias.slice(-3).reverse().filter((x) => !melhores.includes(x) && x.media < 4) : []
+    // Só aparece o que está mesmo abaixo de 3 estrelas (avisos só quando algo não está bem)
+    const piores = medias.length > 3 ? medias.slice(-3).reverse().filter((x) => !melhores.includes(x) && x.media < 3) : []
     return { medias, melhores, piores }
   }
 
