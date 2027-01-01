@@ -18,13 +18,26 @@ export async function feitoHoje(r: RegistoSaude, marcado: RegistoSaude | null = 
   return true
 }
 
-/** Marca a próxima vez (data escolhida). Tira as vezes marcadas que já havia para a mesma coisa. */
-export async function marcarProxima(r: Pick<RegistoSaude, 'cao_id' | 'tipo' | 'nome'>, data: string | null): Promise<boolean> {
-  const { error: e1 } = await supabase.from('saude_registos').delete().eq('cao_id', r.cao_id).eq('tipo', r.tipo).eq('nome', r.nome).eq('planeado', true)
-  if (e1) return false
-  if (!data) return true
-  const { error } = await supabase.from('saude_registos').insert({ cao_id: r.cao_id, tipo: r.tipo, nome: r.nome, repetir: '', data, planeado: true })
-  return !error
+/**
+ * Marca a próxima vez (data escolhida; null = nenhuma). Só existe uma vez marcada de cada coisa, por isso sai a que lá estava.
+ * `feitoEm` (quando se está a registar uma vez feita nesse dia): uma marcação entre esse dia e hoje ainda não aconteceu
+ * nem aparece na janela, por isso fica como está (registar a sessão de ontem não apaga a de hoje).
+ * Primeiro marca a nova e só depois tira a antiga: se a rede falhar a meio, não se perde a marcação.
+ */
+export async function marcarProxima(r: Pick<RegistoSaude, 'cao_id' | 'tipo' | 'nome'>, data: string | null, feitoEm?: string): Promise<boolean> {
+  const hoje = hojeISO()
+  const { data: marcadas, error } = await supabase.from('saude_registos').select('id, data').eq('cao_id', r.cao_id).eq('tipo', r.tipo).eq('nome', r.nome).eq('planeado', true)
+  if (error) return false
+  const mexer = ((marcadas as { id: string; data: string }[]) ?? []).filter((m) => !feitoEm || m.data <= feitoEm || m.data > hoje)
+  const fica = mexer.find((m) => m.data === data)
+  if (data && !fica) {
+    const { error: e1 } = await supabase.from('saude_registos').insert({ cao_id: r.cao_id, tipo: r.tipo, nome: r.nome, repetir: '', data, planeado: true })
+    if (e1) return false
+  }
+  const tirar = mexer.filter((m) => m !== fica).map((m) => m.id)
+  if (!tirar.length) return true
+  const { error: e2 } = await supabase.from('saude_registos').delete().in('id', tirar)
+  return !e2
 }
 
 /** O que abre ao tocar: a vez MARCADA, se houver (é a que se vê); senão a última feita. Assim "Apagar" apaga o que está à vista. */
@@ -110,7 +123,7 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
   const hoje = hojeISO()
   const contas = contarFisio(registos, hoje)
   const [aberto, setAberto] = useState<string | null>(null)
-  const [feito, setFeito] = useState<{ id: string; texto: string } | null>(null)
+  const [feito, setFeito] = useState<{ id: string; nome: string; texto: string; antes: RegistoSaude[] } | null>(null)
   const ano = hoje.slice(0, 4)
 
   const [marcar, setMarcar] = useState(false)
@@ -120,15 +133,17 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
     const f = FISIO.find((x) => x.nome === nome)!
     // A sessão que estava marcada para este dia (ou antes) passa a feita; senão grava uma nova
     const marcada = registos.find((r) => r.planeado && r.tipo === 'fisioterapia' && r.nome === nome && r.data <= v.data)
+    // Como estavam as marcações, para o "Desfazer" deixar tudo como antes
+    const antes = registos.filter((r) => r.planeado && r.tipo === 'fisioterapia' && r.nome === nome)
     const linha = { cao_id: cao.id, tipo: 'fisioterapia', nome, repetir: '', data: v.data, nota: v.nota, peso: v.peso, seguro: v.seguro, planeado: false }
     const { data, error } = marcada
       ? await supabase.from('saude_registos').update(linha).eq('id', marcada.id).select('id').single()
       : await supabase.from('saude_registos').insert(linha).select('id').single()
     if (error) return window.alert('Não foi possível guardar. Tente outra vez.')
-    if (!(await marcarProxima({ cao_id: cao.id, tipo: 'fisioterapia', nome }, v.proxima))) window.alert('A próxima sessão não ficou marcada. Tente outra vez.')
+    if (!(await marcarProxima({ cao_id: cao.id, tipo: 'fisioterapia', nome }, v.proxima, v.data))) window.alert('A próxima sessão não ficou marcada. Tente outra vez.')
     setAberto(null)
     setFeito({
-      id: (data as { id: string }).id,
+      id: (data as { id: string }).id, nome, antes,
       texto: `${f.curto}${v.data === hoje ? ' hoje' : ` a ${formatarData(v.data).slice(0, 5)}`}${v.nota ? ` · ${v.nota}` : ''}${v.peso ? ` · ${String(v.peso).replace('.', ',')} kg` : ''}${v.proxima ? `. Próxima: ${diaSemana(v.proxima)} ${formatarData(v.proxima).slice(0, 5)}` : ''}`,
     })
     aoMudar()
@@ -140,8 +155,14 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
   }
   async function desfazer() {
     if (!feito) return
-    await supabase.from('saude_registos').delete().eq('id', feito.id)
-    setFeito(null)
+    // Tira a sessão (e a próxima, se foi marcada agora) e volta a pôr as marcações que havia
+    const { data: marcadas, error: e1 } = await supabase.from('saude_registos').select('id').eq('cao_id', cao.id).eq('tipo', 'fisioterapia').eq('nome', feito.nome).eq('planeado', true)
+    const { error: e2 } = e1 ? { error: e1 } : feito.antes.length ? await supabase.from('saude_registos').upsert(feito.antes) : { error: null }
+    const ficam = feito.antes.map((r) => r.id)
+    const tirar = [feito.id, ...((marcadas as { id: string }[] | null) ?? []).map((m) => m.id)].filter((id) => !ficam.includes(id))
+    const { error: e3 } = e2 || !tirar.length ? { error: e2 } : await supabase.from('saude_registos').delete().in('id', tirar)
+    if (e3) window.alert('Não foi possível desfazer. Tente outra vez.')
+    else setFeito(null)
     aoMudar()
   }
   const ultimas = (FISIO.map((f) => contas[f.nome].ultimo).filter(Boolean) as RegistoSaude[]).sort((a, b) => b.data.localeCompare(a.data))

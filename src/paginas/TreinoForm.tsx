@@ -5,7 +5,8 @@ import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { caminho, pontas, useCaes, useCompetencias } from '../lib/dados'
-import { hojeISO, somarDias } from '../lib/datas'
+import { formatarData, hojeISO, somarDias } from '../lib/datas'
+import { mesmoTreino } from '../lib/treinosDia'
 import { DiasRapidos } from '../componentes/DiasRapidos'
 import { gruposAgility } from '../lib/evolucao'
 import { juntarAulas, lerAulas, mesmaAula, mesmoTreinador, type LinhaAula } from '../lib/aulas'
@@ -133,8 +134,14 @@ export default function TreinoForm() {
 
   useEffect(() => {
     if (!tid) return
-    supabase.from('treinos_agility').select('*, treino_competencias(id, competencia_id, estrelas, nota)').eq('id', tid).single().then(({ data, error }) => {
-      if (error) { setErro(traduzirErro(error)); return }
+    // Tudo ou nada: se uma parte não chegar, mostra o erro (abrir sem os Grids e guardar apagava-os)
+    Promise.all([
+      supabase.from('treinos_agility').select('*, treino_competencias(id, competencia_id, estrelas, nota)').eq('id', tid).single(),
+      supabase.from('treino_grids').select('exercicio_id, ordem').eq('treino_id', tid).order('ordem'),
+      supabase.from('focos_treino').select('competencia_ids, nota').eq('prova_chave', tid).limit(1),
+    ]).then(([{ data, error }, rGrids, rFoco]) => {
+      const falha = error ?? rGrids.error ?? rFoco.error
+      if (falha) { setErro(traduzirErro(falha)); return }
       const { treino_competencias, ...resto } = data as Treino
       const feitoAgora = (vemFeito || vemMudou) && resto.estado === 'planeado' && resto.data <= hojeISO()
       setEraPlano(resto.estado === 'planeado')
@@ -143,13 +150,9 @@ export default function TreinoForm() {
       setForcado(resto.categoria === 'descanso' && Boolean(resto.motivo_tipo))
       setComps(vemMudou ? [] : treino_competencias ?? [])
       setIdsCarregados(vemMudou ? [] : (treino_competencias ?? []).map((c) => c.competencia_id))
-    })
-    supabase.from('treino_grids').select('exercicio_id, ordem').eq('treino_id', tid).order('ordem').then(({ data }) => {
-      const lista = (data ?? []).map((g) => g.exercicio_id as string)
+      const lista = (rGrids.data ?? []).map((g) => g.exercicio_id as string)
       setGridIds(lista); setGridsCarregados(lista)
-    })
-    supabase.from('focos_treino').select('competencia_ids, nota').eq('prova_chave', tid).limit(1).then(({ data }) => {
-      const f = data?.[0] as { competencia_ids: string[]; nota: string | null } | undefined
+      const f = rFoco.data?.[0] as { competencia_ids: string[]; nota: string | null } | undefined
       if (f) { setFocoExiste(true); setFocoIds(f.competencia_ids); setFocoNota(f.nota ?? ''); setFocoCarregado(JSON.stringify([f.competencia_ids, f.nota ?? ''])) }
     })
     supabase.from('anexos').select('*').eq('treino_agility_id', tid).order('criado_em').then(({ data }) => setAnexos(data ?? []))
@@ -390,9 +393,13 @@ export default function TreinoForm() {
       } else {
         // Registo feito num dia que já tinha treino planeado para este cão: o planeado passa a feito (não fica em duplicado)
         if (estado === 'realizado' && t.data <= hojeISO()) {
-          const { data: plano } = await supabase.from('treinos_agility').select('id').eq('cao_id', caoDoRegisto).eq('data', t.data)
-            .eq('estado', 'planeado').eq('categoria', cat).limit(1)
-          id = plano?.[0]?.id as string | undefined
+          const { data: planos, error: eP } = await supabase.from('treinos_agility').select('id, treino_competencias(competencia_id)').eq('cao_id', caoDoRegisto).eq('data', t.data)
+            .eq('estado', 'planeado').eq('categoria', cat)
+          if (eP) throw eP
+          // …mas só se for o mesmo treino: um plano com outros exercícios fica por responder (ninguém disse que não aconteceu)
+          const feitos = escolhasCao.map((c) => c.competencia_id)
+          id = ((planos ?? []) as { id: string; treino_competencias: { competencia_id: string }[] | null }[])
+            .find((p) => cat !== 'treino' || mesmoTreino(competencias, (p.treino_competencias ?? []).map((c) => c.competencia_id), feitos))?.id
         }
         if (id) {
           const { error } = await supabase.from('treinos_agility').update(dadosCao).eq('id', id)
@@ -459,6 +466,11 @@ export default function TreinoForm() {
           if (error) throw error
         }
       }
+      // Deixou de ser uma aula feita (cancelado, ou sem treinador): o que era para treinar mais também sai
+      if (!nomeTreinador && guardado?.treinador && !eraPlano) {
+        const { error } = await supabase.from('focos_treino').delete().in('prova_chave', Object.values(idsPorCao))
+        if (error) throw error
+      }
       // Anexos removidos (o ficheiro só sai se mais nenhum treino o usar)
       for (const a of removidos) {
         const { error } = await supabase.from('anexos').delete().eq('id', a.id)
@@ -474,10 +486,12 @@ export default function TreinoForm() {
   }
 
   async function apagarTreino() {
-    if (!t?.id || !window.confirm('Apagar este treino? Esta ação não pode ser desfeita.')) return
+    if (!t?.id || !window.confirm(`Apagar ${t.categoria === 'descanso' ? 'o descanso' : t.categoria === 'trilho' ? 'o trilho' : 'o treino de Agility'} do ${cao?.nome ?? 'cão'} de ${formatarData(t.data)}? Esta ação não pode ser desfeita.`)) return
     const fotos = anexos.map((a) => a.caminho)
     const { error } = await supabase.from('treinos_agility').delete().eq('id', t.id)
     if (error) return setErro(traduzirErro(error))
+    // O que ficou "para treinar mais" desta aula sai com ela (senão continuava nas sugestões)
+    await supabase.from('focos_treino').delete().eq('prova_chave', t.id)
     for (const c of fotos) await apagarFotoSeLivre(c)
     navegar(voltarPara)
   }

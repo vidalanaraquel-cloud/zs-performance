@@ -151,7 +151,8 @@ export function AvisoPorApontar({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: ()
                     ? <Link to={LINK_FEITO[doCao[0].tabela](doCao[0].id)} className="ontem-op op-feito">✓ Foi feito</Link>
                     : doCao.map((p) => <Link key={p.id} to={LINK_FEITO[p.tabela](p.id)} className="ontem-op op-feito">✓ {p.nome} feito</Link>)}
                   <button type="button" className={`ontem-op op-cancelado ${aCancelar === c.id ? 'ativo' : ''}`} disabled={aGuardar} onClick={() => abrirMotivos(c.id)}>Cancelado <span className="ontem-visto">✓</span></button>
-                  <button type="button" className="ontem-op op-descanso" disabled={aGuardar} onClick={() => planoResposta([c], 'descanso')}>Descanso <span className="ontem-visto">✓</span></button>
+                  {/* Nesse dia já há outra coisa feita: não foi descanso */}
+                  {!doCao[0].apontado && <button type="button" className="ontem-op op-descanso" disabled={aGuardar} onClick={() => planoResposta([c], 'descanso')}>Descanso <span className="ontem-visto">✓</span></button>}
                 </div>
                 {aCancelar === c.id && <EscolherMotivo aGuardar={aGuardar} pergunta="Porque foi cancelado?" aoEscolher={(m, t) => planoResposta([c], { motivo: m, texto: t })} />}
               </div>
@@ -162,7 +163,7 @@ export function AvisoPorApontar({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: ()
               <div className="ontem-nome"><strong>Os dois</strong></div>
               <div className="ontem-botoes dois">
                 <button type="button" className={`ontem-op op-cancelado ${aCancelar === 'dois-plano' ? 'ativo' : ''}`} disabled={aGuardar} onClick={() => abrirMotivos('dois-plano')}>Cancelado <span className="ontem-visto">✓</span></button>
-                <button type="button" className="ontem-op op-descanso" disabled={aGuardar} onClick={() => planoResposta(comPlano, 'descanso')}>Descanso <span className="ontem-visto">✓</span></button>
+                {!pendentes.some((p) => p.apontado) && <button type="button" className="ontem-op op-descanso" disabled={aGuardar} onClick={() => planoResposta(comPlano, 'descanso')}>Descanso <span className="ontem-visto">✓</span></button>}
               </div>
               {aCancelar === 'dois-plano' && <EscolherMotivo aGuardar={aGuardar} pergunta="Porque foi cancelado?" aoEscolher={(m, t) => planoResposta(comPlano, { motivo: m, texto: t })} />}
             </div>

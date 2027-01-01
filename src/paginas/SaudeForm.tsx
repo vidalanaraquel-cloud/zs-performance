@@ -15,7 +15,8 @@ export default function SaudeForm() {
   const navegar = useNavigate()
   const [pesquisa] = useSearchParams()
   const fisio = !rid && pesquisa.get('fisio') === '1'
-  const hoje = hojeISO()
+  // O dia em que se abriu a página: passar da meia-noite com ela aberta não pode apagar o que já está escrito
+  const [hoje] = useState(hojeISO)
   const [cao, setCao] = useState<Cao | null>(null)
   const [todos, setTodos] = useState<RegistoSaude[] | null>(null)
   const [original, setOriginal] = useState<RegistoSaude | null>(null)
@@ -45,6 +46,11 @@ export default function SaudeForm() {
       const lista = (d as RegistoSaude[]) ?? []
       setTodos(lista)
       const r = rid ? lista.find((x) => x.id === rid) : null
+      if (!rid) {
+        const t = fisio ? 'fisioterapia' : 'vacina'
+        const m = lista.filter((x) => x.planeado && x.tipo === t && x.nome === QUAIS[t][0] && x.data > hoje).sort((a, b) => a.data.localeCompare(b.data))[0]
+        if (m) { setEscolher(true); setDataProxima(m.data) }
+      }
       if (r) {
         setOriginal(r); setTipo(r.tipo); setNome(r.nome); setData(r.data); setRepetir(r.repetir); setNota(r.nota ?? '')
         if (r.tipo === 'fisioterapia' && FISIO.some((f) => f.nome === r.nome)) {
@@ -59,7 +65,7 @@ export default function SaudeForm() {
         if (r.data !== hoje && r.data !== somarDias(hoje, -1)) setOutroDia(true)
       }
     })
-  }, [id, rid, hoje])
+  }, [id, rid, fisio, hoje])
 
   if (!cao || !todos) return <div className="pagina"><Carregando /></div>
 
@@ -76,7 +82,15 @@ export default function SaudeForm() {
   const comSeguro = !marcada && podeIrAoSeguro(tipo, nome)
   const anteriores = original ? todos.filter((r) => r.id !== original.id && chaveSaude(r) === chaveSaude(original)) : []
 
+  /** Registo novo: se já há uma próxima vez marcada para isto, aparece escolhida (nunca se apaga sem a Ana ver). */
+  function mostrarMarcada(t: TipoSaude, n: string) {
+    if (original) return
+    const m = (todos ?? []).filter((r) => r.planeado && r.tipo === t && r.nome === n.trim() && r.data > hoje).sort((a, b) => a.data.localeCompare(b.data))[0]
+    setEscolher(Boolean(m)); setDataProxima(m?.data ?? '')
+  }
+
   function mudarTipo(t: TipoSaude) {
+    mostrarMarcada(t, QUAIS[t][0] ?? '')
     setTipo(t); setRepetir(REPETIR_PRE[t]); setEscrever(false)
     setNome(QUAIS[t][0] ?? '')
     if (QUAIS[t].length === 0) setEscrever(true)
@@ -84,6 +98,8 @@ export default function SaudeForm() {
 
   async function guardar() {
     if (!nome.trim()) return setErro('Escreva o que foi.')
+    // Uma coisa feita não pode ter data futura: contava como feita e o aviso seguinte só vinha um ano depois
+    if (!marcada && data > hoje) return setErro('Esse dia ainda não chegou. Ponha o dia em que foi feito; a data que vem marca-se em "Próxima vez".')
     setAGuardar(true); setErro(null)
     const notaFinal = eFisio ? [notaFisio(fMin, fZonas, clinica ? fOQue : []), nota.trim()].filter(Boolean).join(' · ') : nota.trim()
     const linha = {
@@ -93,7 +109,7 @@ export default function SaudeForm() {
     const { error } = original
       ? await supabase.from('saude_registos').update(linha).eq('id', original.id)
       : await supabase.from('saude_registos').insert(linha)
-    if (!error && !marcada) await marcarProxima({ cao_id: cao!.id, tipo, nome: nome.trim() }, escolher && dataProxima ? dataProxima : null)
+    if (!error && !marcada) await marcarProxima({ cao_id: cao!.id, tipo, nome: nome.trim() }, escolher && dataProxima ? dataProxima : null, data)
     setAGuardar(false)
     if (error) return setErro(traduzirErro(error))
     navegar(`/agility/${cao!.id}`, { replace: true })
@@ -123,9 +139,9 @@ export default function SaudeForm() {
           <fieldset><legend>Qual?</legend>
             <div className="chips">
               {sugestoes.map((q) => (
-                <button key={q} type="button" aria-pressed={!escrever && nome === q} className={`chip ${!escrever && nome === q ? 'ativo' : ''}`} onClick={() => { setEscrever(false); setNome(q) }}>{q}</button>
+                <button key={q} type="button" aria-pressed={!escrever && nome === q} className={`chip ${!escrever && nome === q ? 'ativo' : ''}`} onClick={() => { setEscrever(false); setNome(q); mostrarMarcada(tipo, q) }}>{q}</button>
               ))}
-              <button type="button" aria-pressed={escrever} className={`chip ${escrever ? 'ativo' : ''}`} onClick={() => { setEscrever(true); setNome('') }}>+ outra</button>
+              <button type="button" aria-pressed={escrever} className={`chip ${escrever ? 'ativo' : ''}`} onClick={() => { setEscrever(true); setNome(''); mostrarMarcada(tipo, '') }}>+ outra</button>
             </div>
             {escrever && <input autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder={tipo === 'outro' ? 'Ex.: análises, dentes' : 'Escreva o nome'} />}
           </fieldset>
@@ -136,7 +152,7 @@ export default function SaudeForm() {
               <button type="button" aria-pressed={!outroDia && data === somarDias(hoje, -1)} className={`chip ${!outroDia && data === somarDias(hoje, -1) ? 'ativo' : ''}`} onClick={() => { setOutroDia(false); setData(somarDias(hoje, -1)) }}>Ontem</button>
               <button type="button" aria-pressed={outroDia} className={`chip ${outroDia ? 'ativo' : ''}`} onClick={() => setOutroDia(true)}>Outro dia</button>
             </div>
-            {outroDia && <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />}
+            {outroDia && <input type="date" value={data} max={marcada ? undefined : hoje} onChange={(e) => e.target.value && setData(e.target.value)} />}
           </fieldset>
 
           {eFisio && <>

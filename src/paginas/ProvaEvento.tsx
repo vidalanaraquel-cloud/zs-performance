@@ -98,6 +98,9 @@ export default function ProvaEvento() {
   async function guardar(e: FormEvent) {
     e.preventDefault()
     if (!utilizador || !comum) return
+    // Um dia que já tinha resultados e deixou de ser "Resultados": as mangas dele são apagadas, por isso pergunta primeiro
+    const perdem = dias.filter((d) => d.linha.estado !== 'realizada' && d.linha.id && originais.current.get(d.linha.id)?.estado === 'realizada' && d.mangas.some((m) => m.id))
+    if (perdem.length && !window.confirm(`Isto apaga os resultados de ${perdem.map((d) => dataCurta(d.linha.data)).join(' e ')}. Continuar?`)) return
     setAGuardar(true); setErro(null)
     try {
       const evento_id = comum.evento_id ?? chave!
@@ -166,6 +169,8 @@ export default function ProvaEvento() {
     const existentes = dias.map((d) => d.linha.id).filter(Boolean) as string[]
     const { error } = await supabase.from('competicoes').delete().in('id', [...existentes, ...apagados])
     if (error) return setErro(traduzirErro(error))
+    // O que se escolheu treinar depois desta prova sai com ela
+    await supabase.from('focos_treino').delete().in('prova_chave', [...new Set([comum!.evento_id ?? chave!, ...existentes])])
     for (const a of anexos) await apagarFoto(a.caminho)
     navegar(voltarPara)
   }
