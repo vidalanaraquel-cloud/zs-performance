@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { hojeISO, somarDias } from './datas'
-import { diasEntre, gruposAgility } from './evolucao'
+import { MEDIA_FRACA, diasEntre, epocaAtual, gruposAgility, mediasRecentes } from './evolucao'
 import { nomeCurtoGrid } from './grids'
-import type { Competencia } from './tipos'
+import type { Competencia, Epoca } from './tipos'
 import type { ExercicioGrid } from './grids'
 
 /**
@@ -134,6 +134,8 @@ function quandoFaz15(nascimento: string | null | undefined): string | null {
   return d.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
+export type TecnicaFraca = { id: string; texto: string; media: number; cao?: string }
+
 /** dias = null: ainda sem registo deste grupo. Só fica em atraso se a app já é usada há mais tempo do que o prazo. */
 export type GrupoAtraso = {
   nome: string; dias: number | null; prazo: number; atrasado: boolean; sugestoes: string[]; etapa?: string; bloqueado?: string
@@ -141,9 +143,16 @@ export type GrupoAtraso = {
   grupoId?: string
   /** As sugestões como escolhas da árvore (para montar um treino): id da ponta, nome curto e ideia (grupos sem sub-escolhas). */
   alvos?: { id: string; texto: string; ideia?: string }[]
+  /** Quanto passou do intervalo ideal (2 = o dobro); o que nunca se treinou conta desde o primeiro registo na app. */
+  urgencia?: number
+  /**
+   * Técnicas do grupo com média abaixo de 3 estrelas nas últimas classificações (pedido da Ana, 31/12), a treinada há
+   * mais tempo primeiro. Só contam com pelo menos 2 classificações: um só dia mau não chega.
+   */
+  fracos?: TecnicaFraca[]
 }
 
-type Linha = { cao_id: string; data: string; treino_competencias: { competencia_id: string }[] | null }
+type Linha = { cao_id: string; data: string; estado: string; treino_competencias: { competencia_id: string; estrelas: number | null }[] | null }
 type LinhaGrid = { cao_id: string; data: string; exercicio_id: string | null }
 
 /**
@@ -154,6 +163,12 @@ export function useAtrasoAgility(caes: { id: string; grau_competicao: string | n
   const caoIds = caes.map((c) => c.id)
   const [treinos, setTreinos] = useState<Linha[] | null>(null)
   const [treinosGrids, setTreinosGrids] = useState<LinhaGrid[] | null>(null)
+  const [epocas, setEpocas] = useState<Epoca[] | null>(null)
+  useEffect(() => {
+    let ativo = true
+    supabase.from('epocas').select('*').then(({ data }) => { if (ativo) setEpocas((data as Epoca[] | null) ?? []) })
+    return () => { ativo = false }
+  }, [])
   const hoje = hojeISO()
   const dia = alvo && alvo > hoje ? alvo : hoje
   const chave = [...caoIds].sort().join(',')
@@ -167,23 +182,28 @@ export function useAtrasoAgility(caes: { id: string; grau_competicao: string | n
     const estados = futuro ? ['realizado', 'planeado'] : ['realizado']
     // Planeados antigos (não feitos) não contam; só os de hoje em diante
     const valido = (x: { data: string; estado?: string }) => x.estado !== 'planeado' || x.data >= hoje
-    supabase.from('treinos_agility').select('cao_id, data, estado, treino_competencias(competencia_id)')
+    supabase.from('treinos_agility').select('cao_id, data, estado, treino_competencias(competencia_id, estrelas)')
       .in('cao_id', ids).in('estado', estados).eq('categoria', 'treino').gte('data', desde).lte('data', ate)
       .order('data', { ascending: false }).limit(5000)
-      .then(({ data }) => { if (ativo) setTreinos(((data as (Linha & { estado: string })[]) ?? []).filter(valido)) })
+      .then(({ data }) => { if (ativo) setTreinos(((data as Linha[]) ?? []).filter(valido)) })
     supabase.from('treinos_grids').select('cao_id, data, estado, exercicio_id')
       .in('cao_id', ids).in('estado', estados).gte('data', desde).lte('data', ate)
       .order('data', { ascending: false }).limit(5000)
       .then(({ data }) => { if (ativo) setTreinosGrids(((data as (LinhaGrid & { estado: string })[]) ?? []).filter(valido)) })
     return () => { ativo = false }
   }, [chave, hoje, dia])
-  if (!treinos || !treinosGrids || competencias.length === 0) return null
-  return new Map(caes.map((c) => [c.id, calcular(c.id, nivelDoCao(c), mesesDeIdade(c.data_nascimento, dia), quandoFaz15(c.data_nascimento), treinos, treinosGrids, competencias, grids ?? [], dia)]))
+  if (!treinos || !treinosGrids || !epocas || competencias.length === 0) return null
+  const inicioEpoca = epocaAtual(epocas, hoje).inicio
+  return new Map(caes.map((c) => [c.id, calcular(c.id, nivelDoCao(c), mesesDeIdade(c.data_nascimento, dia), quandoFaz15(c.data_nascimento), treinos, treinosGrids, competencias, grids ?? [], dia, inicioEpoca)]))
 }
 
-function calcular(caoId: string, grau: number, meses: number | null, data15: string | null, treinos: Linha[], treinosGrids: LinhaGrid[], competencias: Competencia[], grids: ExercicioGrid[], hoje: string): GrupoAtraso[] {
+function calcular(caoId: string, grau: number, meses: number | null, data15: string | null, treinos: Linha[], treinosGrids: LinhaGrid[], competencias: Competencia[], grids: ExercicioGrid[], hoje: string, inicioEpoca: string): GrupoAtraso[] {
   const ultimo = new Map<string, string>()
   for (const t of treinos) if (t.cao_id === caoId) for (const tc of t.treino_competencias ?? []) if (!ultimo.has(tc.competencia_id)) ultimo.set(tc.competencia_id, t.data)
+  // Média abaixo de 3 nas últimas classificações desta época, a treinada há mais tempo primeiro
+  const fracas = mediasRecentes(treinos.filter((t) => t.cao_id === caoId && t.estado === 'realizado' && t.data >= inicioEpoca))
+    .filter((x) => x.n > 1 && x.media < MEDIA_FRACA).map((x) => ({ ...x, data: ultimo.get(x.id) ?? '' }))
+    .sort((a, b) => a.data.localeCompare(b.data) || a.media - b.media)
   const ultimaDe = (ids: Iterable<string>) => [...ids].map((id) => ultimo.get(id)).filter((d): d is string => !!d).sort().pop()
   const dias = (d: string | undefined) => (d ? diasEntre(d, hoje) : null)
   const antiguidade = (d: number | null) => (d === null ? 9999 : d)
@@ -237,7 +257,12 @@ function calcular(caoId: string, grau: number, meses: number | null, data15: str
       const nome = caminhoDentro(competencias, id, g.grupo.id)
       return { id, nome, dias: dias(ultimo.get(id)), pos: Math.min(posPref(nome), ...nome.split(' › ').map(posPref)) }
     }).sort((a, b) => antiguidade(b.dias) - antiguidade(a.dias) || a.pos - b.pos)
-    const sugestoes = [...sugEtapas, ...ordenadas.map((x) => x.nome)].map(encurtar).slice(0, 3)
+    // A técnica mais fraca do grupo vem primeiro (nas etapas do slalom, só conta a etapa atual)
+    const fracos: TecnicaFraca[] = fracas
+      .filter((x) => g.ids.has(x.id) && ativas.some((c) => c.id === x.id) && !cedoDemais(x.id) && (!etapas.has(x.id) || (grau <= 1 && alvosEtapas[0]?.id === x.id)))
+      .map((x) => ({ id: x.id, media: x.media, texto: x.id === g.grupo.id ? g.grupo.nome : encurtar(etapas.has(x.id) ? alvosEtapas[0].texto : caminhoDentro(competencias, x.id, g.grupo.id)) }))
+    const fraco = fracos.find((x) => x.id !== g.grupo.id && !etapas.has(x.id))
+    const sugestoes = [...new Set([...(fraco ? [fraco.texto] : []), ...sugEtapas, ...ordenadas.map((x) => x.nome)].map(encurtar))].slice(0, 3)
     const ideias = IDEIAS[normal(g.grupo.nome)] ?? []
     if (sugestoes.length === 0) sugestoes.push(...ideias)
     const alvos: { id: string; texto: string; ideia?: string }[] = [...alvosEtapas, ...ordenadas.map((x) => ({ id: x.id, texto: encurtar(x.nome) }))]
@@ -246,7 +271,7 @@ function calcular(caoId: string, grau: number, meses: number | null, data15: str
       // Ainda é cedo: nem aviso nem sugestões
       return { ...grupo(g.grupo.nome, dias(ultimaDe(g.ids)), [], etapa), atrasado: false, bloqueado: `só ${aPartir}`, grupoId: g.grupo.id }
     }
-    return { ...grupo(g.grupo.nome, dias(ultimaDe(g.ids)), sugestoes, etapa), grupoId: g.grupo.id, alvos }
+    return { ...grupo(g.grupo.nome, dias(ultimaDe(g.ids)), sugestoes, etapa), grupoId: g.grupo.id, alvos, fracos }
   })
 
   // Grids (registados à parte): sugerir o exercício feito há mais tempo (ou o próximo ainda não feito)
@@ -261,7 +286,7 @@ function calcular(caoId: string, grau: number, meses: number | null, data15: str
   // O mais atrasado em relação ao seu prazo primeiro (nunca treinado = mais atrasado de todos)
   // Os "ainda sem registo" que não estão em atraso vão para o fim, sem alarme.
   const peso = (x: GrupoAtraso) => x.bloqueado ? -2 : (x.dias === null ? (x.atrasado ? diasNaApp / x.prazo : -1) : x.dias / x.prazo)
-  return lista.sort((a, b) => peso(b) - peso(a))
+  return lista.map((g) => ({ ...g, urgencia: peso(g) })).sort((a, b) => b.urgencia - a.urgencia)
 }
 
 /** Caminho de uma escolha dentro do seu grupo: "Trabalho de saída › Túnel" (sem "Técnica › Passarela"). */

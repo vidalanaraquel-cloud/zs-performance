@@ -31,9 +31,9 @@ export function SugestaoAgility({ caes, competencias, dia, aoUsar, titulo = true
   const grupos = juntarGruposAgility(caes.map((c) => ({ cao: c.nome, grupos: atrasos.get(c.id) ?? [] })))
   const quantos = EXERCICIOS_SESSAO
   const focosDosCaes = caes.flatMap((c) => { const f = focos.get(c.id); return f ? [{ ...f, cao: varios ? c.nome : undefined }] : [] })
-  let lista = montarSessaoAgility(grupos, focosDosCaes, competencias, quantos, excluir, varios)
+  let lista = montarSessaoAgility(grupos, focosDosCaes, competencias, quantos, excluir)
   // Já não há mais ideias: recomeça do princípio
-  if (lista.length < quantos && excluir.length) lista = montarSessaoAgility(grupos, focosDosCaes, competencias, quantos, [], varios)
+  if (lista.length < quantos && excluir.length) lista = montarSessaoAgility(grupos, focosDosCaes, competencias, quantos, [])
   if (lista.length === 0) return null
   const alturas = caes.flatMap((c) => { const a = alturaSaltoJovem(c.data_nascimento, dia); return a ? [`${c.nome}: ${a} cm`] : [] })
   const gridsAtraso = grupos.find((g) => g.nome === 'Grids' && g.atrasado)
