@@ -8,6 +8,8 @@ import { diasEntre } from './evolucao'
 
 /** Dias sem Agility recomendados em cada 30 dias (cerca de 2 por semana). */
 export const DESCANSO_POR_30_DIAS = 8
+/** Com menos dias do que isto (início do mês) ainda não se compara com o recomendado. */
+export const DIAS_MINIMOS_RECOMENDADO = 7
 /** Ao fim de quantos dias seguidos de treino aparece o aviso "precisa de descansar". */
 export const DIAS_SEGUIDOS_AVISO = 3
 
@@ -63,17 +65,21 @@ export function diasSeguidos(dias: Set<string>, hoje: string): { n: number; incl
 /**
  * Resumo do descanso de um cão num período (só conta até hoje, e só a partir do
  * primeiro registo do cão na app, para não contar como descanso os dias antes de usar a app).
+ * Hoje só conta quando acabar, ou logo que tenha Agility/prova ou um descanso apontado (Ana, 1/1/2027).
+ * `descansosApontados`: dias com "Descanso" registado.
  * `preparacao`: dias com Fitness ou Grids feitos. Contam como dias sem Agility, mas não como descanso.
  */
-export function resumoDescanso(esforco: DiaEsforco[], preparacao: DiaEsforco[], caoId: string, de: string, fim: string, hoje: string, primeiroRegisto?: string) {
+export function resumoDescanso(esforco: DiaEsforco[], preparacao: DiaEsforco[], descansosApontados: DiaEsforco[], caoId: string, de: string, fim: string, hoje: string, primeiroRegisto?: string) {
   if (!primeiroRegisto) return null
   const inicio = primeiroRegisto > de ? primeiroRegisto : de
-  const ate = fim < hoje ? fim : hoje
+  let ate = fim < hoje ? fim : hoje
   if (ate < inicio) return null
-  const total = diasEntre(inicio, ate) + 1
+  const hojeFechado = [...esforco, ...descansosApontados].some((x) => x.cao_id === caoId && x.data === hoje)
+  if (ate === hoje && !hojeFechado) ate = somarDias(hoje, -1)
+  const total = diasEntre(inicio, ate) + 1 // 0 no primeiro dia do período, enquanto hoje não conta
   const diasCom = (l: DiaEsforco[]) => new Set(l.filter((x) => x.cao_id === caoId && x.data >= inicio && x.data <= ate).map((x) => x.data)).size
   const semAgility = total - diasCom(esforco)
   const descanso = total - diasCom([...esforco, ...preparacao])
-  const recomendado = descansoRecomendado(total)
+  const recomendado = total < DIAS_MINIMOS_RECOMENDADO ? 0 : descansoRecomendado(total)
   return { total, descanso, semAgility, recomendado, poucos: semAgility < recomendado }
 }
