@@ -11,7 +11,8 @@ export default function BarfCompra() {
   const { id } = useParams()
   const nova = !id || id === 'nova'
   const navegar = useNavigate()
-  const hoje = hojeISO()
+  // O dia em que se abriu a página: passar da meia-noite com ela aberta não apaga o que está escrito
+  const [hoje] = useState(hojeISO)
   const [lojas, setLojas] = useState<string[] | null>(null)
   const [loja, setLoja] = useState('')
   const [escrever, setEscrever] = useState(false)

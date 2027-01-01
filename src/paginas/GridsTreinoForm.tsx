@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { juntarPassos, passosDoTreino, type TreinoGrid } from '../lib/gridsTreinos'
-import { dataCurta, hojeISO, somarDias } from '../lib/datas'
+import { dataCurta, formatarData, hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
 import { IcLixo, IcVoltar } from '../componentes/Icones'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
@@ -25,7 +25,8 @@ export default function GridsTreinoForm() {
   const navegar = useNavigate()
   const caes = useCaes(true)
   const exercicios = useGrids()
-  const hoje = hojeISO()
+  // O dia em que se abriu a página: passar da meia-noite com ela aberta não apaga o que está escrito
+  const [hoje] = useState(hojeISO)
   const [original, setOriginal] = useState<TreinoGrid | null>(null)
   const [caoIds, setCaoIds] = useState<string[]>([])
   const [data, setData] = useState(params.get('data') ?? hoje)
@@ -152,7 +153,7 @@ export default function GridsTreinoForm() {
   }
 
   async function apagar() {
-    if (!id || !window.confirm('Apagar este treino de Grids?')) return
+    if (!id || !window.confirm(`Apagar o treino de Grids do ${caes?.find((c) => c.id === original?.cao_id)?.nome ?? 'cão'} de ${formatarData(original?.data)}? Esta ação não pode ser desfeita.`)) return
     const { error } = await supabase.from('treinos_grids').delete().eq('id', id)
     if (error) return setErro(traduzirErro(error))
     navegar('/agility/grids', { replace: true })

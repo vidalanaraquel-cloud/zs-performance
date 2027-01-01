@@ -203,6 +203,7 @@ export type Competicao = {
   /** A Ana já respondeu ao aviso "descanso depois da prova". */
   descanso_decidido?: boolean
   criado_em: string
+  atualizado_em?: string
   competicao_mangas?: Manga[]
 }
 

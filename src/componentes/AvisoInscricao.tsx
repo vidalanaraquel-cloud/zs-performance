@@ -17,12 +17,16 @@ const chaveEscondido = (k: string) => `zs-aviso-inscricao-escondido:${k}`
 
 type Grupo = { chave: string; cao: Cao; dias: Competicao[] }
 
+/** O dia (em Lisboa) de uma hora gravada na base de dados. */
+const dataLisboa = (hora: string | null | undefined) => (hora ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date(hora)) : '')
+
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /**
  * Aviso "inscreva-se": provas Planeadas (ainda não Inscritas) a 10 dias ou menos.
  * "Já me inscrevi" marca todos os dias da prova como Inscrita; o X só esconde o aviso ("ainda estou a pensar").
  * Se a prova continuar Planeada quando faltam menos de 3 dias, passa sozinha a "Não fui".
+ * Só se houve tempo de avisar: uma prova criada (ou mudada) já dentro desses 3 dias fica no aviso até ao próprio dia.
  */
 export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () => void }) {
   const hoje = hojeISO()
@@ -47,15 +51,16 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
         }
         // Conta o primeiro dia da prova
         const todos = [...porGrupo.values()]
-        const tarde = todos.filter((g) => diasEntre(hoje, g.dias[0].data) < DIAS_LIMITE_INSCRICAO)
+        const faltam = (g: Grupo) => diasEntre(hoje, g.dias[0].data)
+        const emCimaDaHora = (g: Grupo) => g.dias.some((d) => dataLisboa(d.atualizado_em ?? d.criado_em) > somarDias(g.dias[0].data, -DIAS_LIMITE_INSCRICAO))
+        const tarde = todos.filter((g) => faltam(g) < 0 || (faltam(g) < DIAS_LIMITE_INSCRICAO && !emCimaDaHora(g)))
         if (tarde.length) {
           // Já passou o prazo e não se inscreveu: fica "Não fui"
           supabase.from('competicoes').update({ estado: 'nao_foi' }).in('id', tarde.flatMap((g) => g.dias.map((d) => d.id)))
             .then(({ error: e }) => { if (!e) aoMarcar?.() })
         }
         setGrupos(todos.filter((g) => {
-          const f = diasEntre(hoje, g.dias[0].data)
-          return f >= DIAS_LIMITE_INSCRICAO && f <= DIAS_AVISO_INSCRICAO && !localStorage.getItem(chaveEscondido(g.chave))
+          return !tarde.includes(g) && faltam(g) <= DIAS_AVISO_INSCRICAO && !localStorage.getItem(chaveEscondido(g.chave))
         }))
       })
     return () => { ativo = false }
@@ -90,7 +95,7 @@ export function AvisoInscricao({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: () 
               <Link to={`/provas/prova/${g.dias[0].evento_id ?? g.dias[0].id}`} className="aviso-inscricao-texto">
                 <strong><span style={{ color: g.cao.cor_calendario }}>{g.cao.nome}</span> · {tituloProva(g.dias[0])}</strong>
                 <span className="detalhe">
-                  {primeiro === ultimo ? diaMes(primeiro) : `${diaMes(primeiro)} a ${diaMes(ultimo)}`} · {`faltam ${faltam} dias`}
+                  {primeiro === ultimo ? diaMes(primeiro) : `${diaMes(primeiro)} a ${diaMes(ultimo)}`} · {faltam === 0 ? 'é hoje' : faltam === 1 ? 'é amanhã' : `faltam ${faltam} dias`}
                 </span>
               </Link>
               <button type="button" className="botao botao-agility" disabled={aGuardar === g.chave} onClick={() => inscrita(g)}>✓ Já me inscrevi</button>

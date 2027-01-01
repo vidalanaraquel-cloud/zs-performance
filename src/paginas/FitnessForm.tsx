@@ -5,7 +5,7 @@ import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, PREFIXO_REPS, chaveReps, escolhasFixas, limparEscolhas, opcoesComReps, opcoesVisiveis, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
-import { hojeISO } from '../lib/datas'
+import { formatarData, hojeISO } from '../lib/datas'
 import { DiasRapidos } from '../componentes/DiasRapidos'
 import { alturaSaltoJovem } from '../lib/agilityAtraso'
 import { CATEGORIAS_FITNESS, NOMES_CATEGORIA_FITNESS, type CategoriaFitness, type ExercicioFitness, type EstadoTreino, type LinhaSessao, type Superficies, type ModeloFitness, type SessaoFitness } from '../lib/tipos'
@@ -91,7 +91,8 @@ export default function FitnessForm() {
   const caes = useCaes()
   const { programas, modelos } = useProgramas()
   const exercicios = useExercicios()
-  const hoje = hojeISO()
+  // O dia em que se abriu a página: passar da meia-noite com ela aberta não apaga o que está escrito nem muda Planear para Registar
+  const [hoje] = useState(hojeISO)
 
   const [s, setS] = useState<Rascunho | null>(sid ? null : {
     cao_id: params.get('cao') ?? '',
@@ -216,6 +217,7 @@ export default function FitnessForm() {
   const mudarData = (data: string) => setS({ ...s, data })
   function escolherModo(m: 'programa' | 'livre') {
     if (!s || m === modo) return
+    if (linhas.length > 0 && !window.confirm('Mudar aqui tira os exercícios que já escolheu. Continuar?')) return
     setModo(m)
     setS({ ...s, modelo_id: null })
     setLinhas([])
@@ -264,17 +266,19 @@ export default function FitnessForm() {
     guardar()
   }
 
-  /** Exercícios: substitui os antigos pelos novos. */
+  /** Exercícios: substitui os antigos pelos novos. Grava primeiro e só depois tira os antigos: se a rede falhar a meio, nada se perde. */
   async function gravarLinhas(sessaoId: string, novas: Omit<LinhaSessao, 'id'>[], feito: boolean) {
-    const { error: e1 } = await supabase.from('sessao_fitness_linhas').delete().eq('sessao_id', sessaoId)
+    const { data: antigas, error: e1 } = await supabase.from('sessao_fitness_linhas').select('id').eq('sessao_id', sessaoId)
     if (e1) throw e1
-    if (!novas.length) return
-    const { error: e2 } = await supabase.from('sessao_fitness_linhas').insert(novas.map((l, i) => ({
+    const { error: e2 } = !novas.length ? { error: null } : await supabase.from('sessao_fitness_linhas').insert(novas.map((l, i) => ({
       sessao_id: sessaoId, exercicio_id: l.exercicio_id, nome: l.nome, aquecimento: l.aquecimento, ordem: i + 1,
       plataforma_ids: l.plataforma_ids, superficies: feito ? l.superficies : semReps(l.superficies),
       repeticoes: feito && l.repeticoes != null && String(l.repeticoes) !== '' ? Math.round(Number(l.repeticoes)) : null,
     })))
     if (e2) throw e2
+    if (!antigas?.length) return
+    const { error: e3 } = await supabase.from('sessao_fitness_linhas').delete().in('id', antigas.map((l) => l.id as string))
+    if (e3) throw e3
   }
 
   async function guardar(resposta?: RespostaCaes) {
@@ -327,9 +331,13 @@ export default function FitnessForm() {
       } else {
         // Registo feito num dia que já tinha Fitness planeado para este cão: o planeado passa a feito (não fica em duplicado)
         if (feito && s.data <= hoje) {
-          const { data: plano } = await supabase.from('sessoes_fitness').select('id').eq('cao_id', caoDoRegisto).eq('data', s.data)
-            .eq('estado', 'planeado').eq('categoria', cat).limit(1)
-          id = plano?.[0]?.id as string | undefined
+          const { data: planos, error: eP } = await supabase.from('sessoes_fitness').select('id, sessao_fitness_linhas(exercicio_id, nome)').eq('cao_id', caoDoRegisto).eq('data', s.data)
+            .eq('estado', 'planeado').eq('categoria', cat)
+          if (eP) throw eP
+          // …mas só se for o mesmo treino (algum exercício em comum, ou plano sem exercícios); senão o plano fica por responder
+          const feitos = linhas.map((l) => l.exercicio_id ?? l.nome)
+          id = ((planos ?? []) as { id: string; sessao_fitness_linhas: { exercicio_id: string | null; nome: string }[] | null }[])
+            .find((p) => !ehTreino || !p.sessao_fitness_linhas?.length || p.sessao_fitness_linhas.some((l) => feitos.includes(l.exercicio_id ?? l.nome)))?.id
         }
         if (id) {
           const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
@@ -352,7 +360,7 @@ export default function FitnessForm() {
   }
 
   async function apagar() {
-    if (!s?.id || !window.confirm('Apagar esta sessão de fitness? Esta ação não pode ser desfeita.')) return
+    if (!s?.id || !window.confirm(`Apagar o Fitness do ${cao?.nome ?? 'cão'} de ${formatarData(s.data)}? Esta ação não pode ser desfeita.`)) return
     const { error } = await supabase.from('sessoes_fitness').delete().eq('id', s.id)
     if (error) return setErro(traduzirErro(error))
     navegar(voltarPara)

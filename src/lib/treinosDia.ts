@@ -35,3 +35,12 @@ export function juntarTreinosDia(lista: Treino[]): Treino[][] {
   for (const g of grupos) g.sort((a, b) => a.criado_em.localeCompare(b.criado_em))
   return grupos
 }
+
+/**
+ * O que se registou é o treino que estava planeado? Sim se o plano não dizia exercícios, ou se há pelo menos um em comum
+ * (também conta "Slalom" com "Slalom › 4 varas"). Se não há nada em comum, são dois treinos diferentes.
+ */
+export function mesmoTreino(competencias: Competencia[], plano: string[], feito: string[]): boolean {
+  if (plano.length === 0) return true
+  return pontas(competencias, plano).some((id) => feito.includes(id)) || pontas(competencias, feito).some((id) => plano.includes(id))
+}

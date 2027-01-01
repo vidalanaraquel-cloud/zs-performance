@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { pacote } from '../lib/pacote'
+import { esquecerPacote, pacote } from '../lib/pacote'
 import type { Cao } from '../lib/tipos'
 import { hojeISO } from '../lib/datas'
 import { DIAS_ADIAR, adiados, adiar, chaveSaude, itensSaude, textoPrazo, tituloSaude, type RegistoSaude } from '../lib/saude'
@@ -14,6 +14,7 @@ export function AvisoSaude({ caes }: { caes: Cao[] }) {
   const hoje = hojeISO()
   const [registos, setRegistos] = useState<RegistoSaude[] | null>(null)
   const [versao, setVersao] = useState(0)
+  const [aGuardar, setAGuardar] = useState(false)
   const chave = caes.map((c) => c.id).join(',')
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export function AvisoSaude({ caes }: { caes: Cao[] }) {
                 <strong><span style={{ color: cao?.cor_calendario }}>{cao?.nome}</span> · {tituloSaude(i.ultimo)}</strong>
                 <span className={i.estado === 'atraso' ? 'saude-vermelho' : ''}>{textoPrazo(i)}</span>
               </Link>
-              {(!i.marcado || (i.dias ?? 0) <= 0) && <button type="button" className="botao botao-agility" onClick={async () => { if (await feitoHoje(i.ultimo, i.marcado)) setVersao((v) => v + 1) }}>✓ Feito hoje</button>}
+              {(!i.marcado || (i.dias ?? 0) <= 0) && <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={async () => { setAGuardar(true); if (await feitoHoje(i.ultimo, i.marcado)) { esquecerPacote(); setVersao((v) => v + 1) } setAGuardar(false) }}>✓ Feito hoje</button>}
               <button type="button" className="aviso-inscricao-x" aria-label={`Lembrar daqui a ${DIAS_ADIAR} dias`} title={`Lembrar daqui a ${DIAS_ADIAR} dias`}
                 onClick={() => { adiar(i.ultimo, hoje); setVersao((v) => v + 1) }}>✕</button>
             </div>
