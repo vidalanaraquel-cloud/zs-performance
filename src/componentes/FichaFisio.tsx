@@ -84,8 +84,8 @@ export function FichaFisio({ nome, nomeCao, anterior, marcada, aoGuardar, aoFech
   const [seguro, setSeguro] = useState(false)
   const pesoNum = Number(peso.replace(',', '.'))
   const pesoOk = peso.trim() !== '' && pesoNum > 0 && pesoNum < 150
-  // Próxima sessão: a que já estava marcada; na clínica sugere daqui a 1 semana
-  const [proxima, setProxima] = useState<string | null>(marcada ?? (clinica ? somarDias(hoje, 7) : null))
+  // Próxima sessão: só a que já estava marcada; nunca marca nada sem a Ana escolher
+  const [proxima, setProxima] = useState<string | null>(marcada)
   const [aGuardar, setAGuardar] = useState(false)
   const cor = nome === 'Laser em casa' ? '#ef4444' : '#14b8a6'
   const tocar = (z: string) => setZonas((l) => (l.includes(z) ? l.filter((x) => x !== z) : [...l, z]))
