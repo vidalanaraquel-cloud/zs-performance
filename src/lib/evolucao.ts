@@ -98,3 +98,19 @@ export function gruposAgility(lista: Competencia[]): GrupoAgility[] {
     return f.length ? f.map(fazer) : [fazer(topo)]
   })
 }
+
+/** Abaixo desta média de estrelas, uma técnica "precisa de mais trabalho" (critérios da Ana, 31/12: 3 = aceitável). */
+export const MEDIA_FRACA = 3
+/** Nas sugestões contam só as últimas classificações: uma técnica que melhorou deixa de ser sugerida. */
+const ULTIMAS_NOTAS = 3
+
+/** Média das últimas 3 classificações de cada técnica. treinos: do mais recente para o mais antigo. */
+export function mediasRecentes(treinos: { treino_competencias?: { competencia_id: string; estrelas: number | null }[] | null }[]): { id: string; media: number; n: number }[] {
+  const notas = new Map<string, number[]>()
+  for (const t of treinos) for (const tc of t.treino_competencias ?? []) {
+    if (!tc.estrelas) continue
+    const l = notas.get(tc.competencia_id) ?? []
+    if (l.length < ULTIMAS_NOTAS) notas.set(tc.competencia_id, [...l, tc.estrelas])
+  }
+  return [...notas].map(([id, l]) => ({ id, media: l.reduce((s, n) => s + n, 0) / l.length, n: l.length }))
+}
