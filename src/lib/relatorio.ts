@@ -292,12 +292,13 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
   function desenharResumo() {
     titulo('resumo', 'Evolução')
     const preparacao = [...d.sessoes.filter((x) => x.categoria !== 'descanso'), ...d.grids].filter((x) => x.estado === 'realizado')
+    const descansosApontados = d.treinos.filter((x) => x.estado === 'realizado' && x.categoria === 'descanso')
     const col = d.caes.map((c) => {
       const t = d.treinos.filter((x) => x.cao_id === c.id && x.estado === 'realizado')
       const feitos = t.filter((x) => x.categoria === 'treino')
       const trilhos = t.filter((x) => x.categoria === 'trilho')
       const km = trilhos.reduce((s, x) => s + Number(x.km ?? 0), 0)
-      const desc = resumoDescanso(d.esforco, preparacao, c.id, d.periodo.inicio, d.periodo.fim, d.hoje, d.primeiro[c.id])
+      const desc = resumoDescanso(d.esforco, preparacao, descansosApontados, c.id, d.periodo.inicio, d.periodo.fim, d.hoje, d.primeiro[c.id])
       const ps = d.provas.filter((p) => p.cao_id === c.id && p.estado === 'realizada')
       const contas = contarProvas(ps)
       const pts = contarPontos(ps, d.regras)
@@ -308,7 +309,7 @@ export function desenharPDF(d: DadosRelatorio): jsPDF {
           feitos.length, d.grids.filter((x) => x.cao_id === c.id && x.estado === 'realizado').length,
           d.sessoes.filter((x) => x.cao_id === c.id && x.estado === 'realizado' && x.categoria !== 'descanso').length,
           desc ? `${desc.descanso} de ${desc.total}` : '-',
-          desc ? `${desc.semAgility} de ${desc.total} (rec. ${desc.recomendado})` : '-',
+          desc ? `${desc.semAgility} de ${desc.total}${desc.recomendado ? ` (rec. ${desc.recomendado})` : ''}` : '-',
           `${trilhos.length}${km ? ` · ${virgula(km)} km` : ''}`,
           ps.length, contas.mangas, contas.zerados, contas.excelentes, contas.eliminados, pontosTxt,
         ],

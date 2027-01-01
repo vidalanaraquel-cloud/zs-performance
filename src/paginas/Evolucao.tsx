@@ -74,6 +74,7 @@ export default function Evolucao() {
   ].map((x) => ({ cao_id: x.cao_id, data: x.data }))
   // Fitness e Grids feitos: não são esforço, mas também não são dia de descanso
   const preparacao: DiaEsforco[] = [...sessoes.filter((x) => x.estado === 'realizado' && x.categoria !== 'descanso'), ...grids.filter((g) => g.estado === 'realizado')]
+  const descansosApontados: DiaEsforco[] = treinos.filter((t) => t.estado === 'realizado' && t.categoria === 'descanso')
   const primeiroRegisto = (caoId: string) => [...treinos, ...sessoes, ...grids].filter((x) => x.cao_id === caoId).map((x) => x.data).sort()[0]
   const noIntervalo = <T extends { data: string }>(l: T[]) => l.filter((x) => x.data >= intervalo.inicio && x.data <= intervalo.fim)
 
@@ -90,7 +91,7 @@ export default function Evolucao() {
     const feitos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'treino')
     const trilhos = tP.filter((t) => t.estado === 'realizado' && t.categoria === 'trilho')
     const km = trilhos.reduce((s, t) => s + Number(t.km ?? 0), 0)
-    const desc = resumoDescanso(esforco, preparacao, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
+    const desc = resumoDescanso(esforco, preparacao, descansosApontados, cao.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(cao.id))
     return {
       agility: feitos.length,
       grids: noIntervalo(grids.filter((g) => g.cao_id === cao.id)).filter((g) => g.estado === 'realizado').length,
@@ -101,7 +102,7 @@ export default function Evolucao() {
     }
   }
   const resumos = caes.map((c) => ({ c, r: resumoDe(c) }))
-  const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, preparacao, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
+  const descansos = caes.map((c) => ({ c, d: resumoDescanso(esforco, preparacao, descansosApontados, c.id, intervalo.inicio, intervalo.fim, hoje, primeiroRegisto(c.id)) }))
   const refDescanso = descansos.find((x) => x.d)?.d
   // Aulas com treinador: da Ana, não de cada cão (um valor pelos dois), por isso não mudam com o filtro
   const aulas = juntarAulas(noIntervalo(treinos))
@@ -179,7 +180,7 @@ export default function Evolucao() {
             </tbody>
           </table>
         )}
-        {verMais && refDescanso && <p className="detalhe resumo-recomendado">😴 Recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')} sem Agility</strong> em {refDescanso.total}.</p>}
+        {verMais && refDescanso && refDescanso.recomendado > 0 && <p className="detalhe resumo-recomendado">😴 Recomendado: <strong>{refDescanso.recomendado} {plural(refDescanso.recomendado, 'dia', 'dias')} sem Agility</strong> em {refDescanso.total}.</p>}
         {linhasMais.length > 0 && (
           <button type="button" className="resumo-mais" aria-expanded={verMais} aria-label={verMais ? 'Ver menos' : 'Ver mais'} onClick={() => setVerMais(!verMais)}>{verMais ? 'Ver menos' : '…'}</button>
         )}
