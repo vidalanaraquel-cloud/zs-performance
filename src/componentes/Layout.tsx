@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { IcAgility, IcCalendario, IcEquipa, IcEvolucao, IcFitness, IcPerfil, IcTrofeu } from './Icones'
@@ -54,8 +54,24 @@ function MenuPerfil() {
   )
 }
 
+/**
+ * Cada ecrã abre no topo. Sem isto ficava à altura em que estava o anterior: ao planear a partir da Semana,
+ * os cães ficavam acima, fora da vista (Ana, 1/1/2027). Ao voltar atrás e ao mudar filtros não se mexe.
+ */
+function useAbrirNoTopo() {
+  const { pathname } = useLocation()
+  const tipo = useNavigationType()
+  const anterior = useRef(pathname)
+  useLayoutEffect(() => {
+    if (anterior.current === pathname) return
+    anterior.current = pathname
+    if (tipo !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, tipo])
+}
+
 export default function Layout() {
   const { pathname } = useLocation()
+  useAbrirNoTopo()
   return (
     <div className="app">
       <aside className="barra-lateral">
