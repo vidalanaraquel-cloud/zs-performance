@@ -27,6 +27,9 @@ export async function marcarProxima(r: Pick<RegistoSaude, 'cao_id' | 'tipo' | 'n
   return !error
 }
 
+/** O que abre ao tocar: a vez MARCADA, se houver (é a que se vê); senão a última feita. Assim "Apagar" apaga o que está à vista. */
+const aAbrir = (i: ItemSaude) => i.marcado ?? i.ultimo
+
 const ETIQUETA = { emdia: 'Em dia', sem: 'Não repete' }
 
 /** Secção "Saúde" na página de cada cão: a última vez de cada coisa, a próxima e o estado. */
@@ -65,7 +68,7 @@ export function SecaoSaude({ cao, aoMudar }: { cao: Cao; aoMudar?: () => void })
           <div className="cartao saude-emdia-lista">
             <div className="saude-emdia-titulo">✓ Em dia</div>
             {emDia.map((i) => (
-              <Link key={i.ultimo.id} to={`/agility/${i.ultimo.cao_id}/saude/${i.ultimo.id}`} className="saude-emdia-linha">
+              <Link key={i.ultimo.id} to={`/agility/${i.ultimo.cao_id}/saude/${aAbrir(i).id}`} className="saude-emdia-linha">
                 <span aria-hidden>{iconeSaude(i.ultimo.tipo)}</span>
                 <span className="saude-emdia-nome">{tituloSaude(i.ultimo)}</span>
                 {i.proxima && <span className="detalhe">{formatarData(i.proxima)}</span>}
@@ -83,7 +86,7 @@ function LinhaSaude({ item, aoFazer }: { item: ItemSaude; aoFazer: () => void })
   const [aGuardar, setAGuardar] = useState(false)
   return (
     <div className={`cartao saude-item saude-${item.estado}`}>
-      <Link to={`/agility/${r.cao_id}/saude/${r.id}`} className="saude-toque">
+      <Link to={`/agility/${r.cao_id}/saude/${aAbrir(item).id}`} className="saude-toque">
         <span className="saude-icone" aria-hidden>{iconeSaude(r.tipo)}</span>
         <span className="saude-texto">
           <strong>{tituloSaude(r)}</strong>
@@ -166,7 +169,7 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
         ? <p className="fisio-feito">✓ Registado: {feito.texto}. <button type="button" className="link" onClick={desfazer}>Desfazer</button></p>
         : ultimas.length > 0 && <p className="fisio-rodape">Última: {formatarData(ultimas[0].data).slice(0, 5)} · {FISIO.find((f) => f.nome === ultimas[0].nome)?.curto ?? ultimas[0].nome}{ultimas[0].nota ? ` · ${ultimas[0].nota}` : ''} · <button type="button" className="link" onClick={() => setLista(true)}>Ver todas</button></p>}
       {!feito && (marcada?.proxima
-        ? <p className="fisio-marcar"><Link to={`/agility/${cao.id}/saude/${marcada.ultimo.id}`} className="link">📅 {tituloSaude(marcada.ultimo).replace('Fisio · ', '')} marcada <b>{diaSemana(marcada.proxima)} {formatarData(marcada.proxima)}</b></Link></p>
+        ? <p className="fisio-marcar"><Link to={`/agility/${cao.id}/saude/${aAbrir(marcada).id}`} className="link">📅 {tituloSaude(marcada.ultimo).replace('Fisio · ', '')} marcada <b>{diaSemana(marcada.proxima)} {formatarData(marcada.proxima)}</b></Link></p>
         : <p className="fisio-marcar"><button type="button" className="link" onClick={() => setMarcar(true)}>📅 Marcar sessão</button></p>)}
       {lista && <ListaFisio cao={cao} registos={registos} aoFechar={() => setLista(false)} />}
       {marcar && <MarcarFisio nomeCao={cao.nome} aoGuardar={guardarMarcada} aoFechar={() => setMarcar(false)} />}

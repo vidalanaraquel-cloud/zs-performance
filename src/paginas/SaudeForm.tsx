@@ -100,7 +100,7 @@ export default function SaudeForm() {
   }
 
   async function apagar() {
-    if (!original || !window.confirm('Apagar este registo?')) return
+    if (!original || !window.confirm(marcada ? `Apagar a marcação de ${formatarData(original.data)}?` : `Apagar o registo de ${formatarData(original.data)}?`)) return
     const { error } = await supabase.from('saude_registos').delete().eq('id', original.id)
     if (error) return setErro(traduzirErro(error))
     navegar(`/agility/${cao!.id}`, { replace: true })
