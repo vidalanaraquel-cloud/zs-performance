@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes } from '../lib/dados'
 import { SELECAO_FITNESS, nomeExercicioCurto } from '../lib/fitness'
@@ -7,10 +7,11 @@ import { formatarData, hojeISO } from '../lib/datas'
 import { descarregarCSV } from '../lib/exportar'
 import { NOMES_ESTADO_TREINO, type SessaoFitness } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
+import { Voltar } from '../componentes/Voltar'
 import { FiltroCaes } from '../componentes/FiltroCaes'
 import { DiaDiario, agruparPorDia, contagem } from '../componentes/Diario'
 import { LinhaFitness, exercicios, lerTitulo, nomeTreino } from '../componentes/LinhasDiario'
-import { IcMais, IcTransferir, IcVoltar } from '../componentes/Icones'
+import { IcMais, IcTransferir } from '../componentes/Icones'
 
 export default function FitnessDiario() {
   const [params, setParams] = useSearchParams()
@@ -88,7 +89,7 @@ export default function FitnessDiario() {
 
   return (
     <div className="pagina">
-      <Link to="/fitness" className="voltar"><IcVoltar tamanho={18} /> Fitness</Link>
+      <Voltar para="/fitness">Fitness</Voltar>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-fitness">Diário de Fitness</h1>
         <div className="acoes">

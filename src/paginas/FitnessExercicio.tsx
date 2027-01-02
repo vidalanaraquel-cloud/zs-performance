@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ExercicioFitness } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { Voltar, VoltarSemGuardar } from '../componentes/Voltar'
 import { CAMPOS_FICHA, DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
-import { IcEditar, IcVoltar } from '../componentes/Icones'
+import { IcEditar } from '../componentes/Icones'
 import { grupoDe, temaGrupo } from '../lib/fitness'
 
 const VAZIA: ExercicioFitness = { id: '', codigo: null, nome: '', descricao: null, equipamento: null, duracao: null, o_que_procurar: null, o_que_trabalha: null, ordem: 999, ativo: true }
@@ -47,7 +48,7 @@ export default function FitnessExercicio() {
 
   return (
     <div className={`pagina estreita ${temaGrupo(grupoDe(e.codigo))}`}>
-      <Link to="/fitness/exercicios" className="voltar"><IcVoltar tamanho={18} /> Fichas dos exercícios</Link>
+      <Voltar para="/fitness/exercicios">Fichas dos exercícios</Voltar>
       {!editar ? (
         <>
           <div className="cabecalho-pagina">
@@ -77,7 +78,7 @@ export default function FitnessExercicio() {
           <Erro mensagem={erro} />
           <div className="acoes barra-acoes">
             <button className="botao botao-fitness" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-            {nova ? <Link to="/fitness/exercicios" className="botao botao-secundario">Voltar sem guardar</Link>
+            {nova ? <VoltarSemGuardar para="/fitness/exercicios" />
               : <button type="button" className="botao botao-secundario" onClick={() => setEditar(false)}>Voltar sem guardar</button>}
           </div>
         </form>

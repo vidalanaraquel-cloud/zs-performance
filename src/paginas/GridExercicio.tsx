@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { esquecerPorGuardar, useNavegarGuardado, usePorGuardar } from '../lib/saida'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { catDoCao, imagemPequena, type CatGrid, type ExercicioGrid } from '../lib/grids'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { Voltar, VoltarSemGuardar } from '../componentes/Voltar'
 import { FichaGrid } from '../componentes/Grids'
-import { IcCamara, IcEditar, IcVoltar } from '../componentes/Icones'
+import { IcCamara, IcEditar } from '../componentes/Icones'
 
 const VAZIO: ExercicioGrid = { id: '', curso: '', unidade: null, nome: '', ordem: 9999, sequencia: null, desenho: null, medidas: null, imagem: null, notas: null, passos: null, ativo: true }
 
@@ -81,7 +82,7 @@ export default function GridExercicio() {
 
   return (
     <div className="pagina estreita tema-grids">
-      <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
+      <Voltar para="/agility/grids">Grids</Voltar>
       {!editar ? (
         <>
           <div className="cabecalho-pagina">
@@ -125,7 +126,7 @@ export default function GridExercicio() {
           <Erro mensagem={erro} />
           <div className="acoes barra-acoes">
             <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-            {novo ? <Link to="/agility/grids" className="botao botao-secundario" onClick={esquecerPorGuardar}>Voltar sem guardar</Link>
+            {novo ? <VoltarSemGuardar para="/agility/grids" />
               : <button type="button" className="botao botao-secundario" onClick={() => setEditar(false)}>Voltar sem guardar</button>}
           </div>
         </form>

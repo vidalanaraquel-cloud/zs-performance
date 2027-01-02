@@ -4,9 +4,10 @@ import { supabase } from '../lib/supabase'
 import type { Cao, Objetivo } from '../lib/tipos'
 import { formatarData, idade } from '../lib/datas'
 import { Carregando, Erro, FotoCao, LinkBotao, traduzirErro } from '../componentes/Comuns'
+import { Voltar } from '../componentes/Voltar'
 import { SecaoSaude } from '../componentes/Saude'
 import { ultimoPeso, type RegistoSaude } from '../lib/saude'
-import { IcEditar, IcVoltar } from '../componentes/Icones'
+import { IcEditar } from '../componentes/Icones'
 
 export default function CaoPerfil() {
   const { id } = useParams()
@@ -42,7 +43,7 @@ export default function CaoPerfil() {
 
   return (
     <div className="pagina">
-      <Link to="/" className="voltar"><IcVoltar tamanho={18} /> A Team</Link>
+      <Voltar para="/">A Team</Voltar>
       <div className="perfil-topo cartao" style={{ borderTopColor: cao.cor_calendario }}>
         <FotoCao caminho={cao.foto_caminho} nome={cao.nome} tamanho={140} />
         <div className="perfil-info">

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCaes, useCompetencias } from '../lib/dados'
 import { useRegras } from '../lib/regras'
@@ -8,7 +7,8 @@ import { anoInteiro, epocaAtual, mesAtual } from '../lib/evolucao'
 import type { Epoca } from '../lib/tipos'
 import { SECCOES, type Seccao } from '../lib/relatorioSeccoes'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
-import { IcTransferir, IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
+import { IcTransferir } from '../componentes/Icones'
 import { estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 
 type TipoPeriodo = 'epoca' | 'ano' | 'mes' | 'datas'
@@ -116,7 +116,7 @@ export default function Exportar() {
 function Cabecalho() {
   return (
     <>
-      <Link to="/" className="voltar"><IcVoltar tamanho={18} /> A Team</Link>
+      <Voltar para="/">A Team</Voltar>
       <h1 className="titulo-pagina cor-texto-evolucao">Exportar para PDF</h1>
     </>
   )

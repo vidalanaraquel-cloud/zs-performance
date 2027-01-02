@@ -6,9 +6,10 @@ import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
 import { FISIO, MINUTOS_FISIO, NA_CLINICA, QUAIS, REPETIR, REPETIR_PRE, TIPOS_SAUDE, ZONAS, chaveSaude, diaSemana, lerNotaFisio, nomeRepetir, notaFisio, podeIrAoSeguro, proximaData, restoNotaFisio, type RegistoSaude, type TipoSaude } from '../lib/saude'
 import { CaixaSeguro, CaoZonas } from '../componentes/FichaFisio'
+import { Voltar } from '../componentes/Voltar'
 import { marcarProxima } from '../componentes/Saude'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { IcLixo } from '../componentes/Icones'
 
 /** Registar (ou corrigir) uma vacina, desparasitação, fisioterapia… só com toques. */
 export default function SaudeForm() {
@@ -127,7 +128,7 @@ export default function SaudeForm() {
 
   return (
     <div className="pagina estreita">
-      <Link to={`/agility/${cao.id}`} className="voltar"><IcVoltar tamanho={18} /> {cao.nome}</Link>
+      <Voltar para={`/agility/${cao.id}`}>{cao.nome}</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">{marcada ? '📅 Marcada' : original ? 'Saúde' : 'Registar saúde'}</h1>
       <div className="formulario">
         <section className="cartao formulario">

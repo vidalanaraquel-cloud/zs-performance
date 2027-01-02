@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { SELECAO_TREINO, nomeCaminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { formatarData, hojeISO } from '../lib/datas'
 import { descarregarCSV } from '../lib/exportar'
 import { NOMES_CATEGORIA, NOMES_ESTADO_TREINO, type Treino } from '../lib/tipos'
 import { Carregando, Erro, LinkBotao, Vazio, traduzirErro } from '../componentes/Comuns'
+import { Voltar } from '../componentes/Voltar'
 import { FiltroCaes } from '../componentes/FiltroCaes'
 import { DiaDiario, contagem } from '../componentes/Diario'
 import { LinhaTreino, agruparDiasTreino } from '../componentes/LinhasDiario'
-import { IcMais, IcTransferir, IcVoltar } from '../componentes/Icones'
+import { IcMais, IcTransferir } from '../componentes/Icones'
 
 export default function Diario() {
   const [params, setParams] = useSearchParams()
@@ -91,7 +92,7 @@ export default function Diario() {
 
   return (
     <div className="pagina">
-      <Link to={cao ? `/agility/${cao.id}` : '/agility'} className="voltar"><IcVoltar tamanho={18} /> {cao ? cao.nome : 'Agility'}</Link>
+      <Voltar para={cao ? `/agility/${cao.id}` : '/agility'}>{cao ? cao.nome : 'Agility'}</Voltar>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">Diário</h1>
         <div className="acoes">

@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { esquecerPorGuardar, useNavegarGuardado, usePorGuardar } from '../lib/saida'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { Voltar, VoltarSemGuardar } from '../componentes/Voltar'
 import { EscolherUmCao } from '../componentes/FiltroCaes'
 import { Escolha, ListaJuizes, grauDoCao, limparJuizes, texto } from '../componentes/Mangas'
 import { tiposProva } from '../lib/tipos'
-import { IcVoltar } from '../componentes/Icones'
 import { AvisoDatas } from '../componentes/AvisoDatas'
 import { AvisoSeguidos } from '../componentes/CargaProvas'
 
@@ -56,7 +56,7 @@ export default function NovaProva() {
 
   return (
     <div className="pagina estreita tema-provas">
-      <Link to="/provas" className="voltar"><IcVoltar tamanho={18} /> Provas</Link>
+      <Voltar para="/provas">Provas</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">Nova prova</h1>
       <form className="formulario" onSubmit={guardar}>
         <section className="cartao formulario">
@@ -90,7 +90,7 @@ export default function NovaProva() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-          <Link to="/provas" className="botao botao-secundario" onClick={esquecerPorGuardar}>Voltar sem guardar</Link>
+          <VoltarSemGuardar para="/provas" />
         </div>
       </form>
     </div>

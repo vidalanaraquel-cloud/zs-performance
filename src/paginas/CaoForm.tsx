@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { CATEGORIAS, GRAUS, type Cao } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { IcAgility, IcCamara, IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
+import { IcAgility, IcCamara } from '../componentes/Icones'
 
 const CORES = ['#0f766e', '#0369a1', '#7c3aed', '#db2777', '#ea580c', '#ca8a04', '#16a34a', '#475569']
 
@@ -89,7 +90,7 @@ export default function CaoForm() {
 
   return (
     <div className="pagina estreita">
-      <Link to={editar ? `/agility/${id}` : '/'} className="voltar"><IcVoltar tamanho={18} /> Voltar</Link>
+      <Voltar para={editar ? `/agility/${id}` : '/'}>Voltar</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">{editar ? `Editar ${cao.nome}` : 'Novo cão'}</h1>
       <form className="cartao formulario" onSubmit={guardar}>
         <div className="escolher-foto">

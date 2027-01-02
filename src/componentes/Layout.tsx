@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useBlocker, useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { anotarEcra } from '../lib/anterior'
 import { supabase } from '../lib/supabase'
 import { esquecerPorGuardar, haPorGuardar, janelaDeCima } from '../lib/saida'
 import { Perguntar } from './Perguntar'
@@ -94,8 +95,9 @@ function GuardaSaida() {
 }
 
 export default function Layout() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   useAbrirNoTopo()
+  useLayoutEffect(() => anotarEcra(pathname + search), [pathname, search])
   return (
     <div className="app">
       <aside className="barra-lateral">

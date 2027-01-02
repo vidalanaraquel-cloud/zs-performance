@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gruposDeFichas, temaGrupo, textoNiveis, useExercicios, useNiveisExercicios } from '../lib/fitness'
 import { Carregando, LinkBotao, Vazio } from '../componentes/Comuns'
-import { IcCalendario, IcMais, IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
+import { IcCalendario, IcMais } from '../componentes/Icones'
 import { NomeExercicio } from '../componentes/Fitness'
 
 /**
@@ -22,7 +23,7 @@ export default function FitnessExercicios() {
 
   return (
     <div className="pagina estreita">
-      <Link to="/fitness" className="voltar"><IcVoltar tamanho={18} /> Fitness</Link>
+      <Voltar para="/fitness">Fitness</Voltar>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-fitness">Fichas dos exercícios</h1>
         <div className="acoes"><LinkBotao para="/fitness/exercicio/nova" cor="fitness"><IcMais tamanho={18} /> Nova ficha</LinkBotao></div>

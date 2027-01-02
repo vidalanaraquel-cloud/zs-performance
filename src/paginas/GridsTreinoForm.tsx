@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { ecraAnterior } from '../lib/anterior'
 import { supabase } from '../lib/supabase'
 import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useCaes } from '../lib/dados'
@@ -7,7 +8,8 @@ import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { juntarPassos, passosDoTreino, type TreinoGrid } from '../lib/gridsTreinos'
 import { dataCurta, formatarData, hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
+import { IcLixo } from '../componentes/Icones'
 import { Estrelas, EstrelasPorCao } from '../componentes/Treinos'
 import { FichaGrid } from '../componentes/Grids'
 import { caesIniciais, estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
@@ -79,6 +81,12 @@ export default function GridsTreinoForm() {
 
   usePorGuardar(!caes || !exercicios || (id && !original) ? null : [caoIds, data, exId, passosFeitos, estrelas, estrelasCaes, nota, paraQuem, jaFiz])
 
+  // Volta a onde estava: A Team, Calendário (no dia guardado) ou Grids
+  const destino = () => {
+    const antes = ecraAnterior()?.caminho
+    return params.get('de') === 'ateam' || antes === '/' ? '/' : antes === '/calendario' ? `/calendario?d=${data}` : '/agility/grids'
+  }
+
   if (erro && id && !original) return <div className="pagina"><Erro mensagem={erro} /></div>
   if (!caes || !exercicios || (id && !original)) return <div className="pagina"><Carregando /></div>
 
@@ -145,7 +153,7 @@ export default function GridsTreinoForm() {
         const { error } = idPlano ? await supabase.from('treinos_grids').update(doCao).eq('id', idPlano) : await supabase.from('treinos_grids').insert(doCao)
         if (error) { setAGuardar(false); return setErro(traduzirErro(error)) }
       }
-      return navegar(params.get('de') === 'ateam' ? '/' : '/agility/grids', { replace: true })
+      return navegar(destino(), { replace: true })
     }
     const { data: novos, error } = id
       ? await supabase.from('treinos_grids').update({ ...linha, cao_id: caoIds[0] }).eq('id', id).select('id, cao_id')
@@ -154,19 +162,19 @@ export default function GridsTreinoForm() {
     if (error) return setErro(traduzirErro(error))
     const ajustar = resposta?.ajustar && (novos as { id: string; cao_id: string }[] | null)?.find((n) => n.cao_id === resposta.ajustar)
     if (ajustar) return navegar(`/agility/grids/treino/${ajustar.id}?ajustar=1`, { replace: true })
-    navegar(params.get('de') === 'ateam' ? '/' : '/agility/grids', { replace: true })
+    navegar(destino(), { replace: true })
   }
 
   async function apagar() {
     if (!id || !window.confirm(`Apagar o treino de Grids do ${caes?.find((c) => c.id === original?.cao_id)?.nome ?? 'cão'} de ${formatarData(original?.data)}? Esta ação não pode ser desfeita.`)) return
     const { error } = await supabase.from('treinos_grids').delete().eq('id', id)
     if (error) return setErro(traduzirErro(error))
-    navegar('/agility/grids', { replace: true })
+    navegar(destino(), { replace: true })
   }
 
   return (
     <div className="pagina estreita tema-grids">
-      <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
+      <Voltar para="/agility/grids">Grids</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">{futuro ? 'Planear Grids' : 'Treino de Grids'}</h1>
       {params.has('ajustar') && id && <AvisoAjustar nome={cao?.nome} />}
       <div className="formulario">

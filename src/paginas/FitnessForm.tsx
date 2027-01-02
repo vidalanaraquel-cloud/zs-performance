@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { ecraAnterior } from '../lib/anterior'
 import { supabase } from '../lib/supabase'
 import { useNavegarGuardado, usePorGuardar, useVoltarFecha } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
+import { Voltar } from '../componentes/Voltar'
 import { SemExercicios } from '../componentes/Perguntar'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, PREFIXO_REPS, chaveReps, escolhasFixas, limparEscolhas, opcoesComReps, opcoesVisiveis, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
@@ -19,7 +21,7 @@ import { soMudancas, useGemeos } from '../lib/gemeos'
 import { EscolherMotivo } from '../componentes/Motivos'
 import type { MotivoTipo } from '../lib/motivos'
 import { DetalhesFicha, NomeExercicio } from '../componentes/Fitness'
-import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { IcLixo } from '../componentes/Icones'
 import { Dica } from '../componentes/Dica'
 import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { BotaoSugestao } from '../componentes/SugestaoAgility'
@@ -366,7 +368,7 @@ export default function FitnessForm() {
       await gravarLinhas(id, ehTreino ? linhas.map((l) => ({ ...l, superficies: superficiesDoCao(l.superficies, caoDoRegisto) })) : [], feito)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/fitness/sessao/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(params.get('de') === 'ateam' ? '/' : paraCaes.length > 1 && s.data === hoje ? '/' : `/calendario?d=${s.data}`)
+      navegar(params.get('de') === 'ateam' || (s.data === hoje && ecraAnterior()?.caminho === '/') ? '/' : paraCaes.length > 1 && s.data === hoje ? '/' : `/calendario?d=${s.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -377,7 +379,7 @@ export default function FitnessForm() {
     if (!s?.id || !window.confirm(`Apagar o Fitness do ${cao?.nome ?? 'cão'} de ${formatarData(s.data)}? Esta ação não pode ser desfeita.`)) return
     const { error } = await supabase.from('sessoes_fitness').delete().eq('id', s.id)
     if (error) return setErro(traduzirErro(error))
-    navegar(voltarPara)
+    navegar(ecraAnterior()?.url ?? voltarPara)
   }
 
   const titulo = s.categoria === 'descanso' ? 'Fitness: descanso' : s.categoria === 'tecnica' ? 'Fitness: técnica (5 min)'
@@ -612,7 +614,7 @@ export default function FitnessForm() {
 
   return (
     <div className="pagina estreita">
-      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? 'Calendário' : 'Fitness'}</Link>
+      <Voltar para={voltarPara}>{cao ? 'Calendário' : 'Fitness'}</Voltar>
       <h1 className="titulo-pagina cor-texto-fitness">{titulo}</h1>
 
       {params.has('ajustar') && s.id && <AvisoAjustar nome={cao?.nome} />}
