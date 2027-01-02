@@ -1389,3 +1389,14 @@ span.treinada { min-height: 32px; }
 .arca-legenda { margin-top: 14px; text-align: center; font-size: 13px; line-height: 1.35; color: var(--suave); }
 @keyframes arca-encher { from { height: 0; } }
 @media (prefers-reduced-motion: reduce) { .arca-nivel { animation: none; } .arca-gaveta { transition: none; } }
+
+/* ---------- Gráfico da velocidade (Evolução › Pontos do campeonato) ---------- */
+.pc-criterio .linha-abre { margin-top: 8px; }
+.grafico-vel { display: block; width: 100%; max-width: 480px; height: auto; margin-top: 6px; }
+.grafico-vel text { font-family: inherit; }
+.vel-valor { font-size: 12px; text-anchor: middle; fill: var(--texto); paint-order: stroke; stroke: #f1f5f9; stroke-width: 4px; stroke-linejoin: round; }
+.vel-valor.melhor { font-weight: 800; }
+.vel-eixo { font-size: 11px; fill: var(--suave); }
+.vel-eixo.meio { text-anchor: middle; }
+.vel-minimo { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 4 4; }
+.vel-grupo { stroke: #cbd5e1; stroke-width: 2; stroke-linecap: round; }

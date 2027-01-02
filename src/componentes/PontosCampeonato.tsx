@@ -4,7 +4,8 @@ import { formatarData, hojeISO } from '../lib/datas'
 import { dataPodeCompetir } from '../lib/agilityAtraso'
 import { epocaAtual } from '../lib/evolucao'
 import { useRegras } from '../lib/regras'
-import { progressoCao, type CriterioMundial, type PtEs } from '../lib/pontos'
+import { GraficoVelocidade } from './GraficoVelocidade'
+import { progressoCao, velocidadeMinima, type CriterioMundial, type PtEs } from '../lib/pontos'
 
 const virgula = (n: number) => String(n).replace('.', ',')
 
@@ -86,6 +87,7 @@ export function PontosCampeonato({ caes, provas, epoca }: { caes: Cao[]; provas:
                   <div className="pc-criterio-topo"><h4>⚡ Velocidade</h4><Estado ok={p.velocidade.cumprido} /></div>
                   <Tabela linhas={[[`Agility ≥ ${virgula(c.categoria_competicao === 'I' || c.categoria_competicao === 'L' ? r.velAgilityIL : r.velAgilitySM)} m/s`, p.velocidade.agility, p.velocidade.precisaAgility], [`Jumping ≥ ${virgula(c.categoria_competicao === 'I' || c.categoria_competicao === 'L' ? r.velJumpingIL : r.velJumpingSM)} m/s`, p.velocidade.jumping, p.velocidade.precisaJumping]]} />
                   <NotaPortugal c={p.velocidade} />
+                  <GraficoVelocidade cao={c} provas={provas} minimos={{ agility: velocidadeMinima('agility', c.categoria_competicao, r), jumping: velocidadeMinima('jumping', c.categoria_competicao, r) }} />
                 </div>
                 <div className="pc-criterio">
                   <div className="pc-criterio-topo"><h4>⭐ Excelência</h4><Estado ok={p.excelencia.cumprido} /></div>
