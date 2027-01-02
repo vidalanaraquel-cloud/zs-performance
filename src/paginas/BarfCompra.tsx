@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { chegaEm, euros, kgEmbalagens, lerNumero, quilos, soAlgarismos, type CompraBarf } from '../lib/barf'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { IcLixo, IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
+import { IcLixo } from '../componentes/Icones'
 
 /** Registar (ou corrigir) uma compra: quilos, valor e pronto. */
 export default function BarfCompra() {
@@ -76,7 +77,7 @@ export default function BarfCompra() {
   const ontem = somarDias(hoje, -1)
   return (
     <div className="pagina estreita">
-      <Link to="/barf" className="voltar"><IcVoltar tamanho={18} /> BARF</Link>
+      <Voltar para="/barf">BARF</Voltar>
       <h1 className="titulo-pagina">{nova ? 'Encomendei BARF' : 'Compra'}</h1>
       <div className="formulario">
         <section className="cartao formulario">

@@ -42,10 +42,10 @@ export function usePorGuardar(estado: unknown, mudou?: boolean) {
 /** Já foi guardado (ou a Ana escolheu sair): deixa de perguntar. */
 export const esquecerPorGuardar = () => abertos.forEach((r) => { r.sujo = false })
 
-/** Para os registos: sair depois de guardar ou apagar, sem perguntar. */
+/** Para os registos: sair depois de guardar ou apagar, sem perguntar. O registo sai do histórico: "voltar" não o abre outra vez, vazio. */
 export function useNavegarGuardado() {
   const navegar = useNavigate()
-  return useCallback((para: string, opcoes?: NavigateOptions) => { esquecerPorGuardar(); navegar(para, opcoes) }, [navegar])
+  return useCallback((para: string, opcoes?: NavigateOptions) => { esquecerPorGuardar(); navegar(para, { replace: true, ...opcoes }) }, [navegar])
 }
 
 /** Janela por cima do ecrã: o "voltar" do telemóvel fecha só a janela. */

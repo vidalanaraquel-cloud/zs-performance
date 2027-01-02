@@ -5,10 +5,11 @@ import { usePorGuardar } from '../lib/saida'
 import { formatarData, hojeISO } from '../lib/datas'
 import { CONFIG_VAZIA, chegaEm, congelador, euros, gramasDia, kgEmbalagens, precoMedio, quilos, soAlgarismos, somaCompras, textoEncomendar, type CompraBarf, type ConfigBarf } from '../lib/barf'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { Voltar } from '../componentes/Voltar'
 import { ArcaBarf } from '../componentes/ArcaBarf'
 import { LinhaAbre } from '../componentes/LinhaAbre'
 import { textoDia } from '../componentes/ResumoRegisto'
-import { IcMais, IcVoltar } from '../componentes/Icones'
+import { IcMais } from '../componentes/Icones'
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
@@ -63,7 +64,7 @@ export default function Barf() {
 
   return (
     <div className="pagina estreita">
-      <Link to="/" className="voltar"><IcVoltar tamanho={18} /> A Team</Link>
+      <Voltar para="/">A Team</Voltar>
       <h1 className="titulo-pagina">BARF</h1>
       <Erro mensagem={erro} />
 

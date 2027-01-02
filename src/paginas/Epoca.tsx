@@ -5,10 +5,10 @@ import { SELECAO_TREINO, useCaes, useCompetencias } from '../lib/dados'
 import { formatarData } from '../lib/datas'
 import type { Competicao, Epoca as TEpoca, Treino } from '../lib/tipos'
 import { Carregando, Erro, Vazio, traduzirErro } from '../componentes/Comuns'
+import { Voltar } from '../componentes/Voltar'
 import { QuadroPontos, ResumoProva, SELECAO_COMPETICAO, PaisesProvas, contarProvas } from '../componentes/Competicoes'
 import { ResumoTreinosDia } from '../componentes/Treinos'
 import { juntarTreinosDia } from '../lib/treinosDia'
-import { IcVoltar } from '../componentes/Icones'
 import { estiloCao, nomeBolinha } from '../componentes/FiltroCaes'
 
 /** Uma época: todas as provas e treinos entre o início e o fim, com os pontos de cada cão. */
@@ -69,7 +69,7 @@ export default function Epoca() {
 
   return (
     <div className="pagina tema-provas">
-      <Link to="/provas" className="voltar"><IcVoltar tamanho={18} /> Provas</Link>
+      <Voltar para="/provas">Provas</Voltar>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">{epoca.nome}</h1>
         <div className="acoes"><Link to={`/provas/epoca/${epoca.id}/editar`} className="botao botao-secundario">Mudar nome ou datas</Link></div>

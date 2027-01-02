@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { nomeExercicioCurto, useExercicios, useProgramas } from '../lib/fitness'
 import { LIMITE_ZONA } from '../lib/fitnessAtraso'
 import { Carregando, Vazio } from '../componentes/Comuns'
-import { IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
 
 export default function FitnessPrograma() {
   const { programas, modelos } = useProgramas()
@@ -10,7 +10,7 @@ export default function FitnessPrograma() {
   if (!programas || !modelos) return <div className="pagina"><Carregando /></div>
   return (
     <div className="pagina">
-      <Link to="/fitness/exercicios" className="voltar"><IcVoltar tamanho={18} /> Fichas dos exercícios</Link>
+      <Voltar para="/fitness/exercicios">Fichas dos exercícios</Voltar>
       <h1 className="titulo-pagina cor-texto-fitness">Programa</h1>
       {programas.length === 0 && <Vazio titulo="Ainda sem programa" />}
       {programas.map((p) => {

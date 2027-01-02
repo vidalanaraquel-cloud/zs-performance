@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { esquecerPorGuardar, useNavegarGuardado, usePorGuardar } from '../lib/saida'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto } from '../lib/fotos'
 import { useCaes } from '../lib/dados'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { tiposProva, nomeEstadoCompeticao, naoAconteceu, porAcontecer, type Anexo, type Competicao, type EstadoCompeticao, type Manga } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { Voltar, VoltarSemGuardar } from '../componentes/Voltar'
 import { CartaoManga, Escolha, ListaJuizes, Miniatura, grauDoCao, limparJuizes, mangaVazia, novaManga, texto, type FotoNova, type MangaRascunho } from '../componentes/Mangas'
-import { IcCamara, IcLixo, IcMais, IcVoltar } from '../componentes/Icones'
+import { IcCamara, IcLixo, IcMais } from '../componentes/Icones'
 import { AvisoDatas } from '../componentes/AvisoDatas'
 
 type Dia = { chave: string; linha: Partial<Competicao> & { data: string; estado: EstadoCompeticao }; mangas: MangaRascunho[] }
@@ -183,7 +184,7 @@ export default function ProvaEvento() {
 
   return (
     <div className="pagina estreita tema-provas">
-      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> Competições{cao ? ` de ${cao.nome}` : ''}</Link>
+      <Voltar para={voltarPara}>Competições{cao ? ` de ${cao.nome}` : ''}</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">{comum.nome || 'Prova'}</h1>
       <p className="subtitulo">{[cao?.nome, graus].filter(Boolean).join(' · ')}</p>
 
@@ -277,7 +278,7 @@ export default function ProvaEvento() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-          <Link to={voltarPara} className="botao botao-secundario" onClick={esquecerPorGuardar}>Voltar sem guardar</Link>
+          <VoltarSemGuardar para={voltarPara} />
           <button type="button" className="botao botao-perigo" onClick={apagarProva}>Apagar</button>
         </div>
       </form>

@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { usePlataformas } from '../lib/fitness'
 import type { Plataforma } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
 
 /** A lista de plataformas que aparece debaixo de cada exercício. Mudar o nome, esconder ou acrescentar. */
 export default function FitnessPlataformas() {
@@ -35,7 +34,7 @@ export default function FitnessPlataformas() {
   if (!lista) return <div className="pagina"><Carregando /></div>
   return (
     <div className="pagina estreita">
-      <Link to="/fitness/exercicios" className="voltar"><IcVoltar tamanho={18} /> Fichas dos exercícios</Link>
+      <Voltar para="/fitness/exercicios">Fichas dos exercícios</Voltar>
       <h1 className="titulo-pagina cor-texto-fitness">Plataformas</h1>
       <p className="subtitulo">Aparecem debaixo de cada exercício para escolheres as que usaste. Para mudar um nome, escreve e sai da caixa (guarda sozinho).</p>
       <Erro mensagem={erro} />

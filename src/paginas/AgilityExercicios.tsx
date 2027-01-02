@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCaes, useCompetencias } from '../lib/dados'
 import type { Cao, Competencia } from '../lib/tipos'
 import { Carregando, Vazio } from '../componentes/Comuns'
-import { IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
 
 /**
  * Lista dos exercícios de Agility, só para consultar (pedido da Ana, 17/12): igual às fichas do Fitness,
@@ -162,7 +162,7 @@ export default function AgilityExercicios() {
 
   return (
     <div className="pagina estreita">
-      <Link to="/agility" className="voltar"><IcVoltar tamanho={18} /> Agility</Link>
+      <Voltar para="/agility">Agility</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">Fichas dos exercícios</h1>
       <p className="detalhe">Toque num exercício para ver ou escrever o comando 🗣 e o critério 📝.</p>
       {erro && <p className="erro">{erro}</p>}

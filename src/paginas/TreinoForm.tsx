@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { ecraAnterior } from '../lib/anterior'
 import { supabase } from '../lib/supabase'
 import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
+import { Voltar } from '../componentes/Voltar'
 import { caminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
 import { mesmoTreino } from '../lib/treinosDia'
@@ -14,7 +16,7 @@ import { juntarAulas, lerAulas, mesmaAula, mesmoTreinador, type LinhaAula } from
 import { DIAS_FOCO_TREINADOR } from '../lib/foco'
 import { NOMES_CATEGORIA, type Anexo, type CategoriaSessao, type EstadoTreino, type Treino, type TreinoCompetencia } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
+import { IcCamara, IcLixo } from '../componentes/Icones'
 import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
@@ -489,7 +491,7 @@ export default function TreinoForm() {
         await apagarFotoSeLivre(a.caminho)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/agility/treino/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(params.get('de') === 'ateam' || rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : `/calendario?d=${t.data}`)
+      navegar(params.get('de') === 'ateam' || rapido || (t.data === hoje && ecraAnterior()?.caminho === '/') || (paraCaes.length > 1 && t.data === hoje) ? '/' : `/calendario?d=${t.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -504,7 +506,7 @@ export default function TreinoForm() {
     // O que ficou "para treinar mais" desta aula sai com ela (senão continuava nas sugestões)
     await supabase.from('focos_treino').delete().eq('prova_chave', t.id)
     for (const c of fotos) await apagarFotoSeLivre(c)
-    navegar(voltarPara)
+    navegar(ecraAnterior()?.url ?? voltarPara)
   }
 
   const fotos = anexos
@@ -539,7 +541,7 @@ export default function TreinoForm() {
 
   return (
     <div className="pagina estreita">
-      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {rapido ? 'A Team' : cao ? 'Calendário' : 'Agility'}</Link>
+      <Voltar para={voltarPara}>{rapido ? 'A Team' : cao ? 'Calendário' : 'Agility'}</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? (rapido ? 'Treino feito ✓' : 'Treino realizado') : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : t.estado === 'cancelado' ? 'Treino cancelado' : 'Planear treino'}</h1>
 
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}

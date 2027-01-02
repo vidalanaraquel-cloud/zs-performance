@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { CAMPOS_REGRAS, REGRAS_REGULAMENTO, guardarRegras, useRegras, type Regras } from '../lib/regras'
 import { Erro, traduzirErro } from '../componentes/Comuns'
-import { IcVoltar } from '../componentes/Icones'
+import { Voltar } from '../componentes/Voltar'
 import { FIM_JOKER } from '../lib/tipos'
 import { hojeISO } from '../lib/datas'
 
@@ -23,7 +23,7 @@ export default function RegrasCampeonato() {
 
   return (
     <div className="pagina estreita">
-      <Link to="/evolucao" className="voltar"><IcVoltar tamanho={18} /> Evolução</Link>
+      <Voltar para="/evolucao">Evolução</Voltar>
       <h1 className="titulo-pagina cor-texto-evolucao">Regras do campeonato</h1>
       <p className="subtitulo">Números do regulamento (Normas de Agility 2024). Se mudarem, mude-os aqui.</p>
       <form className="formulario" onSubmit={guardar}>

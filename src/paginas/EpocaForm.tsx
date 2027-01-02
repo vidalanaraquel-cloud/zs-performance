@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { esquecerPorGuardar, useNavegarGuardado, usePorGuardar } from '../lib/saida'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { hojeISO, somarDias } from '../lib/datas'
 import type { Epoca } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
-import { IcVoltar } from '../componentes/Icones'
+import { Voltar, VoltarSemGuardar } from '../componentes/Voltar'
 
 /** Sugestão para a próxima época: a seguir à última, ou a época em curso (de 1 de setembro a 31 de agosto). */
 function sugestao(epocas: Epoca[]) {
@@ -59,7 +59,7 @@ export default function EpocaForm() {
 
   return (
     <div className="pagina estreita tema-provas">
-      <Link to={id ? `/provas/epoca/${id}` : '/provas'} className="voltar"><IcVoltar tamanho={18} /> {id ? 'Época' : 'Provas'}</Link>
+      <Voltar para={id ? `/provas/epoca/${id}` : '/provas'}>{id ? 'Época' : 'Provas'}</Voltar>
       <h1 className="titulo-pagina cor-texto-agility">{id ? 'Mudar época' : 'Nova época'}</h1>
       {!f ? <Carregando /> : (
         <form className="formulario" onSubmit={guardar}>
@@ -80,7 +80,7 @@ export default function EpocaForm() {
           <Erro mensagem={erro} />
           <div className="acoes barra-acoes">
             <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-            <Link to={id ? `/provas/epoca/${id}` : '/provas'} className="botao botao-secundario" onClick={esquecerPorGuardar}>Voltar sem guardar</Link>
+            <VoltarSemGuardar para={id ? `/provas/epoca/${id}` : '/provas'} />
             {id && <button type="button" className="link perigo" onClick={apagar}>Apagar época</button>}
           </div>
         </form>

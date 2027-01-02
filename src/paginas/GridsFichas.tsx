@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { useCaes } from '../lib/dados'
 import { agruparGrids, catDoCao, useGrids, type CatGrid } from '../lib/grids'
 import { Carregando, Vazio } from '../componentes/Comuns'
+import { Voltar } from '../componentes/Voltar'
 import { FichaGrid } from '../componentes/Grids'
-import { IcVoltar } from '../componentes/Icones'
 import { EscolhaCategoria } from './GridExercicio'
 
 const CHAVE_CAT = 'zs-grids-cat'
@@ -32,7 +32,7 @@ export default function GridsFichas() {
 
   return (
     <div className="pagina estreita tema-grids">
-      <Link to="/agility/grids" className="voltar"><IcVoltar tamanho={18} /> Grids</Link>
+      <Voltar para="/agility/grids">Grids</Voltar>
       <div className="cabecalho-pagina">
         <h1 className="titulo-pagina cor-texto-agility">Fichas dos exercícios</h1>
       </div>
