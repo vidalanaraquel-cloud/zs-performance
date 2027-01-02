@@ -23,7 +23,7 @@ export default function SaudeForm() {
   const [todos, setTodos] = useState<RegistoSaude[] | null>(null)
   const [original, setOriginal] = useState<RegistoSaude | null>(null)
   const [tipo, setTipo] = useState<TipoSaude>(fisio ? 'fisioterapia' : 'vacina')
-  const [nome, setNome] = useState(QUAIS[fisio ? 'fisioterapia' : 'vacina'][0])
+  const [nome, setNome] = useState(fisio ? QUAIS.fisioterapia[0] : '')
   const [escrever, setEscrever] = useState(false)
   const [data, setData] = useState(hoje)
   const [outroDia, setOutroDia] = useState(fisio)
@@ -48,8 +48,8 @@ export default function SaudeForm() {
       const lista = (d as RegistoSaude[]) ?? []
       setTodos(lista)
       const r = rid ? lista.find((x) => x.id === rid) : null
-      if (!rid) {
-        const t = fisio ? 'fisioterapia' : 'vacina'
+      if (fisio) {
+        const t = 'fisioterapia'
         const m = lista.filter((x) => x.planeado && x.tipo === t && x.nome === QUAIS[t][0] && x.data > hoje).sort((a, b) => a.data.localeCompare(b.data))[0]
         if (m) { setEscolher(true); setDataProxima(m.data) }
       }
@@ -93,15 +93,21 @@ export default function SaudeForm() {
     setEscolher(Boolean(m)); setDataProxima(m?.data ?? '')
   }
 
+  /** O que se escolheu traz o "repetir" da última vez deste cão (ex.: Raiva de 3 em 3 anos). */
+  function escolherNome(q: string) {
+    setEscrever(false); setNome(q); setErro(null); mostrarMarcada(tipo, q)
+    if (!original) setRepetir((todos ?? []).find((r) => !r.planeado && r.tipo === tipo && r.nome === q && r.repetir)?.repetir ?? REPETIR_PRE[tipo])
+  }
+
   function mudarTipo(t: TipoSaude) {
-    mostrarMarcada(t, QUAIS[t][0] ?? '')
+    mostrarMarcada(t, '')
     setTipo(t); setRepetir(REPETIR_PRE[t]); setEscrever(false)
-    setNome(QUAIS[t][0] ?? '')
+    setNome('')
     if (QUAIS[t].length === 0) setEscrever(true)
   }
 
   async function guardar() {
-    if (!nome.trim()) return setErro('Escreva o que foi.')
+    if (!nome.trim()) return setErro(escrever ? 'Escreva o que foi.' : 'Escolha qual foi.')
     // Uma coisa feita não pode ter data futura: contava como feita e o aviso seguinte só vinha um ano depois
     if (!marcada && data > hoje) return setErro('Esse dia ainda não chegou. Ponha o dia em que foi feito; a data que vem marca-se em "Próxima vez".')
     setAGuardar(true); setErro(null)
@@ -143,7 +149,7 @@ export default function SaudeForm() {
           <fieldset><legend>Qual?</legend>
             <div className="chips">
               {sugestoes.map((q) => (
-                <button key={q} type="button" aria-pressed={!escrever && nome === q} className={`chip ${!escrever && nome === q ? 'ativo' : ''}`} onClick={() => { setEscrever(false); setNome(q); mostrarMarcada(tipo, q) }}>{q}</button>
+                <button key={q} type="button" aria-pressed={!escrever && nome === q} className={`chip ${!escrever && nome === q ? 'ativo' : ''}`} onClick={() => escolherNome(q)}>{q}</button>
               ))}
               <button type="button" aria-pressed={escrever} className={`chip ${escrever ? 'ativo' : ''}`} onClick={() => { setEscrever(true); setNome(''); mostrarMarcada(tipo, '') }}>+ outra</button>
             </div>

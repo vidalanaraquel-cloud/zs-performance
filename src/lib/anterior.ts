@@ -19,6 +19,12 @@ const NOMES: Record<string, string> = {
   '/agility/grids/fichas': 'Fichas', '/agility/diario': 'Diário', '/fitness/diario': 'Diário', '/fitness/programa': 'Programa', '/barf': 'BARF', '/objetivos': 'Objetivos',
 }
 
+/** O Calendário no dia guardado, na vista (Semana ou Mês) de onde se veio. */
+export function calendarioNoDia(dia: string) {
+  const antes = ecraAnterior()
+  return `/calendario?${antes?.caminho === '/calendario' && /[?&]v=mes/.test(antes.url) ? 'v=mes&' : ''}d=${dia}`
+}
+
 /** O ecrã de onde se veio (Ana, 2/1/2027: da A Team abria um treino e o "voltar" ia para o Calendário). Null se a app abriu aqui. */
 export function ecraAnterior(): { passos: number; url: string; caminho: string; nome: string | null } | null {
   const i = posicao()

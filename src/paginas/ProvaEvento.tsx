@@ -279,6 +279,9 @@ export default function ProvaEvento() {
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
           <VoltarSemGuardar para={voltarPara} />
+        </div>
+        {/* Fora da barra presa em baixo: ficava encostado ao menu */}
+        <div className="acoes acoes-fim">
           <button type="button" className="botao botao-perigo" onClick={apagarProva}>Apagar</button>
         </div>
       </form>
