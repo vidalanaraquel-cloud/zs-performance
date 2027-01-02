@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ecraAnterior } from '../lib/anterior'
+import { calendarioNoDia, ecraAnterior } from '../lib/anterior'
 import { supabase } from '../lib/supabase'
 import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useAuth } from '../lib/auth'
@@ -9,7 +9,7 @@ import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/Filtro
 import { Voltar } from '../componentes/Voltar'
 import { caminho, pontas, useCaes, useCompetencias } from '../lib/dados'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
-import { mesmoTreino } from '../lib/treinosDia'
+import { mesmoTreino, mesmaLista } from '../lib/treinosDia'
 import { DiasRapidos } from '../componentes/DiasRapidos'
 import { gruposAgility } from '../lib/evolucao'
 import { juntarAulas, lerAulas, mesmaAula, mesmoTreinador, type LinhaAula } from '../lib/aulas'
@@ -20,7 +20,7 @@ import { IcCamara, IcLixo } from '../componentes/Icones'
 import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
-import { SemExercicios } from '../componentes/Perguntar'
+import { JaPlaneado, Perguntar, SemExercicios, type PlanosIguais } from '../componentes/Perguntar'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { AvisoPlanoOutro, AvisoTreinoGuardado } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
@@ -173,6 +173,8 @@ export default function TreinoForm() {
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
   const [perguntar, setPerguntar] = useState(false)
   const [semExercicios, setSemExercicios] = useState(false)
+  const [perderExercicios, setPerderExercicios] = useState(false)
+  const [dobro, setDobro] = useState<{ resposta?: RespostaCaes; iguais: PlanosIguais } | null>(null)
   useEffect(() => {
     if (tid || !caes || escolhidos) return
     const ids = sugerida?.caes.length ? sugerida.caes : caesIniciais(caes, params.get('cao'), params.has('so'))
@@ -315,17 +317,30 @@ export default function TreinoForm() {
     e.preventDefault()
     if (!t) return
     if (t.categoria === 'treino' && t.estado !== 'cancelado' && ids.length === 0) return setSemExercicios(true)
+    // Um treino com exercícios que passa a descanso ou trilho fica sem eles
+    if (t.id && t.categoria !== 'treino' && guardado?.categoria === 'treino' && idsCarregados?.length) return setPerderExercicios(true)
     confirmarEGuardar()
   }
   function confirmarEGuardar() {
-    setSemExercicios(false)
+    setSemExercicios(false); setPerderExercicios(false)
     if (!t) return
     if (!t.id && (escolhidos?.length ?? 0) > 1 && !avisoDescanso) return setPerguntar(true)
     guardar()
   }
 
-  async function guardar(resposta?: RespostaCaes) {
-    setPerguntar(false)
+  /** Planos iguais a este (mesmo dia e mesmos exercícios) que estes cães já têm. */
+  async function planosIguais(paraCaes: string[]): Promise<PlanosIguais> {
+    if (!t) return {}
+    const { data, error } = await supabase.from('treinos_agility').select('id, cao_id, treino_competencias(competencia_id), treino_grids(exercicio_id)').in('cao_id', paraCaes).eq('data', t.data)
+      .eq('estado', 'planeado').eq('categoria', t.categoria)
+    if (error) throw error
+    return Object.fromEntries(((data ?? []) as { id: string; cao_id: string; treino_competencias: { competencia_id: string }[] | null; treino_grids: { exercicio_id: string }[] | null }[])
+      .filter((p) => t.categoria !== 'treino' || (mesmaLista((p.treino_competencias ?? []).map((c) => c.competencia_id), ids) && mesmaLista((p.treino_grids ?? []).map((g) => g.exercicio_id), comGrids ? gridIds : [])))
+      .map((p) => [p.cao_id, p.id]))
+  }
+
+  async function guardar(resposta?: RespostaCaes, trocar?: PlanosIguais) {
+    setPerguntar(false); setDobro(null)
     if (!utilizador || !t) return
     const paraCaes = quem ?? (t.id ? [t.cao_id] : resposta?.caes ?? escolhidos ?? [])
     if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
@@ -333,6 +348,10 @@ export default function TreinoForm() {
     setAGuardar(true); setErro(null)
     try {
       const cat = t.categoria
+      if (!t.id && !trocar && t.estado === 'planeado' && cat !== 'descanso') {
+        const iguais = await planosIguais(paraCaes)
+        if (Object.keys(iguais).length) { setDobro({ resposta, iguais }); setAGuardar(false); return }
+      }
       // O descanso é sempre um dia "feito": conta no planeamento e nos balanços
       const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : t.estado
       const realizado = estado === 'realizado' && cat === 'treino'
@@ -376,7 +395,7 @@ export default function TreinoForm() {
       const gemeo = aConfirmar || caoDoRegisto === t.cao_id ? undefined : gemeos?.find((g) => g.cao.id === caoDoRegisto)
       // Trocou o cão deste treino (o outro não o tinha): o treino passa a ser dele
       const passaPara = gemeo && !gemeo.plano && !gemeo.refazer && !paraCaes.includes(t.cao_id) && paraCaes.length === 1
-      let id = caoDoRegisto === t.cao_id || passaPara ? t.id : gemeo?.refazer ?? (quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined)
+      let id = (caoDoRegisto === t.cao_id || passaPara ? t.id : gemeo?.refazer ?? (quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined)) ?? trocar?.[caoDoRegisto]
       // Treino guardado, no do outro cão: só as mudanças feitas agora (o que era diferente nele fica como estava)
       const dele = gemeo?.plano && guardado ? gemeo.plano : null
       const idsDele = dele && cat === 'treino'
@@ -491,7 +510,7 @@ export default function TreinoForm() {
         await apagarFotoSeLivre(a.caminho)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/agility/treino/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(params.get('de') === 'ateam' || rapido || (t.data === hoje && ecraAnterior()?.caminho === '/') || (paraCaes.length > 1 && t.data === hoje) ? '/' : `/calendario?d=${t.data}`)
+      navegar(params.get('de') === 'ateam' || rapido || (t.data === hoje && ecraAnterior()?.caminho === '/') || (paraCaes.length > 1 && t.data === hoje && ecraAnterior()?.caminho !== '/calendario') ? '/' : calendarioNoDia(t.data))
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -761,8 +780,16 @@ export default function TreinoForm() {
           {t.id && <button type="button" className="botao botao-perigo" onClick={apagarTreino}>Apagar</button>}
         </div>
       </form>
+      {dobro && caes && <JaPlaneado cor="agility" caes={caes} iguais={dobro.iguais} dia={t.data} aoFechar={() => setDobro(null)}
+        aoFicarUm={() => guardar(dobro.resposta, dobro.iguais)} aoGuardarDois={() => guardar(dobro.resposta, {})} />}
+      {perderExercicios && (
+        <Perguntar titulo={`Passar este treino a ${t.categoria}?`} texto="Os exercícios e as estrelas que lá estão apagam-se." aoFechar={() => setPerderExercicios(false)}>
+          <button type="button" className="botao botao-agility confirmar-grande" onClick={() => { setPerderExercicios(false); mudar('categoria', 'treino') }}>Não, deixar o treino</button>
+          <button type="button" className="botao botao-secundario confirmar-grande" onClick={confirmarEGuardar}>Sim, apagar</button>
+        </Perguntar>
+      )}
       {semExercicios && <SemExercicios cor="agility" aoEscolher={() => setSemExercicios(false)} aoGuardar={confirmarEGuardar} />}
-      {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
+      {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} aoResponder={(r) => guardar(r)} aoFechar={() => setPerguntar(false)} />}
     </div>
   )
 }

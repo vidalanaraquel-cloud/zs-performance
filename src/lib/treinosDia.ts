@@ -36,6 +36,9 @@ export function juntarTreinosDia(lista: Treino[]): Treino[][] {
   return grupos
 }
 
+/** Os mesmos exercícios, sem olhar à ordem. */
+export const mesmaLista = (a: string[], b: string[]) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort())
+
 /**
  * O que se registou é o treino que estava planeado? Sim se o plano não dizia exercícios, ou se há pelo menos um em comum
  * (também conta "Slalom" com "Slalom › 4 varas"). Se não há nada em comum, são dois treinos diferentes.
