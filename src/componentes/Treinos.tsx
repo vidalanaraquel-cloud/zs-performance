@@ -141,7 +141,7 @@ export function PlanoHoje({ t, competencias, aoCancelar }: { t: Treino; competen
  * Igual para Agility, Fitness e Grids (pedido da Ana, 17/12). ✓ abre o registo já como feito (?feito=1).
  */
 export function CartaoPlanoHoje({ titulo, para, mudouPara, extraTopo, classe = '', aoCancelar, children }: {
-  titulo: string; para: string; mudouPara?: string; extraTopo?: ReactNode; classe?: string; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void>; children?: ReactNode
+  titulo: string; para: string; mudouPara: string; extraTopo?: ReactNode; classe?: string; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void>; children?: ReactNode
 }) {
   const [mudou, setMudou] = useState(false)
   const [aCancelar, setACancelar] = useState(false)
@@ -161,7 +161,7 @@ export function CartaoPlanoHoje({ titulo, para, mudouPara, extraTopo, classe = '
         </div>
       ) : !aCancelar ? (
         <div className="plano-hoje-botoes">
-          <Link to={mudouPara ?? `${para}?feito=1`} className="botao-sim">Treinei outra coisa</Link>
+          <Link to={mudouPara} className="botao-sim">Treinei outra coisa</Link>
           <button type="button" className="botao-nao" onClick={() => setACancelar(true)}>Foi cancelado</button>
           <button type="button" className="link" onClick={() => setMudou(false)}>Voltar</button>
         </div>

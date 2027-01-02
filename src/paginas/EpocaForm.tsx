@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { esquecerPorGuardar, useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { hojeISO, somarDias } from '../lib/datas'
 import type { Epoca } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -18,10 +19,11 @@ function sugestao(epocas: Epoca[]) {
 /** Criar ou mudar uma época: nome e datas. */
 export default function EpocaForm() {
   const { id } = useParams()
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   const [f, setF] = useState<{ nome: string; inicio: string; fim: string } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
+  usePorGuardar(f)
 
   useEffect(() => {
     if (id) {
@@ -78,7 +80,7 @@ export default function EpocaForm() {
           <Erro mensagem={erro} />
           <div className="acoes barra-acoes">
             <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-            <Link to={id ? `/provas/epoca/${id}` : '/provas'} className="botao botao-secundario">Voltar sem guardar</Link>
+            <Link to={id ? `/provas/epoca/${id}` : '/provas'} className="botao botao-secundario" onClick={esquecerPorGuardar}>Voltar sem guardar</Link>
             {id && <button type="button" className="link perigo" onClick={apagar}>Apagar época</button>}
           </div>
         </form>

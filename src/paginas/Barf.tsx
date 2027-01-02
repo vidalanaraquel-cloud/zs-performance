@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { usePorGuardar } from '../lib/saida'
 import { formatarData, hojeISO } from '../lib/datas'
 import { CONFIG_VAZIA, chegaEm, congelador, euros, gramasDia, kgEmbalagens, precoMedio, quilos, soAlgarismos, somaCompras, textoEncomendar, type CompraBarf, type ConfigBarf } from '../lib/barf'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -41,6 +42,8 @@ export default function Barf() {
     setErro(null); setConfig(novo)
     return true
   }
+
+  usePorGuardar(acertar ? [grandes, pequenas] : null)
 
   if (!config) return <div className="pagina estreita">{erro ? <Erro mensagem={erro} /> : <Carregando />}</div>
 
@@ -147,6 +150,7 @@ function QuantoComem({ config, aoGuardar }: { config: ConfigBarf; aoGuardar: (co
   const mudar = (i: number, x: Partial<(typeof linhas)[number]>) => { setGuardado(false); setLinhas(linhas.map((l, n) => (n === i ? { ...l, ...x } : l))) }
   const original = JSON.stringify(config.comem.map((c) => [c.nome, String(c.gramas)]))
   const mudou = JSON.stringify(linhas.map((l) => [l.nome, l.texto])) !== original
+  usePorGuardar(linhas, mudou)
   return (
     <div className="formulario">
       {linhas.map((l, i) => (

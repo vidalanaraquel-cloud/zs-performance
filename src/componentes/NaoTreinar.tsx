@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useVoltarFecha } from '../lib/saida'
 import { hojeISO, somarDias } from '../lib/datas'
 import { ZONAS } from '../lib/evolucao'
 import { zonasBloqueadas } from '../lib/fitnessAtraso'
@@ -29,6 +30,7 @@ export function LinkNaoTreinar({ cao, aoMudar }: { cao: Cao; aoMudar: (c: Cao) =
 }
 
 function JanelaNaoTreinar({ cao, aoFechar, aoGuardar }: { cao: Cao; aoFechar: () => void; aoGuardar: (c: Cao) => void }) {
+  useVoltarFecha(aoFechar)
   const hoje = hojeISO()
   const ativo = zonasBloqueadas(cao, hoje).length > 0
   const [zonas, setZonas] = useState<string[]>(ativo ? cao.restricao_zonas ?? [] : [])

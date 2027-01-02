@@ -207,7 +207,7 @@ export function AvisoPorApontar({ caes, aoMarcar }: { caes: Cao[]; aoMarcar?: ()
 
 /** "Treinou": os mesmos botões do Calendário, já com o dia (e o cão) escolhidos. Depois de guardar volta à A Team. */
 function TreinouOQue({ dia, cao }: { dia: string; cao?: string }) {
-  const q = `data=${dia}&estado=realizado&de=ateam${cao ? `&cao=${cao}` : ''}`
+  const q = `data=${dia}&estado=realizado&de=ateam${cao ? `&cao=${cao}&so=1` : ''}`
   return (
     <div className="cal-vazio-op">
       <Link to={`/agility/treino/novo?${q}`} className="cal-botao agility grande">Agility</Link>

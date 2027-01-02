@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useVoltarFecha } from '../lib/saida'
 import { hojeISO, somarDias } from '../lib/datas'
 import { diaLeve, juntarAtrasos, montarTreino, paraPreparar, textoDias, useAtrasoFitness, type AtrasoCao, type ExercicioSugerido } from '../lib/fitnessAtraso'
 import type { Cao, ExercicioFitness, Superficies } from '../lib/tipos'
@@ -28,6 +29,7 @@ export function MontarTreino({ caes, primeiro, exercicios, aoFechar }: {
   aoFechar: () => void
 }) {
   const navegar = useNavigate()
+  useVoltarFecha(aoFechar)
   const hoje = hojeISO()
   const ativos = caes.filter((c) => c.ativo)
   const [escolhidos, setEscolhidos] = useState<string[]>(primeiro ? [primeiro] : ativos.map((c) => c.id))

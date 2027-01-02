@@ -8,6 +8,8 @@ import { DIAS_CURTOS, dataCurta, diasDaSemana, hojeISO, numeroSemana, segundaDe,
 import { umPorCao } from '../lib/marcas'
 import type { Cao, Competicao, SessaoFitness, Treino } from '../lib/tipos'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
+import { Perguntar } from '../componentes/Perguntar'
+import { juntarNomes } from '../componentes/ConfirmarCaes'
 import { FiltroCaes } from '../componentes/FiltroCaes'
 import { SELECAO_COMPETICAO } from '../componentes/Competicoes'
 import { LinhaFitness, LinhaGrids, LinhaProva, LinhaTreino, agruparDiasFitness, agruparDiasGrids, agruparDiasProvas, agruparDiasTreino } from '../componentes/LinhasDiario'
@@ -79,14 +81,12 @@ export default function Calendario() {
     return () => { vivo = false }
   }, [de, ate, versao, vista])
 
-  // Descanso num toque: grava logo para o cão escolhido (ou para os dois, se "Ambos")
-  async function marcarDescanso(iso: string) {
-    if (!caes || !dados) return
-    const ids = (cao ? [cao] : caes.filter((c) => c.ativo).map((c) => c.id))
-      .filter((id) => !dados.treinos.some((t) => t.cao_id === id && t.data === iso && t.categoria === 'descanso'))
-    if (ids.length === 0) return
+  // Descanso: pergunta primeiro para quem é (Ana, 2/1/2027: gravava logo nos dois, mesmo num dia com treino)
+  const [descanso, setDescanso] = useState<string | null>(null)
+  async function marcarDescanso(iso: string, ids: string[]) {
     const estado = iso > hoje ? 'planeado' : 'realizado'
     const { error } = await marcarDescansos(ids.map((cao_id) => ({ cao_id, data: iso, estado })))
+    setDescanso(null)
     if (error) return setErro(traduzirErro(error))
     setVersao((v) => v + 1)
   }
@@ -166,16 +166,50 @@ export default function Calendario() {
         <VistaEpoca provas={filtrados.provas} caes={caes} cao={cao} hoje={hoje} />
       ) : vista === 'semana' ? (
         <div className="cal-semana">
-          {semana.map((d) => <BlocoDia key={d.iso} iso={d.iso} hoje={hoje} cao={cao} linhas={linhasPorDia.get(d.iso)} aoDescansar={marcarDescanso} />)}
+          {semana.map((d) => <BlocoDia key={d.iso} iso={d.iso} hoje={hoje} cao={cao} linhas={linhasPorDia.get(d.iso)} aoDescansar={setDescanso} />)}
         </div>
       ) : (
         <>
           <GrelhaMes de={de} ate={ate} mes={inicioMes.slice(0, 7)} hoje={hoje} escolhido={dia} dados={filtrados} caes={caes} idsJumpBox={idsJumpBox} aoEscolher={(d) => { mudar({ d }); setTimeout(() => document.querySelector('.cal-dia-escolhido')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} />
           <Legenda caes={caes} />
-          <div className="cal-dia-escolhido"><BlocoDia iso={dia} hoje={hoje} cao={cao} linhas={linhasPorDia.get(dia)} aoDescansar={marcarDescanso} /></div>
+          <div className="cal-dia-escolhido"><BlocoDia iso={dia} hoje={hoje} cao={cao} linhas={linhasPorDia.get(dia)} aoDescansar={setDescanso} /></div>
         </>
       )}
+      {descanso && caes && dados && (
+        <ConfirmarDescanso iso={descanso} caes={caes.filter((c) => (cao ? c.id === cao : c.ativo))} dados={dados} aoMarcar={(ids) => marcarDescanso(descanso, ids)} aoFechar={() => setDescanso(null)} />
+      )}
     </div>
+  )
+}
+
+/** "Descanso para quem?": diz também quem já tem alguma coisa nesse dia. */
+function ConfirmarDescanso({ iso, caes, dados, aoMarcar, aoFechar }: { iso: string; caes: Cao[]; dados: Dados; aoMarcar: (ids: string[]) => void; aoFechar: () => void }) {
+  const [aGravar, setAGravar] = useState(false)
+  const noDia = (c: Cao) => (x: { cao_id: string; data: string }) => x.cao_id === c.id && x.data === iso
+  const possiveis = caes.filter((c) => !dados.treinos.some((t) => noDia(c)(t) && t.categoria === 'descanso'))
+  const oQueTem = (c: Cao) => [
+    dados.treinos.some((t) => noDia(c)(t) && t.categoria === 'treino') && 'Agility', dados.grids.some(noDia(c)) && 'Grids',
+    dados.fitness.some(noDia(c)) && 'Fitness', dados.provas.some(noDia(c)) && 'prova',
+  ].filter(Boolean).join(', ')
+  const ocupados = possiveis.filter(oQueTem)
+  const iguais = ocupados.length > 1 && ocupados.length === possiveis.length && new Set(ocupados.map(oQueTem)).size === 1
+  const nomes = (l: Cao[]) => juntarNomes(l.map((c) => c.nome))
+  const marcar = (l: Cao[]) => { setAGravar(true); aoMarcar(l.map((c) => c.id)) }
+  if (possiveis.length === 0) return (
+    <Perguntar titulo="Este dia já tem descanso" aoFechar={aoFechar}>
+      <button type="button" className="botao botao-secundario confirmar-grande" onClick={aoFechar}>Fechar</button>
+    </Perguntar>
+  )
+  return (
+    <Perguntar titulo={`Descanso para o ${nomes(possiveis)}?`} aoFechar={aoFechar}
+      texto={<>{dataCurta(iso)}{iguais ? <span className="descanso-ocupado">⚠️ Já têm {oQueTem(ocupados[0])} neste dia.</span>
+        : ocupados.map((c) => <span key={c.id} className="descanso-ocupado">⚠️ O {c.nome} já tem {oQueTem(c)} neste dia.</span>)}</>}>
+      <button type="button" className="botao botao-agility confirmar-grande" disabled={aGravar} onClick={() => marcar(possiveis)}>✓ Sim{possiveis.length === 2 ? ', os dois' : ''}</button>
+      <button type="button" className="botao botao-secundario confirmar-grande" disabled={aGravar} onClick={aoFechar}>✗ Não</button>
+      {possiveis.length > 1 && possiveis.map((c) => (
+        <button key={c.id} type="button" className="botao botao-secundario confirmar-grande" disabled={aGravar} onClick={() => marcar([c])}>Só o {c.nome}</button>
+      ))}
+    </Perguntar>
   )
 }
 
@@ -183,7 +217,7 @@ export default function Calendario() {
 function BlocoDia({ iso, hoje, cao, linhas, aoDescansar }: { iso: string; hoje: string; cao: string; linhas?: ReactNode[]; aoDescansar: (iso: string) => void }) {
   const futuro = iso > hoje
   const estado = futuro ? 'planeado' : 'realizado'
-  const q = `data=${iso}&estado=${estado}${cao ? `&cao=${cao}` : ''}`
+  const q = `data=${iso}&estado=${estado}${cao ? `&cao=${cao}&so=1` : ''}`
   const temLinhas = !!linhas && linhas.length > 0
   const [aberto, setAberto] = useState(false)
   return (
@@ -216,7 +250,6 @@ function VazioTocavel({ futuro, q, iso, cao, aoDescansar }: { futuro: boolean; q
 
 /** As 6 escolhas de um dia: Agility, Grids, Fitness, Trilho, Descanso e Prova. */
 function OpcoesDia({ futuro, q, iso, cao, aoDescansar }: { futuro: boolean; q: string; iso: string; cao: string; aoDescansar: () => void }) {
-  const [aGravar, setAGravar] = useState(false)
   return (
     <>
       <span className="detalhe">{futuro ? 'Planear o quê?' : 'Registar o quê?'}</span>
@@ -225,7 +258,7 @@ function OpcoesDia({ futuro, q, iso, cao, aoDescansar }: { futuro: boolean; q: s
         <Link to={`/agility/grids/novo?${q}&dia=1`} className="cal-botao grids grande">Grids</Link>
         <Link to={`/fitness/sessao/nova?${q}`} className="cal-botao fitness grande">Fitness</Link>
         <Link to={`/agility/treino/novo?${q}&categoria=trilho`} className="cal-botao trilho grande">Trilho</Link>
-        <button type="button" className="cal-botao descanso grande" disabled={aGravar} onClick={() => { setAGravar(true); aoDescansar() }}>{aGravar ? 'A gravar…' : 'Descanso'}</button>
+        <button type="button" className="cal-botao descanso grande" onClick={aoDescansar}>Descanso</button>
         <Link to={`/provas/nova?data=${iso}${cao ? `&cao=${cao}` : ''}`} className="cal-botao prova grande">Prova</Link>
       </div>
     </>

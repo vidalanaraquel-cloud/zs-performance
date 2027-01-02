@@ -881,6 +881,7 @@ a.chip { text-decoration: none; }
 .confirmar-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .confirmar-grande { min-height: 56px; font-size: 17px; white-space: normal; }
 .confirmar-sub { margin: 6px 0 0; font-weight: 600; font-size: 14px; color: var(--suave); }
+.descanso-ocupado { display: block; margin-top: 6px; color: #92400e; font-weight: 600; }
 .confirmar-voltar { align-self: center; margin-top: 6px; padding: 8px; }
 .aviso-ajustar { margin-bottom: 12px; font-size: 15px; }
 

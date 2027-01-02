@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { createHashRouter, Navigate, Route, RouterProvider, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { configurado } from './lib/supabase'
 import Layout from './componentes/Layout'
@@ -115,12 +115,14 @@ function Rotas() {
   )
 }
 
+// Criado só ao abrir (o main.tsx acerta antes o endereço para a A Team). Este tipo de router deixa perguntar antes de sair.
+let router: ReturnType<typeof createHashRouter> | null = null
+const oRouter = () => (router ??= createHashRouter([{ path: '*', element: <Rotas /> }]))
+
 export default function App() {
   return (
     <AuthProvider>
-      <HashRouter>
-        <Rotas />
-      </HashRouter>
+      <RouterProvider router={oRouter()} />
     </AuthProvider>
   )
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useVoltarFecha } from '../lib/saida'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
 import { FISIO, MINUTOS_FISIO, NA_CLINICA, ZONAS, diaSemana, notaFisio, lerNotaFisio, sugestoesProxima, type RegistoSaude } from '../lib/saude'
 
@@ -69,6 +70,7 @@ export function FichaFisio({ nome, nomeCao, anterior, marcada, aoGuardar, aoFech
   aoGuardar: (v: { data: string; nota: string | null; peso: number | null; seguro: boolean; proxima: string | null }) => Promise<void>
   aoFechar: () => void
 }) {
+  useVoltarFecha(aoFechar)
   const hoje = hojeISO()
   const f = FISIO.find((x) => x.nome === nome)!
   // Em casa repete a última escolha; na clínica é sempre surpresa, por isso começa vazia
@@ -174,6 +176,7 @@ function EscolherProxima({ desde, valor, aoMudar, semNao = false }: { desde: str
 
 /** "📅 Marcar sessão": escolher Clínica / Laser / Massagem e o dia. Dá aviso na A Team 3 dias antes. */
 export function MarcarFisio({ nomeCao, aoGuardar, aoFechar }: { nomeCao: string; aoGuardar: (nome: string, data: string) => Promise<void>; aoFechar: () => void }) {
+  useVoltarFecha(aoFechar)
   const hoje = hojeISO()
   const [nome, setNome] = useState(FISIO[0].nome)
   const [data, setData] = useState<string | null>(somarDias(hoje, 7))

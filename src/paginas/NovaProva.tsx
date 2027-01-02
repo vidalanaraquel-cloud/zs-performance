@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { esquecerPorGuardar, useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { hojeISO, somarDias } from '../lib/datas'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -14,7 +15,7 @@ import { AvisoSeguidos } from '../componentes/CargaProvas'
 /** Nova prova: só o essencial. O grau e a categoria vêm do perfil do cão. */
 export default function NovaProva() {
   const [params] = useSearchParams()
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   const caes = useCaes()
   const [caoId, setCaoId] = useState(params.get('cao') ?? '')
   const [nome, setNome] = useState('')
@@ -30,6 +31,8 @@ export default function NovaProva() {
     const ativos = (caes ?? []).filter((c) => c.ativo)
     if (!caoId && ativos.length === 1) setCaoId(ativos[0].id)
   }, [caes, caoId])
+
+  usePorGuardar(caes && [caoId, nome, organizador, tipoProva, juizes, datas])
 
   if (!caes) return <div className="pagina"><Carregando /></div>
   const cao = caes.find((c) => c.id === caoId)
@@ -87,7 +90,7 @@ export default function NovaProva() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-          <Link to="/provas" className="botao botao-secundario">Voltar sem guardar</Link>
+          <Link to="/provas" className="botao botao-secundario" onClick={esquecerPorGuardar}>Voltar sem guardar</Link>
         </div>
       </form>
     </div>

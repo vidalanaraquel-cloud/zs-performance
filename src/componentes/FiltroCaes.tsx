@@ -68,8 +68,12 @@ export function EscolherUmCao({ caes, atual, aoMudar, cor = 'agility', titulo = 
   )
 }
 
-/** Ordem inicial: o cão de onde se veio primeiro, depois os outros ativos. */
-export function caesIniciais(caes: Cao[], primeiro: string | null): string[] {
+/**
+ * Ordem inicial: o cão de onde se veio primeiro, depois os outros ativos.
+ * `so` (?so=1): a pergunta era só sobre esse cão, ou a Ana está a ver só esse cão; fica só ele (2/1/2027).
+ */
+export function caesIniciais(caes: Cao[], primeiro: string | null, so = false): string[] {
   const ativos = caes.filter((c) => c.ativo).map((c) => c.id)
+  if (so && primeiro && ativos.includes(primeiro)) return [primeiro]
   return primeiro && ativos.includes(primeiro) ? [primeiro, ...ativos.filter((x) => x !== primeiro)] : ativos
 }

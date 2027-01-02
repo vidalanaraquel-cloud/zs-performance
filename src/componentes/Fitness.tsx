@@ -108,7 +108,7 @@ export function PlanoHojeFitness({ s, aoCancelar }: { s: SessaoFitness; aoCancel
   const jb = jumpBoxNoTreino(s.sessao_fitness_linhas, new Set((fichas ?? []).filter((e) => grupoDe(e.codigo) === 'J').map((e) => e.id)))
   const titulo = jb === 'so' ? 'Fitness Jump Box planeado' : jb ? 'Fitness + Jump Box planeado' : 'Fitness planeado'
   return (
-    <CartaoPlanoHoje classe="plano-fitness" titulo={titulo} para={`/fitness/sessao/${s.id}`} aoCancelar={aoCancelar}>
+    <CartaoPlanoHoje classe="plano-fitness" titulo={titulo} para={`/fitness/sessao/${s.id}`} mudouPara={`/fitness/sessao/${s.id}?mudou=1`} aoCancelar={aoCancelar}>
       {/* "Treino livre" já não aparece (é o normal); só o nível de um treino do programa ou a Técnica */}
       {(s.categoria === 'tecnica' || nivel || (limparTitulo(s.titulo) && limparTitulo(s.titulo) !== 'Treino livre')) && (
         <span>{s.categoria === 'tecnica' ? 'Técnica (5 min)' : nivel ? `Nível ${nivel[1].split('.')[0]} · ${nivel[1]}` : limparTitulo(s.titulo)}</span>
