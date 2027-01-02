@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { Cao, Competicao } from '../lib/tipos'
 import { baseManga, type TipoPontos } from '../lib/pontos'
-import { LinhaAbre } from './LinhaAbre'
 
 /** Mostra as últimas N mangas com velocidade: mais do que isto não se lê no telemóvel. */
 const MAXIMO = 10
@@ -20,13 +19,16 @@ function velocidades(provas: Competicao[], caoId: string, tipo: TipoPontos): Pon
       .map((m) => ({ prova: p.evento_id ?? p.id, data: p.data, v: Number(m.velocidade) })))
 }
 
-/** "⚡ Velocidade" › linha fechada com o gráfico dos m/s de cada manga, Agility e Jumping à parte. */
+/** "⚡ Velocidade" › "Ver gráfico" (só abre ao tocar, pedido da Ana): gráfico dos m/s de cada manga, Agility e Jumping à parte. */
 export function GraficoVelocidade({ cao, provas, minimos }: { cao: Cao; provas: Competicao[]; minimos: Record<TipoPontos, number> }) {
   const [tipo, setTipo] = useState<TipoPontos>('agility')
+  const [aberto, setAberto] = useState(false)
   const todos = velocidades(provas, cao.id, tipo)
   if (!todos.length && !velocidades(provas, cao.id, tipo === 'agility' ? 'jumping' : 'agility').length) return null
   return (
-    <LinhaAbre titulo="Está a ficar mais rápido?">
+    <>
+      <button type="button" className="link ver-grafico" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? 'Fechar gráfico' : 'Ver gráfico'}</button>
+      {aberto && <div className="caixa-grafico">
       <div className="chips filtro-evolucao" role="radiogroup" aria-label="Tipo de manga">
         {(['agility', 'jumping'] as const).map((t) => (
           <button key={t} type="button" role="radio" aria-checked={tipo === t} className={`chip chip-sub ${tipo === t ? 'ativo' : ''}`} onClick={() => setTipo(t)}>{t === 'agility' ? 'Agility' : 'Jumping'}</button>
@@ -35,7 +37,8 @@ export function GraficoVelocidade({ cao, provas, minimos }: { cao: Cao; provas: 
       {todos.length < 2
         ? <p className="detalhe">Aparece com pelo menos 2 mangas com velocidade.</p>
         : <Grafico pontos={todos.slice(-MAXIMO)} minimo={minimos[tipo]} cor={cao.cor_calendario} />}
-    </LinhaAbre>
+      </div>}
+    </>
   )
 }
 
