@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { esquecerPorGuardar, useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto } from '../lib/fotos'
 import { useCaes } from '../lib/dados'
@@ -18,7 +19,7 @@ const mangasIniciais = () => [novaManga('agility', 0), novaManga('jumping', 1)]
 /** Uma prova (o fim de semana): os dados comuns em cima e, por baixo, cada data com as suas mangas. */
 export default function ProvaEvento() {
   const { chave } = useParams()
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   const { utilizador } = useAuth()
   const caes = useCaes()
   const inputFoto = useRef<HTMLInputElement>(null)
@@ -48,6 +49,8 @@ export default function ProvaEvento() {
       supabase.from('anexos').select('*').in('competicao_id', linhas.map((l) => l.id)).order('criado_em').then(({ data: a }) => setAnexos(a ?? []))
     })
   }, [chave])
+
+  usePorGuardar(comum && caes ? [comum, dias, apagados, removidos.length, fotosNovas.length] : null)
 
   const previas = useRef<string[]>([])
   useEffect(() => () => previas.current.forEach((u) => URL.revokeObjectURL(u)), [])
@@ -274,7 +277,7 @@ export default function ProvaEvento() {
         <Erro mensagem={erro} />
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
-          <Link to={voltarPara} className="botao botao-secundario">Voltar sem guardar</Link>
+          <Link to={voltarPara} className="botao botao-secundario" onClick={esquecerPorGuardar}>Voltar sem guardar</Link>
           <button type="button" className="botao botao-perigo" onClick={apagarProva}>Apagar</button>
         </div>
       </form>

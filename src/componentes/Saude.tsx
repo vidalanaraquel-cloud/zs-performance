@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useVoltarFecha } from '../lib/saida'
 import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO } from '../lib/datas'
 import { FichaFisio, IconeFisio, MarcarFisio } from './FichaFisio'
@@ -205,6 +206,7 @@ function QuadroFisio({ cao, registos, marcada, aoMudar }: { cao: Cao; registos: 
  */
 function ListaFisio({ cao, registos, aoFechar }: { cao: Cao; registos: RegistoSaude[]; aoFechar: () => void }) {
   const [filtro, setFiltro] = useState<string | null>(null)
+  useVoltarFecha(aoFechar)
   const feitas = registos
     .filter((r) => r.tipo === 'fisioterapia' && !r.planeado && (!filtro || r.nome === filtro))
     .sort((a, b) => b.data.localeCompare(a.data) || b.criado_em.localeCompare(a.criado_em))

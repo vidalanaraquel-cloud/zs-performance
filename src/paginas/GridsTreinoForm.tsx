@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { juntarPassos, passosDoTreino, type TreinoGrid } from '../lib/gridsTreinos'
@@ -22,7 +23,7 @@ const assinaturaPlano = (g: TreinoGrid) => JSON.stringify([g.exercicio_id, g.pas
 export default function GridsTreinoForm() {
   const { id } = useParams()
   const [params] = useSearchParams()
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   const caes = useCaes(true)
   const exercicios = useGrids()
   // O dia em que se abriu a página: passar da meia-noite com ela aberta não apaga o que está escrito
@@ -31,7 +32,7 @@ export default function GridsTreinoForm() {
   const [caoIds, setCaoIds] = useState<string[]>([])
   const [data, setData] = useState(params.get('data') ?? hoje)
   const [outroDia, setOutroDia] = useState(false)
-  const [jaFiz, setJaFiz] = useState(() => params.has('feito'))
+  const [jaFiz, setJaFiz] = useState(() => params.has('feito') || params.has('mudou'))
   // Veio de um dia tocado na semana ou no calendário (?dia=1) ou é um registo antigo de outro dia: mostra só esse dia, com "Mudar"
   const [diaFixo, setDiaFixo] = useState(() => {
     const d = params.get('data')
@@ -53,9 +54,11 @@ export default function GridsTreinoForm() {
       if (error) return setErro(traduzirErro(error))
       const g = t as TreinoGrid
       setOriginal(g); setCaoIds([g.cao_id]); setData(g.data); setExId(g.exercicio_id); setPassosFeitos(passosDoTreino(g.passo)); setEstrelas(g.estrelas); setNota(g.nota ?? '')
+      // "Treinei outra coisa": abre sem o exercício planeado (igual ao Agility)
+      if (params.has('mudou') && g.estado === 'planeado') { setExId(null); setPassosFeitos([]); setNota('') }
       if (![hoje, somarDias(hoje, -1), somarDias(hoje, 1)].includes(g.data)) setDiaFixo(true)
     })
-  }, [id, hoje])
+  }, [id, hoje, params])
 
   // Confirmar um plano ("✓ Foi isto"): grava para os dois ou só para um (pedido da Ana, 25/12)
   const [paraQuem, setParaQuem] = useState<string[] | null>(null)
@@ -71,8 +74,10 @@ export default function GridsTreinoForm() {
   // Registo novo: os dois cães já escolhidos, como no Agility e no Fitness (pedido da Ana, 17/12)
   useEffect(() => {
     if (id || !caes || caoIds.length) return
-    setCaoIds(caesIniciais(caes, params.get('cao')))
+    setCaoIds(caesIniciais(caes, params.get('cao'), params.has('so')))
   }, [caes, id, params, caoIds.length])
+
+  usePorGuardar(!caes || !exercicios || (id && !original) ? null : [caoIds, data, exId, passosFeitos, estrelas, estrelasCaes, nota, paraQuem, jaFiz])
 
   if (erro && id && !original) return <div className="pagina"><Erro mensagem={erro} /></div>
   if (!caes || !exercicios || (id && !original)) return <div className="pagina"><Carregando /></div>

@@ -32,7 +32,7 @@ export default function GridsTreinos() {
   const planeados = lista.filter((t) => t.estado === 'planeado').sort((a, b) => a.data.localeCompare(b.data))
   // O mesmo treino dos dois cães no mesmo dia é um só cartão, como no Calendário
   const feitos = agruparDiasGrids(lista.filter((t) => t.estado !== 'planeado')).flatMap(([, linhas]) => linhas)
-  const q = filtro ? `&cao=${filtro}` : ''
+  const q = filtro ? `&cao=${filtro}&so=1` : ''
   const mostrarCao = !filtro && (caes?.length ?? 0) > 1
 
   // Por exercício: quantas vezes cada cão fez e quando foi a última

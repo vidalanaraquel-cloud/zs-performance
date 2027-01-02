@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { Link, NavLink, Outlet, useBlocker, useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
+import { esquecerPorGuardar, haPorGuardar, janelaDeCima } from '../lib/saida'
+import { Perguntar } from './Perguntar'
 import { IcAgility, IcCalendario, IcEquipa, IcEvolucao, IcFitness, IcPerfil, IcTrofeu } from './Icones'
 
 // A página de cada cão (/agility/<id>…) pertence à A Team, não à Agility.
@@ -69,6 +71,28 @@ function useAbrirNoTopo() {
   }, [pathname, tipo])
 }
 
+/**
+ * Sair a meio (menu de baixo, ligação ou "voltar" do telemóvel) perdia o que estava escrito sem perguntar (Ana, 2/1/2027).
+ * Com uma janela aberta, "voltar" fecha só a janela; com alguma coisa por guardar, pergunta primeiro.
+ */
+function GuardaSaida() {
+  const travao = useBlocker(({ currentLocation, nextLocation, historyAction }) =>
+    (historyAction === 'POP' && Boolean(janelaDeCima())) || (currentLocation.pathname !== nextLocation.pathname && haPorGuardar()))
+  const [pergunta, setPergunta] = useState(false)
+  useEffect(() => {
+    if (travao.state !== 'blocked') { setPergunta(false); return }
+    const janela = janelaDeCima()
+    if (janela) { janela.fechar(); travao.reset() } else setPergunta(true)
+  }, [travao])
+  if (!pergunta || travao.state !== 'blocked') return null
+  return (
+    <Perguntar titulo="Sair sem guardar?" texto="O que escreveu aqui perde-se." aoFechar={() => travao.reset()}>
+      <button type="button" className="botao botao-agility confirmar-grande" onClick={() => travao.reset()}>Ficar aqui</button>
+      <button type="button" className="botao botao-secundario confirmar-grande" onClick={() => { esquecerPorGuardar(); travao.proceed() }}>Sair sem guardar</button>
+    </Perguntar>
+  )
+}
+
 export default function Layout() {
   const { pathname } = useLocation()
   useAbrirNoTopo()
@@ -100,6 +124,7 @@ export default function Layout() {
       <main className="conteudo">
         <Outlet />
       </main>
+      <GuardaSaida />
 
       <nav className={`nav-baixo itens-${AREAS.length}`}>
         {AREAS.map(({ para, nome, Icone, cor }) => (

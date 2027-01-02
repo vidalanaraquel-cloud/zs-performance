@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useFotoUrl } from '../lib/fotos'
 import { IcAgility, IcObra } from './Icones'
@@ -41,8 +41,11 @@ export function Carregando() {
 }
 
 export function Erro({ mensagem }: { mensagem: string | null }) {
+  const caixa = useRef<HTMLDivElement>(null)
+  // Traz a mensagem para a vista: em ecrãs compridos ficava em baixo e o Guardar parecia não fazer nada
+  useEffect(() => { if (mensagem) caixa.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [mensagem])
   if (!mensagem) return null
-  return <div className="erro" role="alert">{mensagem}</div>
+  return <div ref={caixa} className="erro" role="alert">{mensagem}</div>
 }
 
 export function LinkBotao({ para, children, cor = 'agility' }: { para: string; children: ReactNode; cor?: string }) {

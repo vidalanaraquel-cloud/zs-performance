@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useAuth } from '../lib/auth'
 import { apagarFotoSeLivre, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
@@ -17,6 +18,7 @@ import { IcCamara, IcLixo, IcVoltar } from '../componentes/Icones'
 import { ResumoRegisto } from '../componentes/ResumoRegisto'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
 import { FichaGrid } from '../componentes/Grids'
+import { SemExercicios } from '../componentes/Perguntar'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { AvisoPlanoOutro, AvisoTreinoGuardado } from '../componentes/AvisoPlanoOutro'
 import { quemPorDefeito, usePlanoOutros } from '../lib/planoOutros'
@@ -59,7 +61,7 @@ const texto = (v: string | null | undefined) => (v ?? '').trim() || null
 export default function TreinoForm() {
   const { tid } = useParams()
   const [params] = useSearchParams()
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   const local = useLocation()
   // Vindo do "Não sei o que fazer": cães e exercícios já escolhidos
   const sugerida = tid ? undefined : (local.state as { sugestao?: SugestaoAgilityEstado } | null)?.sugestao
@@ -168,9 +170,10 @@ export default function TreinoForm() {
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
   const [perguntar, setPerguntar] = useState(false)
+  const [semExercicios, setSemExercicios] = useState(false)
   useEffect(() => {
     if (tid || !caes || escolhidos) return
-    const ids = sugerida?.caes.length ? sugerida.caes : caesIniciais(caes, params.get('cao'))
+    const ids = sugerida?.caes.length ? sugerida.caes : caesIniciais(caes, params.get('cao'), params.has('so'))
     setEscolhidos(ids)
     setT((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
   }, [tid, caes, escolhidos, params, sugerida])
@@ -209,6 +212,8 @@ export default function TreinoForm() {
   const previas = useRef<string[]>([])
   useEffect(() => () => previas.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
+  usePorGuardar(t && exs && caes ? [t, comps, exs.map((x) => x.caminho), gridIds, focoIds, focoNota, estrelasCaes, escolhidos, paraQuem, comTreinador, aulaEscrita, forcado, fotosNovas.length, removidos.length] : null)
+
   if (erro && !t) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
   if (!t || !caes || !exs) return <div className="pagina"><Carregando /></div>
 
@@ -226,7 +231,7 @@ export default function TreinoForm() {
     if (data < hoje && estado === 'planeado') estado = 'realizado'
     setT({ ...t, data, estado })
   }
-  const voltarPara = rapido ? '/' : t.cao_id ? `/calendario?cao=${t.cao_id}&d=${t.data}` : '/agility'
+  const voltarPara = rapido ? '/' : t.cao_id ? `/calendario?d=${t.data}` : '/agility'
   const ids = nosDe(exs)
   const escolhida = (id: string) => ids.includes(id)
   const infoDe = (id: string) => comps.find((c) => c.competencia_id === id)
@@ -306,6 +311,12 @@ export default function TreinoForm() {
   // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
   function aoSubmeter(e: FormEvent) {
     e.preventDefault()
+    if (!t) return
+    if (t.categoria === 'treino' && t.estado !== 'cancelado' && ids.length === 0) return setSemExercicios(true)
+    confirmarEGuardar()
+  }
+  function confirmarEGuardar() {
+    setSemExercicios(false)
     if (!t) return
     if (!t.id && (escolhidos?.length ?? 0) > 1 && !avisoDescanso) return setPerguntar(true)
     guardar()
@@ -478,7 +489,7 @@ export default function TreinoForm() {
         await apagarFotoSeLivre(a.caminho)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/agility/treino/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(params.get('de') === 'ateam' || rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : paraCaes.length > 1 ? `/calendario?d=${t.data}` : `/calendario?cao=${paraCaes[0]}&d=${t.data}`)
+      navegar(params.get('de') === 'ateam' || rapido || (paraCaes.length > 1 && t.data === hoje) ? '/' : `/calendario?d=${t.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -528,7 +539,7 @@ export default function TreinoForm() {
 
   return (
     <div className="pagina estreita">
-      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {rapido ? 'A Team' : cao ? `Semana de ${cao.nome}` : 'Agility'}</Link>
+      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {rapido ? 'A Team' : cao ? 'Calendário' : 'Agility'}</Link>
       <h1 className="titulo-pagina cor-texto-agility">{t.categoria === 'descanso' ? 'Dia de descanso' : t.categoria === 'trilho' ? 'Trilho' : t.id ? (t.estado === 'planeado' ? 'Treino planeado' : t.estado === 'realizado' ? (rapido ? 'Treino feito ✓' : 'Treino realizado') : 'Treino cancelado') : t.estado === 'realizado' ? 'Registar treino' : t.estado === 'cancelado' ? 'Treino cancelado' : 'Planear treino'}</h1>
 
       {params.has('ajustar') && t.id && <AvisoAjustar nome={cao?.nome} />}
@@ -748,6 +759,7 @@ export default function TreinoForm() {
           {t.id && <button type="button" className="botao botao-perigo" onClick={apagarTreino}>Apagar</button>}
         </div>
       </form>
+      {semExercicios && <SemExercicios cor="agility" aoEscolher={() => setSemExercicios(false)} aoGuardar={confirmarEGuardar} />}
       {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
     </div>
   )

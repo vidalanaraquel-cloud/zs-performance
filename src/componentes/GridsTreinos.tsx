@@ -33,7 +33,7 @@ export function ResumoGrid({ t, exercicios, cao, juntos, mostrarData = true, mos
 /** Plano de Grids de hoje com ✓ Foi isto / ✗ Mudou, igual ao do Agility (pedido da Ana, 17/12). */
 export function PlanoHojeGrids({ t, exercicios, cao, aoCancelar }: { t: TreinoGrid; exercicios: ExercicioGrid[] | null; cao?: Cao; aoCancelar: (motivo: MotivoTipo, texto: string) => Promise<void> }) {
   return (
-    <CartaoPlanoHoje classe="plano-grids" titulo="Grids planeado" para={`/agility/grids/treino/${t.id}`} aoCancelar={aoCancelar}
+    <CartaoPlanoHoje classe="plano-grids" titulo="Grids planeado" para={`/agility/grids/treino/${t.id}`} mudouPara={`/agility/grids/treino/${t.id}?mudou=1`} aoCancelar={aoCancelar}
       extraTopo={cao && <strong style={{ color: cao.cor_calendario }}>{cao.nome}</strong>}>
       <span>{tituloTreinoGrid(t, exercicios)}{t.nota && <span className="detalhe"> · {t.nota}</span>}</span>
     </CartaoPlanoHoje>

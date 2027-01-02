@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { chegaEm, euros, kgEmbalagens, lerNumero, quilos, soAlgarismos, type CompraBarf } from '../lib/barf'
 import { Carregando, Erro, traduzirErro } from '../componentes/Comuns'
@@ -10,7 +11,7 @@ import { IcLixo, IcVoltar } from '../componentes/Icones'
 export default function BarfCompra() {
   const { id } = useParams()
   const nova = !id || id === 'nova'
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   // O dia em que se abriu a página: passar da meia-noite com ela aberta não apaga o que está escrito
   const [hoje] = useState(hojeISO)
   const [lojas, setLojas] = useState<string[] | null>(null)
@@ -45,6 +46,8 @@ export default function BarfCompra() {
       setLojas(nomes)
     })
   }, [id, nova, hoje])
+
+  usePorGuardar(lojas && [loja, grandes, pequenas, kg, valor, data, sabores])
 
   if (!lojas) return <div className="pagina estreita"><Carregando /></div>
 

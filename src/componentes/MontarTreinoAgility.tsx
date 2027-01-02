@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useVoltarFecha } from '../lib/saida'
 import { hojeISO, somarDias } from '../lib/datas'
 import type { Cao, Competencia } from '../lib/tipos'
 import { SugestaoAgility } from './SugestaoAgility'
@@ -22,6 +23,7 @@ export function MontarTreinoAgility({ caes, primeiro, competencias, comTreinoHoj
   aoFechar: () => void
 }) {
   const navegar = useNavigate()
+  useVoltarFecha(aoFechar)
   const hoje = hojeISO()
   const ativos = caes.filter((c) => c.ativo)
   const [escolhidos, setEscolhidos] = useState<string[]>(primeiro ? [primeiro] : ativos.map((c) => c.id))

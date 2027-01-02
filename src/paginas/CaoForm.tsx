@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useAuth } from '../lib/auth'
 import { apagarFoto, enviarFoto, useFotoUrl } from '../lib/fotos'
 import { CATEGORIAS, GRAUS, type Cao } from '../lib/tipos'
@@ -12,7 +13,7 @@ const CORES = ['#0f766e', '#0369a1', '#7c3aed', '#db2777', '#ea580c', '#ca8a04',
 export default function CaoForm() {
   const { id } = useParams()
   const editar = Boolean(id)
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   const { utilizador } = useAuth()
   const [cao, setCao] = useState<Partial<Cao> | null>(editar ? null : { nome: '', cor_calendario: CORES[0], ativo: true })
   const [ficheiro, setFicheiro] = useState<File | null>(null)
@@ -31,6 +32,8 @@ export default function CaoForm() {
   }, [id])
 
   useEffect(() => () => { if (previa) URL.revokeObjectURL(previa) }, [previa])
+
+  usePorGuardar(cao && [cao, ficheiro?.name ?? null])
 
   if (!cao) return <div className="pagina"><Carregando /></div>
   const mudar = (campo: keyof Cao, valor: unknown) => setCao({ ...cao, [campo]: valor })

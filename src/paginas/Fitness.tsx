@@ -77,8 +77,8 @@ export default function Fitness() {
                     if (await cancelarPlano('sessoes_fitness', planeadoHoje.id, m, texto)) setDeHoje((lista) => (lista ?? []).map((f) => (f.id === planeadoHoje.id ? { ...f, estado: 'cancelado' } : f)))
                   }} />}
                   <div className="acoes">
-                    {!planeadoHoje && <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>}
-                    <Link to={`/fitness/sessao/nova?cao=${c.id}&data=${hoje}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
+                    {!planeadoHoje && <Link to={`/fitness/sessao/nova?cao=${c.id}${filtro ? '&so=1' : ''}&data=${hoje}&estado=realizado`} className="botao botao-fitness pequeno">Registar hoje</Link>}
+                    <Link to={`/fitness/sessao/nova?cao=${c.id}${filtro ? '&so=1' : ''}&data=${hoje}&estado=planeado`} className="botao botao-secundario pequeno">Planear</Link>
                   </div>
                   <LinkNaoTreinar cao={c} aoMudar={(novo) => { setMudados({ ...mudados, [novo.id]: novo }); setVersao(versao + 1) }} />
                 </div>

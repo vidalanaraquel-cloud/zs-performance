@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useNavegarGuardado, usePorGuardar, useVoltarFecha } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
+import { SemExercicios } from '../componentes/Perguntar'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, PREFIXO_REPS, chaveReps, escolhasFixas, limparEscolhas, opcoesComReps, opcoesVisiveis, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
@@ -84,7 +86,7 @@ function linhasDoModelo(m: ModeloFitness | undefined): Linha[] {
 export default function FitnessForm() {
   const { sid } = useParams()
   const [params] = useSearchParams()
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   // Treino montado em "Não sei o que fazer": cães e exercícios já escolhidos
   const local = useLocation()
   const sugestao = sid ? undefined : (local.state as { sugestao?: SugestaoTreino } | null)?.sugestao
@@ -125,6 +127,7 @@ export default function FitnessForm() {
   // Registo novo: por defeito para todos os cães ativos (o primeiro é o de onde se veio).
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
   const [perguntar, setPerguntar] = useState(false)
+  const [semExercicios, setSemExercicios] = useState(false)
   // Vários cães no mesmo registo: estrelas de cada cão
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
   // Sugestões "para não treinar sempre o mesmo": registo novo (cães escolhidos) ou o cão do registo aberto
@@ -163,6 +166,9 @@ export default function FitnessForm() {
       if (error) { setErro(traduzirErro(error)); return }
       const { sessao_fitness_linhas, ...resto } = data as SessaoFitness
       // "Registar hoje" de um treino planeado para hoje (?feito=1): passa a feito
+      // "Treinei outra coisa" (?mudou=1): passa a feito, mas abre sem o que estava planeado (igual ao Agility)
+      const mudou = params.has('mudou') && resto.estado === 'planeado' && resto.data <= hoje
+      if (mudou) { setS({ ...resto, estado: 'realizado', modelo_id: null }); setEraPlano(true); setGuardado(data as SessaoFitness); return }
       setS(params.has('feito') && resto.estado === 'planeado' && resto.data <= hoje ? { ...resto, estado: 'realizado' } : resto)
       setEraPlano(resto.estado === 'planeado')
       setGuardado(data as SessaoFitness)
@@ -196,7 +202,7 @@ export default function FitnessForm() {
 
   useEffect(() => {
     if (sid || !caes || escolhidos) return
-    const ids = sugestao?.caes.length ? sugestao.caes : caesIniciais(caes, params.get('cao'))
+    const ids = sugestao?.caes.length ? sugestao.caes : caesIniciais(caes, params.get('cao'), params.has('so'))
     setEscolhidos(ids)
     setS((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
   }, [sid, caes, escolhidos, params, sugestao])
@@ -204,6 +210,8 @@ export default function FitnessForm() {
     setEscolhidos(ids)
     setS((atual) => (atual ? { ...atual, cao_id: ids[0] ?? '' } : atual))
   }
+
+  usePorGuardar(s && caes && exercicios ? [s, linhas.map((l) => [l.exercicio_id, l.superficies, l.repeticoes]), escolhidos, paraQuem, estrelasCaes] : null)
 
   if (erro && !s) return <div className="pagina estreita"><Erro mensagem={erro} /></div>
   if (!s || !caes || !modelos || !programas || !exercicios) return <div className="pagina"><Carregando /></div>
@@ -241,7 +249,7 @@ export default function FitnessForm() {
   }
   const mudarLinha = (k: string, dados: Partial<Linha>) => setLinhas(linhas.map((l) => (l.chave === k ? { ...l, ...dados } : l)))
 
-  const voltarPara = s.cao_id ? `/calendario?cao=${s.cao_id}&d=${s.data}` : '/fitness'
+  const voltarPara = s.cao_id ? `/calendario?d=${s.data}` : '/fitness'
   const realizado = estadoEfetivo === 'realizado'
   const cancelado = estadoEfetivo === 'cancelado'
   const modelo = modelos.find((m) => m.id === s.modelo_id)
@@ -261,6 +269,12 @@ export default function FitnessForm() {
   // Registo novo para vários cães: primeiro pergunta "Igual para os dois?"
   function aoSubmeter(e: FormEvent) {
     e.preventDefault()
+    if (!s) return
+    if (s.categoria === 'treino' && estadoEfetivo !== 'cancelado' && linhas.length === 0) return setSemExercicios(true)
+    confirmarEGuardar()
+  }
+  function confirmarEGuardar() {
+    setSemExercicios(false)
     if (!s) return
     if (!s.id && (escolhidos?.length ?? 0) > 1) return setPerguntar(true)
     guardar()
@@ -352,7 +366,7 @@ export default function FitnessForm() {
       await gravarLinhas(id, ehTreino ? linhas.map((l) => ({ ...l, superficies: superficiesDoCao(l.superficies, caoDoRegisto) })) : [], feito)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/fitness/sessao/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(params.get('de') === 'ateam' ? '/' : paraCaes.length > 1 ? (s.data === hoje ? '/' : `/calendario?d=${s.data}`) : `/calendario?cao=${paraCaes[0]}&d=${s.data}`)
+      navegar(params.get('de') === 'ateam' ? '/' : paraCaes.length > 1 && s.data === hoje ? '/' : `/calendario?d=${s.data}`)
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -598,7 +612,7 @@ export default function FitnessForm() {
 
   return (
     <div className="pagina estreita">
-      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? `Semana de ${cao.nome}` : 'Fitness'}</Link>
+      <Link to={voltarPara} className="voltar"><IcVoltar tamanho={18} /> {cao ? 'Calendário' : 'Fitness'}</Link>
       <h1 className="titulo-pagina cor-texto-fitness">{titulo}</h1>
 
       {params.has('ajustar') && s.id && <AvisoAjustar nome={cao?.nome} />}
@@ -739,6 +753,7 @@ export default function FitnessForm() {
           aoFechar={() => setListaAberta(false)}
         />
       )}
+      {semExercicios && <SemExercicios cor="fitness" aoEscolher={() => { setSemExercicios(false); if (modo === 'livre') setListaAberta(true) }} aoGuardar={confirmarEGuardar} />}
       {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} cor="fitness" aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
     </div>
   )
@@ -758,6 +773,7 @@ function EscolherExercicios({ grupos, ultimos, escolhidosIds, nomeCao, aoEscolhe
   aoFechar: () => void
 }) {
   const [busca, setBusca] = useState('')
+  useVoltarFecha(aoFechar)
   const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const termo = normal(busca.trim())
   const serve = (x: ExercicioFitness) => !termo || normal(`${x.codigo ?? ''} ${x.nome}`).includes(termo)

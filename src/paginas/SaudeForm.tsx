@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import type { Cao } from '../lib/tipos'
 import { formatarData, hojeISO, somarDias } from '../lib/datas'
 import { FISIO, MINUTOS_FISIO, NA_CLINICA, QUAIS, REPETIR, REPETIR_PRE, TIPOS_SAUDE, ZONAS, chaveSaude, diaSemana, lerNotaFisio, nomeRepetir, notaFisio, podeIrAoSeguro, proximaData, restoNotaFisio, type RegistoSaude, type TipoSaude } from '../lib/saude'
@@ -12,7 +13,7 @@ import { IcLixo, IcVoltar } from '../componentes/Icones'
 /** Registar (ou corrigir) uma vacina, desparasitação, fisioterapia… só com toques. */
 export default function SaudeForm() {
   const { id, rid } = useParams()
-  const navegar = useNavigate()
+  const navegar = useNavegarGuardado()
   const [pesquisa] = useSearchParams()
   const fisio = !rid && pesquisa.get('fisio') === '1'
   // O dia em que se abriu a página: passar da meia-noite com ela aberta não pode apagar o que já está escrito
@@ -66,6 +67,8 @@ export default function SaudeForm() {
       }
     })
   }, [id, rid, fisio, hoje])
+
+  usePorGuardar(!cao || !todos ? null : [tipo, nome, data, repetir, nota, fMin, fZonas, fOQue, fPeso, seguro, escolher, dataProxima])
 
   if (!cao || !todos) return <div className="pagina"><Carregando /></div>
 
