@@ -1390,6 +1390,18 @@ span.treinada { min-height: 32px; }
 @keyframes arca-encher { from { height: 0; } }
 @media (prefers-reduced-motion: reduce) { .arca-nivel { animation: none; } .arca-gaveta { transition: none; } }
 
+/* ---------- Gráfico da velocidade (Evolução › Pontos do campeonato) ---------- */
+.ver-grafico { display: block; min-height: 40px; padding: 0; border: 0; background: none; font-size: 14px; }
+.caixa-grafico { padding: 12px 14px; border-radius: 12px; background: #f1f5f9; }
+.grafico-vel { display: block; width: 100%; max-width: 480px; height: auto; margin-top: 6px; }
+.grafico-vel text { font-family: inherit; }
+.vel-valor { font-size: 12px; text-anchor: middle; fill: var(--texto); paint-order: stroke; stroke: #f1f5f9; stroke-width: 4px; stroke-linejoin: round; }
+.vel-valor.melhor { font-weight: 800; }
+.vel-eixo { font-size: 11px; fill: var(--suave); }
+.vel-eixo.meio { text-anchor: middle; }
+.vel-minimo { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 4 4; }
+.vel-grupo { stroke: #cbd5e1; stroke-width: 2; stroke-linecap: round; }
+
 /* ---------- Kit de prova e Dia de prova (2/1/2027) ---------- */
 .aviso-prova { display: flex; align-items: center; gap: 12px; }
 .aviso-prova > div { flex: 1; min-width: 0; }
