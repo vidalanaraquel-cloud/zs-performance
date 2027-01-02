@@ -1389,3 +1389,23 @@ span.treinada { min-height: 32px; }
 .arca-legenda { margin-top: 14px; text-align: center; font-size: 13px; line-height: 1.35; color: var(--suave); }
 @keyframes arca-encher { from { height: 0; } }
 @media (prefers-reduced-motion: reduce) { .arca-nivel { animation: none; } .arca-gaveta { transition: none; } }
+
+/* ---------- Kit de prova e Dia de prova (2/1/2027) ---------- */
+.aviso-prova { display: flex; align-items: center; gap: 12px; }
+.aviso-prova > div { flex: 1; min-width: 0; }
+.aviso-prova .botao { min-height: 44px; flex: none; }
+.kit-tipo { display: flex; flex-direction: column; }
+.kit-linha { display: flex; align-items: center; }
+.kit-linha + .kit-linha { border-top: 1px solid var(--linha); }
+.kit-linha label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; overflow-wrap: anywhere; }
+.kit-linha input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--agility); }
+.kit-linha .pronto span { color: var(--suave); text-decoration: line-through; }
+.kit-linha .botao-icone { flex: none; width: 44px; height: 44px; }
+.kit-toque { align-self: flex-start; min-height: 44px; }
+.kit-juntar { margin-top: 6px; }
+.dia-prova-passos { display: flex; flex-direction: column; gap: 14px; }
+.dia-prova-passos.a-contar { text-align: center; }
+.dia-prova-tempo { font-size: 60px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dia-prova-barra { height: 10px; border-radius: 99px; background: #f1f5f9; overflow: hidden; }
+.dia-prova-barra span { display: block; height: 100%; background: var(--prova); }
+.dia-prova-kit { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

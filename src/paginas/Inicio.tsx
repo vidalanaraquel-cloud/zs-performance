@@ -25,6 +25,7 @@ import type { TreinoGrid } from '../lib/gridsTreinos'
 import { AvisoGrau } from '../componentes/AvisoGrau'
 import { AvisoPorApontar } from '../componentes/AvisoPorApontar'
 import { SemanaCompleta } from '../componentes/SemanaCompleta'
+import { AvisoProva } from '../componentes/AvisoProva'
 import { AvisoBarf } from '../componentes/BarfInicio'
 import type { MotivoTipo } from '../lib/motivos'
 
@@ -86,6 +87,7 @@ export default function Inicio() {
     <div className="pagina">
       <h1 className="titulo-pagina">A Team</h1>
       <p className="subtitulo">{saudacao()}, Ana!</p>
+      {caes && caes.length > 0 && <AvisoProva caes={caes} />}
       {caes && caes.length > 0 && <AvisoGrau caes={caes} />}
       {caes && caes.length > 0 && <AvisoSaude caes={caes} />}
       {caes && caes.length > 0 && <AvisoPorApontar caes={caes} aoMarcar={() => setRecarregar((n) => n + 1)} />}

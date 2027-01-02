@@ -101,6 +101,7 @@ export default function Competicoes() {
         <h1 className="titulo-pagina cor-texto-provas">Provas</h1>
         <div className="acoes">
           <LinkBotao para={novaLigacao}><IcMais tamanho={18} /> Nova prova</LinkBotao>
+          <LinkBotao para="/provas/kit" cor="secundario">Kit de prova</LinkBotao>
         </div>
       </div>
 

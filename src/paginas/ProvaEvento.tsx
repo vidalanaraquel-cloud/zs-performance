@@ -175,6 +175,8 @@ export default function ProvaEvento() {
     if (error) return setErro(traduzirErro(error))
     // O que se escolheu treinar depois desta prova sai com ela
     await supabase.from('focos_treino').delete().in('prova_chave', [...new Set([comum!.evento_id ?? chave!, ...existentes])])
+    // E os vistos do Kit que eram para ela
+    await supabase.from('kit_itens').update({ pronto_para: null }).in('pronto_para', [...new Set([comum!.evento_id ?? chave!, ...existentes])])
     for (const a of anexos) await apagarFoto(a.caminho)
     navegar(voltarPara)
   }

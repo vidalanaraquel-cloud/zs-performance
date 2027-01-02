@@ -16,7 +16,7 @@ export function anotarEcra(url: string) {
 const NOMES: Record<string, string> = {
   '/': 'A Team', '/agility': 'Agility', '/fitness': 'Fitness', '/provas': 'Provas', '/calendario': 'Calendário', '/evolucao': 'Evolução',
   '/agility/grids': 'Grids', '/agility/exercicios': 'Fichas dos exercícios', '/fitness/exercicios': 'Fichas dos exercícios',
-  '/agility/grids/fichas': 'Fichas', '/agility/diario': 'Diário', '/fitness/diario': 'Diário', '/fitness/programa': 'Programa', '/barf': 'BARF', '/objetivos': 'Objetivos',
+  '/agility/grids/fichas': 'Fichas', '/agility/diario': 'Diário', '/fitness/diario': 'Diário', '/fitness/programa': 'Programa', '/barf': 'BARF', '/provas/kit': 'Kit de prova', '/provas/dia': 'Dia de prova', '/objetivos': 'Objetivos',
 }
 
 /** O Calendário no dia guardado, na vista (Semana ou Mês) de onde se veio. */
