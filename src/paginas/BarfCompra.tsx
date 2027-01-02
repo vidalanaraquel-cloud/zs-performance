@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { Perguntar } from '../componentes/Perguntar'
 import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { dataCurta, hojeISO, somarDias } from '../lib/datas'
 import { chegaEm, euros, kgEmbalagens, lerNumero, quilos, soAlgarismos, type CompraBarf } from '../lib/barf'
@@ -29,6 +30,8 @@ export default function BarfCompra() {
   const [sabores, setSabores] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [aGuardar, setAGuardar] = useState(false)
+  const [semValor, setSemValor] = useState(false)
+  const campoValor = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     supabase.from('barf_compras').select('*').order('data', { ascending: false }).then(({ data: d, error }) => {
@@ -55,10 +58,12 @@ export default function BarfCompra() {
   const nKg = emQuilos ? lerNumero(kg) : kgEmbalagens(grandes, pequenas)
   const nValor = lerNumero(valor)
 
-  async function guardar() {
+  async function guardar(mesmoSemValor = false) {
+    setSemValor(false)
     if (nKg === null || nKg <= 0 || nKg >= 1000) return setErro(emQuilos ? 'Escreva os quilos, por exemplo 22,5.' : 'Escreva quantas embalagens encomendou.')
     if (valor.trim() && (nValor === null || nValor < 0)) return setErro('O valor não está certo. Exemplo: 113,81.')
     if (data > hoje) return setErro('A compra tem de ser de hoje ou de antes.')
+    if (!valor.trim() && !mesmoSemValor) { setErro(null); return setSemValor(true) }
     setAGuardar(true); setErro(null)
     const linha = { data, loja: loja.trim(), kg: nKg, valor: nValor, sabores: sabores.trim() || null }
     const { error } = nova ? await supabase.from('barf_compras').insert(linha) : await supabase.from('barf_compras').update(linha).eq('id', id!)
@@ -89,7 +94,7 @@ export default function BarfCompra() {
           )}
           <div className={emQuilos ? 'barf-dois' : ''}>
             {emQuilos && <label>Quilos<input type="text" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="kg" /></label>}
-            <label>Valor<input type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="€" /></label>
+            <label>Valor<input ref={campoValor} type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="€" /></label>
           </div>
           {nKg !== null && nKg > 0 && <p className="detalhe">{quilos(nKg)}{nValor !== null && nValor > 0 && ` · ${euros(nValor / nKg)} por kg`}</p>}
           {nova && <button type="button" className="link barf-outro" onClick={() => setEmQuilos(!emQuilos)}>{emQuilos ? 'Escrever em embalagens' : 'Outro tamanho? Escrever em quilos'}</button>}
@@ -116,10 +121,16 @@ export default function BarfCompra() {
         </section>
         <Erro mensagem={erro} />
         <div className="acoes">
-          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={guardar}>Guardar</button>
+          <button type="button" className="botao botao-agility" disabled={aGuardar} onClick={() => guardar()}>Guardar</button>
           {!nova && <button type="button" className="botao botao-perigo" onClick={apagar}><IcLixo tamanho={16} /> Apagar</button>}
         </div>
       </div>
+      {semValor && (
+        <Perguntar titulo="Falta o valor" texto="Sem ele, esta compra não entra nos gastos." aoFechar={() => setSemValor(false)}>
+          <button type="button" className="botao botao-agility confirmar-grande" onClick={() => { setSemValor(false); campoValor.current?.focus() }}>Escrever</button>
+          <button type="button" className="botao botao-secundario confirmar-grande" onClick={() => guardar(true)}>Guardar assim</button>
+        </Perguntar>
+      )}
     </div>
   )
 }

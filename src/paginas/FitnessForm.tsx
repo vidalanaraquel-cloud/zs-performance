@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ecraAnterior } from '../lib/anterior'
+import { calendarioNoDia, ecraAnterior } from '../lib/anterior'
 import { supabase } from '../lib/supabase'
 import { useNavegarGuardado, usePorGuardar, useVoltarFecha } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { caesIniciais, EscolherCaes, EscolherUmCao } from '../componentes/FiltroCaes'
 import { Voltar } from '../componentes/Voltar'
-import { SemExercicios } from '../componentes/Perguntar'
+import { mesmaLista } from '../lib/treinosDia'
+import { JaPlaneado, SemExercicios, type PlanosIguais } from '../componentes/Perguntar'
 import { AvisoAjustar, ConfirmarCaes, type RespostaCaes } from '../componentes/ConfirmarCaes'
 import { SELECAO_FITNESS, PREFIXO_REPS, chaveReps, escolhasFixas, limparEscolhas, opcoesComReps, opcoesVisiveis, grupoDe, gruposDeFichas, temaGrupo, partesNome, tituloModelo, useExercicios, useProgramas } from '../lib/fitness'
 import { formatarData, hojeISO } from '../lib/datas'
@@ -130,6 +131,7 @@ export default function FitnessForm() {
   const [escolhidos, setEscolhidos] = useState<string[] | null>(null)
   const [perguntar, setPerguntar] = useState(false)
   const [semExercicios, setSemExercicios] = useState(false)
+  const [dobro, setDobro] = useState<{ resposta?: RespostaCaes; iguais: PlanosIguais } | null>(null)
   // Vários cães no mesmo registo: estrelas de cada cão
   const [estrelasCaes, setEstrelasCaes] = useState<Record<string, number | null>>({})
   // Sugestões "para não treinar sempre o mesmo": registo novo (cães escolhidos) ou o cão do registo aberto
@@ -297,8 +299,19 @@ export default function FitnessForm() {
     if (e3) throw e3
   }
 
-  async function guardar(resposta?: RespostaCaes) {
-    setPerguntar(false)
+  /** Planos iguais a este (mesmo dia e mesmos exercícios) que estes cães já têm. */
+  async function planosIguais(paraCaes: string[]): Promise<PlanosIguais> {
+    if (!s) return {}
+    const { data, error } = await supabase.from('sessoes_fitness').select('id, cao_id, sessao_fitness_linhas(exercicio_id, nome)').in('cao_id', paraCaes).eq('data', s.data)
+      .eq('estado', 'planeado').eq('categoria', s.categoria)
+    if (error) throw error
+    const nomes = (l: { exercicio_id: string | null; nome: string }[] | null) => (l ?? []).map((x) => x.exercicio_id ?? x.nome)
+    return Object.fromEntries(((data ?? []) as { id: string; cao_id: string; sessao_fitness_linhas: { exercicio_id: string | null; nome: string }[] | null }[])
+      .filter((p) => mesmaLista(nomes(p.sessao_fitness_linhas), nomes(linhas))).map((p) => [p.cao_id, p.id]))
+  }
+
+  async function guardar(resposta?: RespostaCaes, trocar?: PlanosIguais) {
+    setPerguntar(false); setDobro(null)
     if (!s) return
     const paraCaes = quem ?? (s.id ? [s.cao_id] : resposta?.caes ?? escolhidos ?? [])
     if (!paraCaes.length || !paraCaes[0]) return setErro('Escolha o cão.')
@@ -309,6 +322,10 @@ export default function FitnessForm() {
       const estado: EstadoTreino = cat === 'descanso' ? 'realizado' : estadoEfetivo
       const feito = estado === 'realizado'
       const ehTreino = cat === 'treino'
+      if (!s.id && !trocar && estado === 'planeado') {
+        const iguais = await planosIguais(paraCaes)
+        if (Object.keys(iguais).length) { setDobro({ resposta, iguais }); setAGuardar(false); return }
+      }
       const dados = {
         data: s.data,
         estado,
@@ -340,7 +357,7 @@ export default function FitnessForm() {
       }
       // Trocou o cão deste treino (o outro não o tinha): o treino passa a ser dele
       const passaPara = gemeo && !gemeo.refazer && !paraCaes.includes(s.cao_id) && paraCaes.length === 1
-      let id = caoDoRegisto === s.cao_id || passaPara ? s.id : gemeo?.refazer ?? (quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined)
+      let id = (caoDoRegisto === s.cao_id || passaPara ? s.id : gemeo?.refazer ?? (quem ? outros?.find((o) => o.cao.id === caoDoRegisto)?.plano?.id : undefined)) ?? trocar?.[caoDoRegisto]
       if (id) {
         const { error } = await supabase.from('sessoes_fitness').update(dadosCao).eq('id', id)
         if (error) throw error
@@ -368,7 +385,7 @@ export default function FitnessForm() {
       await gravarLinhas(id, ehTreino ? linhas.map((l) => ({ ...l, superficies: superficiesDoCao(l.superficies, caoDoRegisto) })) : [], feito)
       }
       if (resposta?.ajustar && idsPorCao[resposta.ajustar]) return navegar(`/fitness/sessao/${idsPorCao[resposta.ajustar]}?ajustar=1`)
-      navegar(params.get('de') === 'ateam' || (s.data === hoje && ecraAnterior()?.caminho === '/') ? '/' : paraCaes.length > 1 && s.data === hoje ? '/' : `/calendario?d=${s.data}`)
+      navegar(params.get('de') === 'ateam' || (s.data === hoje && ecraAnterior()?.caminho === '/') ? '/' : paraCaes.length > 1 && s.data === hoje && ecraAnterior()?.caminho !== '/calendario' ? '/' : calendarioNoDia(s.data))
     } catch (err) {
       setErro(traduzirErro(err))
       setAGuardar(false)
@@ -755,8 +772,10 @@ export default function FitnessForm() {
           aoFechar={() => setListaAberta(false)}
         />
       )}
+      {dobro && caes && <JaPlaneado cor="fitness" caes={caes} iguais={dobro.iguais} dia={s.data} aoFechar={() => setDobro(null)}
+        aoFicarUm={() => guardar(dobro.resposta, dobro.iguais)} aoGuardarDois={() => guardar(dobro.resposta, {})} />}
       {semExercicios && <SemExercicios cor="fitness" aoEscolher={() => { setSemExercicios(false); if (modo === 'livre') setListaAberta(true) }} aoGuardar={confirmarEGuardar} />}
-      {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} cor="fitness" aoResponder={guardar} aoFechar={() => setPerguntar(false)} />}
+      {perguntar && caesDoRegisto && <ConfirmarCaes caes={caesDoRegisto} cor="fitness" aoResponder={(r) => guardar(r)} aoFechar={() => setPerguntar(false)} />}
     </div>
   )
 }

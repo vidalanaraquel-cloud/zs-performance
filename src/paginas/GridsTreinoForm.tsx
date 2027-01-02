@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { ecraAnterior } from '../lib/anterior'
+import { calendarioNoDia, ecraAnterior } from '../lib/anterior'
 import { supabase } from '../lib/supabase'
+import { JaPlaneado, type PlanosIguais } from '../componentes/Perguntar'
 import { useNavegarGuardado, usePorGuardar } from '../lib/saida'
 import { useCaes } from '../lib/dados'
 import { agruparGrids, catDoCao, nomeCurtoGrid, useGrids } from '../lib/grids'
@@ -48,6 +49,7 @@ export default function GridsTreinoForm() {
   const [nota, setNota] = useState('')
   const [aGuardar, setAGuardar] = useState(false)
   const [perguntar, setPerguntar] = useState(false)
+  const [dobro, setDobro] = useState<{ resposta?: RespostaCaes; iguais: PlanosIguais } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function GridsTreinoForm() {
   // Volta a onde estava: A Team, Calendário (no dia guardado) ou Grids
   const destino = () => {
     const antes = ecraAnterior()?.caminho
-    return params.get('de') === 'ateam' || antes === '/' ? '/' : antes === '/calendario' ? `/calendario?d=${data}` : '/agility/grids'
+    return params.get('de') === 'ateam' || antes === '/' ? '/' : antes === '/calendario' ? calendarioNoDia(data) : '/agility/grids'
   }
 
   if (erro && id && !original) return <div className="pagina"><Erro mensagem={erro} /></div>
@@ -125,14 +127,22 @@ export default function GridsTreinoForm() {
     guardar()
   }
 
-  async function guardar(estadoForcado?: 'cancelado', resposta?: RespostaCaes) {
-    setPerguntar(false)
+  async function guardar(estadoForcado?: 'cancelado', resposta?: RespostaCaes, trocar?: PlanosIguais) {
+    setPerguntar(false); setDobro(null)
     if (caoIds.length === 0) return setErro('Escolha o cão.')
     if (!exId) return setErro('Escolha o exercício.')
     setAGuardar(true); setErro(null)
     const estado = estadoForcado ?? (futuro ? 'planeado' : 'realizado')
     const linha = { data, estado, exercicio_id: exId, passo: juntarPassos(passosFeitos, ex), estrelas: estado === 'realizado' ? estrelas : null, nota: nota.trim() || null }
     const paraCaes = resposta?.caes ?? caoIds
+    // Planear outra vez o mesmo exercício no mesmo dia: pergunta se é para ficar a dobrar
+    if (!id && !trocar && estado === 'planeado') {
+      const { data: ja, error } = await supabase.from('treinos_grids').select('id, cao_id').in('cao_id', paraCaes).eq('data', data).eq('estado', 'planeado').eq('exercicio_id', exId)
+      if (error || ja?.length) {
+        setAGuardar(false)
+        return error ? setErro(traduzirErro(error)) : setDobro({ resposta, iguais: Object.fromEntries(ja.map((p) => [p.cao_id as string, p.id as string])) })
+      }
+    }
     // Plano confirmado ou cancelado: grava em cada cão escolhido (o plano dele, ou um registo novo se não tinha plano)
     if (quem) {
       for (const c of quem) {
@@ -155,9 +165,24 @@ export default function GridsTreinoForm() {
       }
       return navegar(destino(), { replace: true })
     }
+    // "Ficar só um": o plano que já lá estava fica com o que se escolheu agora
+    const repetidos = trocar ? paraCaes.filter((c) => trocar[c]) : []
+    for (const c of repetidos) {
+      const { error } = await supabase.from('treinos_grids').update({ ...linha, cao_id: c }).eq('id', trocar![c])
+      if (error) { setAGuardar(false); return setErro(traduzirErro(error)) }
+    }
+    const porCriar = paraCaes.filter((c) => !repetidos.includes(c))
+    if (repetidos.length && (!porCriar.length || (resposta?.ajustar && repetidos.includes(resposta.ajustar)))) {
+      if (porCriar.length) {
+        const { error } = await supabase.from('treinos_grids').insert(porCriar.map((c) => ({ ...linha, cao_id: c })))
+        if (error) { setAGuardar(false); return setErro(traduzirErro(error)) }
+      }
+      if (resposta?.ajustar && trocar?.[resposta.ajustar]) return navegar(`/agility/grids/treino/${trocar[resposta.ajustar]}?ajustar=1`, { replace: true })
+      return navegar(destino(), { replace: true })
+    }
     const { data: novos, error } = id
       ? await supabase.from('treinos_grids').update({ ...linha, cao_id: caoIds[0] }).eq('id', id).select('id, cao_id')
-      : await supabase.from('treinos_grids').insert(paraCaes.map((c) => ({ ...linha, cao_id: c, estrelas: estado !== 'realizado' ? null : caoIds.length > 1 ? estrelasCaes[c] ?? null : estrelas }))).select('id, cao_id')
+      : await supabase.from('treinos_grids').insert(porCriar.map((c) => ({ ...linha, cao_id: c, estrelas: estado !== 'realizado' ? null : caoIds.length > 1 ? estrelasCaes[c] ?? null : estrelas }))).select('id, cao_id')
     setAGuardar(false)
     if (error) return setErro(traduzirErro(error))
     const ajustar = resposta?.ajustar && (novos as { id: string; cao_id: string }[] | null)?.find((n) => n.cao_id === resposta.ajustar)
@@ -257,6 +282,8 @@ export default function GridsTreinoForm() {
           {id && <button type="button" className="botao botao-perigo" onClick={apagar}><IcLixo tamanho={16} /> Apagar</button>}
         </div>
       </div>
+      {dobro && caes && <JaPlaneado cor="agility" caes={caes} iguais={dobro.iguais} dia={data} aoFechar={() => setDobro(null)}
+        aoFicarUm={() => guardar(undefined, dobro.resposta, dobro.iguais)} aoGuardarDois={() => guardar(undefined, dobro.resposta, {})} />}
       {perguntar && <ConfirmarCaes caes={caoIds.map((cid) => caes.find((c) => c.id === cid)).filter((c) => c !== undefined)} aoResponder={(r) => guardar(undefined, r)} aoFechar={() => setPerguntar(false)} />}
     </div>
   )

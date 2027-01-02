@@ -175,6 +175,8 @@ export default function ProvaEvento() {
     if (error) return setErro(traduzirErro(error))
     // O que se escolheu treinar depois desta prova sai com ela
     await supabase.from('focos_treino').delete().in('prova_chave', [...new Set([comum!.evento_id ?? chave!, ...existentes])])
+    // E os vistos do Kit que eram para ela
+    await supabase.from('kit_itens').update({ pronto_para: null }).in('pronto_para', [...new Set([comum!.evento_id ?? chave!, ...existentes])])
     for (const a of anexos) await apagarFoto(a.caminho)
     navegar(voltarPara)
   }
@@ -279,6 +281,9 @@ export default function ProvaEvento() {
         <div className="acoes barra-acoes">
           <button className="botao botao-agility" disabled={aGuardar}>{aGuardar ? 'A guardar…' : 'Guardar'}</button>
           <VoltarSemGuardar para={voltarPara} />
+        </div>
+        {/* Fora da barra presa em baixo: ficava encostado ao menu */}
+        <div className="acoes acoes-fim">
           <button type="button" className="botao botao-perigo" onClick={apagarProva}>Apagar</button>
         </div>
       </form>

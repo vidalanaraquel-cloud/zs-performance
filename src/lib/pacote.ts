@@ -2,14 +2,14 @@ import { supabase } from './supabase'
 
 /*
  * A Team mais rápida (pedido da Ana, 21/12): os avisos faziam ~25 pedidos pequenos ao Supabase, uns atrás dos outros.
- * Agora vai-se buscar tudo o que os avisos precisam de uma só vez (9 pedidos, todos ao mesmo tempo) e cada aviso
+ * Agora vai-se buscar tudo o que os avisos precisam de uma só vez (11 pedidos, todos ao mesmo tempo) e cada aviso
  * filtra aqui, no telemóvel, com as MESMAS regras de antes (eq, in, gte, lte, order…). O que se vê não muda.
  * Nada fica guardado: o pacote só é reaproveitado enquanto está a chegar e nos 2 segundos seguintes
  * (o tempo de a página montar todos os avisos). Depois disso, volta-se sempre a buscar dados frescos.
  */
 
 type Linha = Record<string, unknown>
-type Tabela = 'competicoes' | 'competicao_mangas' | 'treinos_agility' | 'treinos_grids' | 'sessoes_fitness' | 'focos_treino' | 'saude_registos' | 'epocas' | 'barf_compras' | 'barf_config'
+type Tabela = 'competicoes' | 'competicao_mangas' | 'treinos_agility' | 'treinos_grids' | 'sessoes_fitness' | 'focos_treino' | 'saude_registos' | 'epocas' | 'barf_compras' | 'barf_config' | 'kit_itens'
 type Resultado = { data: Linha[] | null; error: unknown }
 
 // O Supabase devolve no máximo 1000 linhas por pedido; os pedidos antigos já tinham esse limite na prática.
@@ -23,6 +23,7 @@ const CARREGAR: Record<Exclude<Tabela, 'competicao_mangas'>, () => PromiseLike<R
   epocas: () => supabase.from('epocas').select('*'),
   barf_compras: () => supabase.from('barf_compras').select('data, kg').order('data', { ascending: false }),
   barf_config: () => supabase.from('barf_config').select('*'),
+  kit_itens: () => supabase.from('kit_itens').select('pronto_para'),
 }
 
 const EMBUTIDAS = ['competicao_mangas']

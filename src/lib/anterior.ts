@@ -16,7 +16,13 @@ export function anotarEcra(url: string) {
 const NOMES: Record<string, string> = {
   '/': 'A Team', '/agility': 'Agility', '/fitness': 'Fitness', '/provas': 'Provas', '/calendario': 'Calendário', '/evolucao': 'Evolução',
   '/agility/grids': 'Grids', '/agility/exercicios': 'Fichas dos exercícios', '/fitness/exercicios': 'Fichas dos exercícios',
-  '/agility/grids/fichas': 'Fichas', '/agility/diario': 'Diário', '/fitness/diario': 'Diário', '/fitness/programa': 'Programa', '/barf': 'BARF', '/objetivos': 'Objetivos',
+  '/agility/grids/fichas': 'Fichas', '/agility/diario': 'Diário', '/fitness/diario': 'Diário', '/fitness/programa': 'Programa', '/barf': 'BARF', '/provas/kit': 'Kit de prova', '/provas/dia': 'Dia de prova', '/objetivos': 'Objetivos',
+}
+
+/** O Calendário no dia guardado, na vista (Semana ou Mês) de onde se veio. */
+export function calendarioNoDia(dia: string) {
+  const antes = ecraAnterior()
+  return `/calendario?${antes?.caminho === '/calendario' && /[?&]v=mes/.test(antes.url) ? 'v=mes&' : ''}d=${dia}`
 }
 
 /** O ecrã de onde se veio (Ana, 2/1/2027: da A Team abria um treino e o "voltar" ia para o Calendário). Null se a app abriu aqui. */

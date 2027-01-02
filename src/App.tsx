@@ -37,6 +37,8 @@ import SaudeForm from './paginas/SaudeForm'
 import Exportar from './paginas/Exportar'
 import Barf from './paginas/Barf'
 import BarfCompra from './paginas/BarfCompra'
+import KitProva from './paginas/KitProva'
+import DiaProva from './paginas/DiaProva'
 
 // Um formulário novo de cada vez que muda o cão, o dia ou o estado pedido
 function NovoTreino() {
@@ -78,6 +80,8 @@ function Rotas() {
         <Route path="agility/treino/:tid" element={<TreinoForm />} />
         <Route path="provas" element={<Competicoes />} />
         <Route path="provas/nova" element={<NovaCompeticao />} />
+        <Route path="provas/kit" element={<KitProva />} />
+        <Route path="provas/dia" element={<DiaProva />} />
         <Route path="provas/prova/:chave" element={<ProvaEvento />} />
         <Route path="agility/competicoes" element={<Navigate to="/provas" replace />} />
         <Route path="agility/grids" element={<GridsTreinos />} />
